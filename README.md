@@ -2,6 +2,8 @@
 
 Step through algorithms in 3D while the code runs beside them.
 
+**[Open the live site](https://hongyyu.github.io/AlgoLens/)**
+
 ![The Sort List visualizer: a linked list being partitioned on blue terraces, with the Java line that is running highlighted on the right](docs/sort-list.webp)
 
 ## Visualizers
@@ -54,6 +56,7 @@ You can type your own list of 2 to 32 whole numbers.
 1. Replace the placeholder `algorithms/<name>/index.html` with the visualizer.
 2. In the home page, `index.html`, remove its entry from the Planned list and add a `<section class="live">` for it.
 3. Change its status in the table above.
+4. Push to `main`. GitHub Actions publishes the site with `.github/workflows/pages.yml`.
 
 Sort List is split so the parts can be reused:
 
