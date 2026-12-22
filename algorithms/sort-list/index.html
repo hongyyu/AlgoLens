@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sort List visualizer</title>
+<meta name="description" content="Step through quick sort and merge sort on a linked list in 3D while the Java code highlights line by line. LeetCode 148, Sort List.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Recursive:wght,MONO@300..1000,0..1&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+  <div class="brand"><a href="../../index.html">AlgoLens</a><h1>Sort List</h1></div>
+  <form id="listForm" novalidate>
+    <label for="list" class="mono">head =</label>
+    <input id="list" class="mono" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" aria-describedby="listError">
+  </form>
+  <div class="fills" role="group" aria-label="Fill the list">
+    <button type="button" id="fill-random" data-fill="random">Random</button>
+    <button type="button" id="fill-sorted" data-fill="sorted">Sorted</button>
+    <button type="button" id="fill-reversed" data-fill="reversed">Reversed</button>
+    <button type="button" id="fill-repeats" data-fill="repeats">Repeats</button>
+    <button type="button" id="reroll">Reroll pivots</button>
+  </div>
+  <label class="size" for="size">Nodes <output id="sizeOut" for="size">10</output><input id="size" type="range" min="2" max="32" value="10"></label>
+  <p id="listError" role="alert" hidden></p>
+</header>
+
+<nav id="tabs" aria-label="Algorithm to run">
+  <div class="fam" role="group" aria-labelledby="famQ"><span id="famQ">Quick sort</span><div>
+    <button type="button" id="k-quick" data-kind="quick"><b>Random pivot</b><small></small><i></i></button>
+    <button type="button" id="k-first" data-kind="first"><b>First-node pivot</b><small></small><i></i></button>
+    <button type="button" id="k-twoway" data-kind="twoway"><b>Two-way split</b><small></small><i></i></button>
+  </div></div>
+  <div class="fam" role="group" aria-labelledby="famM"><span id="famM">Merge sort</span><div>
+    <button type="button" id="k-merge" data-kind="merge"><b>Top-down</b><small></small><i></i></button>
+    <button type="button" id="k-bottom" data-kind="bottom"><b>Bottom-up</b><small></small><i></i></button>
+  </div></div>
+</nav>
+
+<section id="stage" aria-label="3D view of the linked list. Drag to turn it, scroll or pinch to zoom.">
+  <div id="tags" aria-hidden="true"></div>
+  <p id="no3d">Loading the 3D view</p>
+  <div class="views" id="views" hidden><button type="button" id="resetView" hidden>Reset view</button><button type="button" id="topView" aria-pressed="false">From above</button></div>
+</section>
+
+<section id="dock" aria-label="Playback">
+  <p id="say" aria-live="polite"><span></span></p>
+  <p id="lineNow" class="mono" aria-hidden="true"></p>
+  <div class="bar">
+    <div class="keys">
+      <button type="button" id="toStart" aria-label="Back to the start" title="Back to the start (Home)"><svg viewBox="0 0 24 24"><path d="M5 5h3v14H5zM20 5v14L9 12z"/></svg></button>
+      <button type="button" id="prev" aria-label="Previous step" title="Previous step (left arrow)"><svg viewBox="0 0 24 24"><path d="M17 5v14L6 12z"/></svg></button>
+      <button type="button" id="play" aria-label="Play" title="Play or pause (space)"><svg viewBox="0 0 24 24"><path d="M7 4.5v15L20 12z"/></svg></button>
+      <button type="button" id="next" aria-label="Next step" title="Next step (right arrow)"><svg viewBox="0 0 24 24"><path d="M7 5v14l11-7z"/></svg></button>
+      <button type="button" id="over" aria-label="Step over the next call" title="Step over the next call (down arrow)"><svg viewBox="0 0 24 24"><path d="M4 14a8 8 0 0 1 13.8-5.5L20 6.3V13h-6.7l2.6-2.6A5.3 5.3 0 0 0 6.7 14zM12 15.2a2.4 2.4 0 1 1 0 4.8 2.4 2.4 0 0 1 0-4.8z"/></svg></button>
+    </div>
+    <label class="speed" for="speed"><span>Speed</span> <select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select></label>
+    <dl class="meter">
+      <div title="Each call or merge counts every node in its list once. That total is the area of the lit floor."><dt>Lit floor (work)</dt><dd><b id="workNow">0</b> of <span id="workAll">0</span> visits</dd></div>
+      <div title="Every nested call sits one step lower than the call that made it."><dt>Steps down (stack)</dt><dd><b id="deepNow">0</b> <span id="deepAll"></span></dd></div>
+    </dl>
+  </div>
+  <div id="flame" title="Call timeline: drag to scrub">
+    <div id="bars" aria-hidden="true"></div><div id="ahead"></div><div id="needle"></div>
+    <input id="scrub" class="sr" type="range" min="0" max="1" value="0" aria-label="Step">
+  </div>
+</section>
+
+<section id="code" aria-label="Java code for this algorithm">
+  <div class="codehead"><code id="callName"></code><button type="button" id="copy">Copy code</button></div>
+  <ol id="lines" class="mono" tabindex="0" aria-label="Code, current line highlighted"></ol>
+</section>
+
+<script id="three" defer src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.159.0/three.min.js"></script>
+<script src="engine.js"></script>
+<script src="scene.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

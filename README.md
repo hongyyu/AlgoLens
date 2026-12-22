@@ -1,0 +1,64 @@
+# AlgoLens
+
+Step through algorithms in 3D while the code runs beside them.
+
+![The Sort List visualizer: a linked list being partitioned on blue terraces, with the Java line that is running highlighted on the right](docs/sort-list.webp)
+
+## Visualizers
+
+| Algorithm | What it shows | Status |
+| --- | --- | --- |
+| [Sort List](algorithms/sort-list) | Quick sort and merge sort on a linked list (LeetCode 148) | Ready |
+| [Graph search](algorithms/graph-search) | Breadth-first and depth-first search | Planned |
+| [Heap](algorithms/heap) | Push, pop and heapify | Planned |
+| [Binary search](algorithms/binary-search) | Halving a sorted range | Planned |
+| [Tree traversal](algorithms/tree-traversal) | Preorder, inorder, postorder and level order | Planned |
+| [Sliding window](algorithms/sliding-window) | Two pointers over a range | Planned |
+| [Dynamic programming](algorithms/dynamic-programming) | Filling a table from smaller answers | Planned |
+| [Backtracking](algorithms/backtracking) | Trying choices and stepping back | Planned |
+
+## Run it
+
+There is no build step. Open `index.html` in a browser, or serve the folder and go to <http://localhost:8000>:
+
+```sh
+python3 -m http.server
+```
+
+three.js and the Recursive font load from CDNs, so the pages need a connection.
+
+## Sort List
+
+Each block is a list node and each arc is its real `next` pointer. Every recursive call is a terrace one step lower than the call that made it, so the steps down are the call stack. The floor lights up as nodes are visited, so the lit area is the work done.
+
+Compare five versions on the same list:
+
+- **Quick sort:** random pivot with a three-way split, first node as the pivot, and a two-way split
+- **Merge sort:** top-down and bottom-up
+
+To see quick sort go wrong, pick **Sorted** with **First-node pivot**, or **Repeats** with **Two-way split**.
+
+| Control | Action |
+| --- | --- |
+| Space | Play or pause |
+| Left and right arrows | Step back or forward |
+| Down arrow | Step over the next recursive call |
+| Home and End | Jump to the start or the result |
+| Drag, scroll or pinch | Turn and zoom the scene |
+| Timeline | Drag to scrub; each bar is one call |
+
+You can type your own list of 2 to 32 whole numbers.
+
+## Add a visualizer
+
+1. Replace the placeholder `algorithms/<name>/index.html` with the visualizer.
+2. In the home page, `index.html`, remove its entry from the Planned list and add a `<section class="live">` for it.
+3. Change its status in the table above.
+
+Sort List is split so the parts can be reused:
+
+| File | Job |
+| --- | --- |
+| `engine.js` | Runs the algorithm and records a snapshot after every step. No drawing. |
+| `scene.js` | Draws a snapshot with three.js and animates between them. |
+| `app.js` | Input, tabs, code panel and playback. |

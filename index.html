@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AlgoLens</title>
+<meta name="description" content="Step through algorithms in 3D while the code runs beside them.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Recursive:wght,MONO@300..1000,0..1&display=swap">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<div class="wrap">
+  <main>
+    <!-- Ready to open. Add one <section class="live"> per finished visualizer. -->
+    <section class="live">
+      <div class="words">
+        <h1>AlgoLens</h1>
+        <p class="lead">Step through algorithms in 3D while the code runs beside them.</p>
+        <h2>Sort List</h2>
+        <p>Quick sort and merge sort on a linked list, five versions to compare. Every recursive call is a terrace one step lower than the call that made it. LeetCode 148, in Java.</p>
+        <a class="button" href="algorithms/sort-list/index.html">Open Sort List</a>
+      </div>
+      <img src="algorithms/sort-list/cover.webp" width="1650" height="1089" alt="A linked list being quick sorted on stepped blue terraces. Finished calls are lit and calls still to come are dark.">
+    </section>
+
+    <!-- Placeholders. When one is finished, remove its <li> here and give it a section above. -->
+    <section class="planned" aria-labelledby="planned">
+      <h2 id="planned">Planned</h2>
+      <ul>
+      <li style="--i:0"><a class="block" href="algorithms/graph-search/index.html"><b>Graph search</b><span>Breadth-first and depth-first search: a queue against a stack.</span></a></li>
+      <li style="--i:1"><a class="block" href="algorithms/heap/index.html"><b>Heap</b><span>Push, pop and heapify, as an array and as a tree.</span></a></li>
+      <li style="--i:2"><a class="block" href="algorithms/binary-search/index.html"><b>Binary search</b><span>Halve a sorted range until one answer is left.</span></a></li>
+      <li style="--i:3"><a class="block" href="algorithms/tree-traversal/index.html"><b>Tree traversal</b><span>Preorder, inorder, postorder and level order.</span></a></li>
+      <li style="--i:4"><a class="block" href="algorithms/sliding-window/index.html"><b>Sliding window</b><span>Two pointers that grow and shrink a range.</span></a></li>
+      <li style="--i:5"><a class="block" href="algorithms/dynamic-programming/index.html"><b>Dynamic programming</b><span>Fill a table from smaller answers.</span></a></li>
+      <li style="--i:6"><a class="block" href="algorithms/backtracking/index.html"><b>Backtracking</b><span>Try a choice, hit a dead end, step back.</span></a></li>
+      </ul>
+    </section>
+  </main>
+  <footer><a href="https://github.com/hongyyu/AlgoLens">Source on GitHub</a></footer>
+</div>
+</body>
+</html>
