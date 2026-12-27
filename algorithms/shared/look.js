@@ -2,6 +2,10 @@
    The colours, the light and the shader code for the materials are here; scene.js builds and moves things.
    Every surface is computed, so there are no texture files. */
 
+/* What a block can be. Each has a colour in the palettes below, and page.css has a class with its name. */
+const IN = 0, LESS = 1, EQUAL = 2, GREATER = 3, DONE = 4;
+const LANE = ['in', 'less', 'equal', 'greater', 'done'];
+
 /* DAY and NIGHT are the same objects under the viewer's light or dark theme. */
 const DAY = {
   rim: '#e9edf5', middle: '#fbfcff', shade: '#b9c2dd',               // the backdrop, and the tint a shadow gives it
@@ -11,6 +15,7 @@ const DAY = {
   part: [null, '#c9d9ff', '#ffcfdd', '#ffe8bd'],                     // the trays a split sorts into
   edge: ['#7fd9e8', '#7cbcf6', '#86a0fb', '#9a8df8', '#b083ee', '#c27fe0'],   // the edge of a sheet, by depth
   face: '#fdfdff', ring: '#2b3a7a', link: '#232a52',                 // top of a sheet, outline of the running call, next pointers
+  fence: ['#1f5cf6', .14],                                           // a clear pane across the sheets, and how strong its fill is
   behind: '#f1f3f9',                                                 // what plain blocks show in place of the real view through them
   glow: 1, trayRim: 0,                                               // how much blocks and tray outlines shine
   foot: [.8, .85, .30, 4], stain: true,                              // under a block: contact shade, light through it, glow around it, reach
@@ -24,14 +29,14 @@ const NIGHT = {
   block: ['#343d5e', '#1f5cf6', '#df0f5c', '#ffab1f', '#e9eefb'],
   ink: ['#ffffff', '#ffffff', '#ffffff', '#3a2100', '#1a1f3d'],
   part: [null, '#22346b', '#4c2039', '#3b301c'],
-  face: '#2b3044', ring: '#eef1ff', link: '#f3f5ff', behind: '#3a435c',
+  face: '#2b3044', ring: '#eef1ff', link: '#f3f5ff', fence: ['#8fb0ff', .16], behind: '#3a435c',
   glow: 3.6, trayRim: 2.6,
   foot: [.45, .38, .26, 4], stain: false,                            // after dark the colour is added as light instead of printed as a stain
   sky: ['#cfd8f2', '#6a7396', .52], sun: ['#fffaf2', .50], shine: [.3, .8]
 };
 
-/* Sizes, in list slots. */
-const SHEET = { thick: .17, corner: .34, edge: .05 }, BLOCK = { wide: .74, low: .5, high: 1.3, corner: .2, edge: .09 };
+/* Sizes, in list slots. DROP is how much lower the next sheet down is. */
+const DROP = .7, SHEET = { thick: .17, corner: .34, edge: .05 }, BLOCK = { wide: .74, low: .5, high: 1.3, corner: .2, edge: .09 };
 
 /* Soft shadows that sharpen where things touch, like the ones under a big studio lamp. */
 const SOFT = `
@@ -60,16 +65,16 @@ float softShadow(sampler2D map, vec4 c, vec3 N){
 /* A material is a function that fills in a Surf: colour, own light, normal, colour of light passing through, and how rough,
    shaded, clear and solid it is. vP is the point on the object and vO its smooth normal. */
 
-/* The sheet a call stands on. It is a faint outline until its call runs, then fills in from left to right. */
+/* The sheet a call stands on, uN wide and uD deep. It is a faint outline until its call runs, then fills in from left to right. */
 const sheetSkin = `
 float box(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
-float tray(vec4 r, vec2 p){ vec2 lo = max(r.xz, vec2(.07, .1)) + .07, hi = min(r.yw, vec2(uN - .07, 3.1)) - .07; return box(p - (lo + hi) * .5, (hi - lo) * .5, .17); }
+float tray(vec4 r, vec2 p){ vec2 lo = max(r.xz, vec2(.07, .1)) + .07, hi = min(r.yw, vec2(uN - .07, uD - .1)) - .07; return box(p - (lo + hi) * .5, (hi - lo) * .5, .17); }
 void surf(inout Surf s){
-  vec2 p = vP.xz + vec2(uN * .5, 1.6);
-  float up = smoothstep(.55, .98, normalize(vO).y), d = box(vP.xz, vec2(uN * .5 - .07, 1.5), .34), px = fwidth(p.x) + fwidth(p.y);
+  vec2 p = vP.xz + vec2(uN, uD) * .5;
+  float up = smoothstep(.55, .98, normalize(vO).y), d = box(vP.xz, vec2(uN * .5 - .07, uD * .5 - .1), .34), px = fwidth(p.x) + fwidth(p.y);
   float full = smoothstep(0., .3, uLit * 1.3 - p.x / uN);
   vec3 top = mix(uFace, uBase, .05 + .26 * smoothstep(-.8, 0., d));
-  for (int i = 0; i < 3; i++) {
+  for (int i = 0; i < TRAYS; i++) {
     float t = tray(uZ[i], p);
     top = mix(top, uZc[i] * (1. - .10 * smoothstep(-.10, 0., t)), smoothstep(px * .5, -px * .5, t) * uZone);
     s.glow += uZc[i] * smoothstep(px * .9, 0., abs(t + .012) - .010) * uZone * uRim * up;
@@ -84,7 +89,7 @@ void surf(inout Surf s){
 /* A list node. Light gathers along its polished edges and pools at its foot, the way it does in cast acrylic. */
 const blockSkin = `
 void surf(inout Surf s){
-  vec3 o = normalize(vO), a = abs(o), c = vec3(vP.x / .37, vP.y / uH * 2. - 1., vP.z / .37);
+  vec3 o = normalize(vO), a = abs(o), c = vec3(vP.x / uHalf.x, vP.y / uH * 2. - 1., vP.z / uHalf.y);
   float edge = 1. - smoothstep(.80, .995, max(a.x, max(a.y, a.z))), low = smoothstep(.33, .80, uH - vP.y);
   float hue = smoothstep(.08, .4, max(uBase.r, max(uBase.g, uBase.b)) - min(uBase.r, min(uBase.g, uBase.b))), foot = low * hue;
   s.n = normalize(o + c * .12);
