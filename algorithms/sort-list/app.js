@@ -53,6 +53,7 @@ function build({ code = false, at = 0, quick = false } = {}) {
   drawFlame();
   $('list').value = show(state.values);
   $('size').value = $('sizeOut').value = state.values.length;
+  fillSize();
   $('reroll').disabled = !KINDS[state.kind].random;
   document.querySelectorAll('[data-fill]').forEach(b => b.setAttribute('aria-pressed', b.dataset.fill === state.fill));
   problem('');
@@ -108,15 +109,18 @@ function setPlaying(on) {
 const nudge = i => { setPlaying(false); go(i); setPlayLabel(); };
 const over = () => { let j = step + 1; const d = run.steps[step].depth; while (j < run.steps.length - 1 && run.steps[j].depth > d) j++; nudge(j); };
 
-let raf = 0, last = 0;
+let raf = 0, last = 0, late = 0;
 function wake() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } }
 function frame(now) {
   raf = 0;
-  const dt = clamp((now - last) / 1000, 0, .05);
+  const gap = (now - last) / 1000, dt = clamp(gap, 0, .05);
   last = now;
   if (playing && (wait -= dt) <= 0) { wait += .95 / state.speed; go(step + 1); }
   const busy = scene?.update(dt);
   if ((playing || busy) && !raf) raf = requestAnimationFrame(frame);
+  // under 25 frames a second for a while: this graphics chip gets simpler blocks, then fewer pixels
+  late = gap > .04 && gap < 1 ? late + 1 : Math.max(0, late - 1);
+  if (late > 20 && detail && scene && built === mounts) { detail--; mount(); }
 }
 
 /* ---- lists ---- */
@@ -148,8 +152,10 @@ document.querySelectorAll('[data-fill]').forEach(b => b.addEventListener('click'
   build();
 }));
 let sizing = 0;
+function fillSize() { $('size').style.setProperty('--p', ($('size').value - 2) / 30 * 100 + '%'); }   // the dark part of the slider
 $('size').addEventListener('input', () => {
   $('sizeOut').value = $('size').value;
+  fillSize();
   cancelAnimationFrame(sizing);
   sizing = requestAnimationFrame(() => { state.fill = state.fill || 'random'; state.values = makeList(state.fill, +$('size').value); setPlaying(false); build({ quick: true }); });
 });
@@ -211,18 +217,55 @@ boot();
 /* ---- the 3D view joins when three.js arrives; the code and steps work without it ---- */
 const three = $('three'), flat = why => { $('no3d').textContent = why; $('no3d').hidden = false; };
 const missing = () => flat('three.js did not load, so there is no 3D view. The code and steps still work.');
-const start3D = () => {
-  if (scene) return;
-  try { scene = makeScene($('stage'), $('tags'), wake); }
-  catch { return flat('This browser has WebGL turned off, so there is no 3D view. The code and steps still work.'); }
+setTimeout(() => { if (!scene && $('no3d').hidden) flat('Loading the 3D view…'); }, 1000);
+const dark = matchMedia('(prefers-color-scheme: dark)');
+let detail = matchMedia('(pointer: coarse)').matches ? 1 : 2, mounts = 0, built = 0;
+
+// on wide screens the playback pane floats over the scene, so the camera frames what is above it
+function shelve(s = scene) {
+  const under = $('stage').getBoundingClientRect().bottom - $('dock').getBoundingClientRect().top;
+  s?.shelf(under > 8 ? under : 0);
+}
+new ResizeObserver(() => shelve()).observe($('dock'));
+
+// makes the scene for the current theme; an older one stays up until the new one can draw, so nothing blinks
+async function mount() {
+  if (!window.THREE) return;
+  const turn = ++mounts, names = document.createElement('div'), drawn = run;
+  let next;
+  names.style.visibility = 'hidden';                  // names are measured as they are made, so they need a layout
+  $('tags').append(names);
+  try { next = makeScene($('stage'), names, wake, dark.matches ? NIGHT : DAY, detail); }
+  catch {
+    names.remove();
+    built = turn;
+    return scene || flat('This browser has WebGL turned off, so there is no 3D view. The code and steps still work.');
+  }
+  detail = next.detail;
+  shelve(next);
+  next.setTrace(run, true);
+  next.show(step, 0);
+  await next.ready();
+  if (turn !== mounts) return next.dispose();         // a newer one is on its way
+  if (drawn !== run) next.setTrace(run, true);        // the list changed meanwhile
+  next.show(step, 0);
+  const old = scene, seen = old?.camera();
+  if (seen?.manual || seen?.turned || seen?.top) next.setCamera(seen);
+  next.listen(on => { $('resetView').hidden = !on; }, on => { $('topView').textContent = on ? 'From the side' : 'From above'; $('topView').setAttribute('aria-pressed', on); }, mount);
+  scene = next;
+  built = turn;
+  late = 0;
+  shelve();
+  scene.update(0);
+  old?.dispose();
+  names.style.visibility = '';
   $('no3d').hidden = true;
   $('views').hidden = false;
-  scene.listen(on => { $('resetView').hidden = !on; }, on => { $('topView').textContent = on ? 'From the side' : 'From above'; $('topView').setAttribute('aria-pressed', on); });
-  $('resetView').addEventListener('click', () => scene.reset());
-  $('topView').addEventListener('click', () => scene.flip());
-  scene.setTrace(run, true);
-  go(step, 0);
-};
+  wake();
+}
+$('resetView').addEventListener('click', () => scene.reset());
+$('topView').addEventListener('click', () => scene.flip());
+dark.addEventListener('change', mount);
 three.addEventListener('error', missing);
-if (window.THREE) start3D(); else three.addEventListener('load', start3D);
+if (window.THREE) mount(); else three.addEventListener('load', mount);
 addEventListener('load', () => { if (!window.THREE) missing(); });

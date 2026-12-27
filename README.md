@@ -4,7 +4,7 @@ Step through algorithms in 3D while the code runs beside them.
 
 **[Open the live site](https://hongyyu.github.io/AlgoLens/)**
 
-![The Sort List visualizer: a linked list being partitioned on blue terraces, with the Java line that is running highlighted on the right](docs/sort-list.webp)
+![The Sort List visualizer: a linked list of frosted acrylic blocks being partitioned on a floating sheet, with the Java line that is running highlighted on the right](docs/sort-list.webp)
 
 ## Visualizers
 
@@ -27,11 +27,11 @@ There is no build step. Open `index.html` in a browser, or serve the folder and 
 python3 -m http.server
 ```
 
-three.js and the Recursive font load from CDNs, so the pages need a connection.
+three.js and the fonts load from CDNs, so the pages need a connection. The pages follow your system's light or dark theme.
 
 ## Sort List
 
-Each block is a list node and each arc is its real `next` pointer. Every recursive call is a terrace one step lower than the call that made it, so the steps down are the call stack. The floor lights up as nodes are visited, so the lit area is the work done.
+Each block is a list node and each arc is its real `next` pointer. Every recursive call is a sheet one step lower than the call that made it, so the steps down are the call stack. A sheet is only a faint outline until its call runs, then it fills in, so the filled area is the work done.
 
 Compare five versions on the same list:
 
@@ -64,4 +64,5 @@ Sort List is split so the parts can be reused:
 | --- | --- |
 | `engine.js` | Runs the algorithm and records a snapshot after every step. No drawing. |
 | `scene.js` | Draws a snapshot with three.js and animates between them. |
+| `look.js` | Colours, light and materials of the scene, for the light and the dark theme. |
 | `app.js` | Input, tabs, code panel and playback. |
