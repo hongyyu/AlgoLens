@@ -8,19 +8,18 @@ Step through algorithms in 3D while the code runs beside them.
 
 ![The Sort List visualizer: a linked list of frosted acrylic blocks being partitioned on a floating sheet, with the Java line that is running highlighted on the right](docs/sort-list.webp)
 
-## Visualizers
+## Find a question
 
-| Algorithm | What it shows | Status |
+The home page lists 14 algorithm types, with the most common in interviews first. Choose one to see its questions. A question with a 3D page opens it, and the rest open on LeetCode. Every type has its own link, such as `index.html#linked-list`.
+
+The types and their questions follow [TimothyL's list on Zhihu](https://zhuanlan.zhihu.com/p/349940945).
+
+## 3D pages
+
+| Question | What it shows | Listed under |
 | --- | --- | --- |
-| [Sort List](algorithms/sort-list) | Quick sort and merge sort on a linked list (LeetCode 148) | Ready |
-| [Merge Intervals](algorithms/merge-intervals) | Sorting and merging overlapping intervals, and three common mistakes (LeetCode 56) | Ready |
-| [Graph search](algorithms/graph-search) | Breadth-first and depth-first search | Planned |
-| [Heap](algorithms/heap) | Push, pop and heapify | Planned |
-| [Binary search](algorithms/binary-search) | Halving a sorted range | Planned |
-| [Tree traversal](algorithms/tree-traversal) | Preorder, inorder, postorder and level order | Planned |
-| [Sliding window](algorithms/sliding-window) | Two pointers over a range | Planned |
-| [Dynamic programming](algorithms/dynamic-programming) | Filling a table from smaller answers | Planned |
-| [Backtracking](algorithms/backtracking) | Trying choices and stepping back | Planned |
+| [Sort List](algorithms/sort-list) | Quick sort and merge sort on a linked list (LeetCode 148) | Sorting, Linked list |
+| [Merge Intervals](algorithms/merge-intervals) | Sorting and merging overlapping intervals, and three common mistakes (LeetCode 56) | Sorting, Sweep line |
 
 ## Run it
 
@@ -69,12 +68,25 @@ Compare the solution with three common mistakes. Each one opens at the first ste
 
 The controls are the same as in Sort List, except that the down arrow skips to the next interval. You can type your own list of 1 to 12 intervals from 0 to 10000, in LeetCode's format. The number line is to scale unless that would hide a small gap.
 
+## Change the list
+
+The home page is drawn from `catalog.js`, which has three parts:
+
+| Part | What it has |
+| --- | --- |
+| `TYPES` | Every type, the line that describes it, and the numbers of its questions. A question can be in more than one type. |
+| `QUESTIONS` | Every question by its LeetCode number: name, level, and whether it needs LeetCode Premium. Its link is made from the name, so write it exactly as LeetCode does. |
+| `PAGES` | The questions with a 3D page here. |
+
+To add a question, put its number in a type and its name in `QUESTIONS`.
+
 ## Add a visualizer
 
-1. Replace the placeholder `algorithms/<name>/index.html` with the visualizer. Merge Intervals is the shorter one to copy. Keep its `theme.js` script and its `theme` button, so light and dark work there too, and its icon links and logo.
-2. In the home page, `index.html`, remove its entry from the Planned list and add a `<section class="live">` for it.
-3. Change its status in the table above.
-4. Push to `main`. GitHub Actions publishes the site with `.github/workflows/pages.yml`.
+1. Copy `algorithms/merge-intervals`, the shorter of the two, to `algorithms/<name>` and turn it into the new visualizer. Keep its `theme.js` script and its `theme` button, so light and dark work there too, and its icon links and logo.
+2. Put two pictures of it in its folder, `cover.webp` for the light theme and `cover-dark.webp` for the dark one.
+3. Add it to `PAGES` in `catalog.js`. It then opens from every type that has its question.
+4. Add it to the table above.
+5. Push to `main`. GitHub Actions publishes the site with `.github/workflows/pages.yml`.
 
 A visualizer has three files of its own:
 
@@ -93,3 +105,5 @@ Everything else is shared, so every page looks and works the same. A change here
 | `algorithms/shared/player.js` | Code panel, timeline, playback and remembering the last input. |
 | `algorithms/shared/page.css` | The page around the scene. |
 | `theme.js` | The light and dark button and the saved choice. |
+
+The home page has three files: `catalog.js` is the list, `home.js` draws it and `site.css` is how it looks.
