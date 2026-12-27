@@ -13,6 +13,7 @@ Step through algorithms in 3D while the code runs beside them.
 | Algorithm | What it shows | Status |
 | --- | --- | --- |
 | [Sort List](algorithms/sort-list) | Quick sort and merge sort on a linked list (LeetCode 148) | Ready |
+| [Merge Intervals](algorithms/merge-intervals) | Sorting and merging overlapping intervals, and three common mistakes (LeetCode 56) | Ready |
 | [Graph search](algorithms/graph-search) | Breadth-first and depth-first search | Planned |
 | [Heap](algorithms/heap) | Push, pop and heapify | Planned |
 | [Binary search](algorithms/binary-search) | Halving a sorted range | Planned |
@@ -54,19 +55,41 @@ To see quick sort go wrong, pick **Sorted** with **First-node pivot**, or **Repe
 
 You can type your own list of 2 to 32 whole numbers.
 
+## Merge Intervals
+
+![The Merge Intervals visualizer: bars on a number line, a clear blue pane at the end of the current block, and an amber bar that starts just before it](docs/merge-intervals.webp)
+
+Each bar is an interval on a number line, and each row is one entry of `intervals`. The sheet in front is `merged`. The clear pane is `last[1]`, the end of the current block, so `cur[0] > last[1]` is something you can see: does the amber bar start past the pane?
+
+Compare the solution with three common mistakes. Each one opens at the first step that goes wrong, and pink marks what it loses:
+
+- **No sort:** intervals that come late are lost
+- **No Math.max:** a short interval inside a long one makes the block shrink
+- **>= for >:** intervals that only touch are split
+
+The controls are the same as in Sort List, except that the down arrow skips to the next interval. You can type your own list of 1 to 12 intervals from 0 to 10000, in LeetCode's format. The number line is to scale unless that would hide a small gap.
+
 ## Add a visualizer
 
-1. Replace the placeholder `algorithms/<name>/index.html` with the visualizer. Keep its `theme.js` script and its `theme` button, so light and dark work there too, and its icon links and logo.
+1. Replace the placeholder `algorithms/<name>/index.html` with the visualizer. Merge Intervals is the shorter one to copy. Keep its `theme.js` script and its `theme` button, so light and dark work there too, and its icon links and logo.
 2. In the home page, `index.html`, remove its entry from the Planned list and add a `<section class="live">` for it.
 3. Change its status in the table above.
 4. Push to `main`. GitHub Actions publishes the site with `.github/workflows/pages.yml`.
 
-Sort List is split so the parts can be reused:
+A visualizer has three files of its own:
 
 | File | Job |
 | --- | --- |
 | `engine.js` | Runs the algorithm and records a snapshot after every step. No drawing. |
-| `scene.js` | Draws a snapshot with three.js and animates between them. |
-| `look.js` | Colours, light and materials of the scene, for the light and the dark theme. |
-| `app.js` | Input, tabs, code panel and playback. |
-| `../../theme.js` | The light and dark button and the saved choice, shared by every page. |
+| `layout.js` | Says where the blocks and sheets of a snapshot stand in 3D. |
+| `app.js` | The input, the tabs and the numbers beside the playback keys. |
+
+Everything else is shared, so every page looks and works the same. A change here shows on all of them:
+
+| File | Job |
+| --- | --- |
+| `algorithms/shared/scene.js` | Draws a snapshot with three.js and animates between them. |
+| `algorithms/shared/look.js` | Colours, light and materials of the scene, for the light and the dark theme. |
+| `algorithms/shared/player.js` | Code panel, timeline, playback and remembering the last input. |
+| `algorithms/shared/page.css` | The page around the scene. |
+| `theme.js` | The light and dark button and the saved choice. |

@@ -58,6 +58,12 @@ h1{margin:0;font-size:28px;line-height:1.05;font-weight:700;letter-spacing:-.03e
 @media(max-width:560px){header{gap:6px 10px;padding:0 6px}.size{flex:1 1 auto;justify-content:flex-end}#size{flex:0 1 104px;width:60px}
   .fills{flex:1 1 100%;padding-right:22px;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 26px),#0003);mask:linear-gradient(90deg,#000 calc(100% - 26px),#0003)}.fills button{flex:1 0 auto}}
 @media(max-width:370px){.size span{position:absolute;opacity:0;pointer-events:none}}
+/* beside a long title the input moves down to the buttons sooner, and a phone drops the slider's name */
+@media(max-width:1199px){.brand:has(.long)~#listForm{flex-basis:150px}}
+@media(max-width:900px){.brand:has(.long)~:is(#listForm,#listError){order:2}.brand:has(.long)~#listForm{flex-basis:45%}}
+@media(max-width:700px){.brand:has(.long)~#listForm{flex-basis:100%}}
+@media(max-width:480px){h1.long{font-size:24px}.brand:has(.long)~.size span{position:absolute;opacity:0;pointer-events:none}}
+@media(max-width:352px){h1.long{font-size:20px}}
 @media(pointer:coarse){#list,.speed select{font-size:16px!important}}       /* smaller than this and iPhones zoom in when it is tapped */
 
 /* ---------- Algorithm tabs ---------- */
