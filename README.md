@@ -27,7 +27,7 @@ There is no build step. Open `index.html` in a browser, or serve the folder and 
 python3 -m http.server
 ```
 
-three.js and the fonts load from CDNs, so the pages need a connection. The pages follow your system's light or dark theme.
+three.js and the fonts load from CDNs, so the pages need a connection. The pages follow your system's light or dark theme until you press the moon or sun button, and then remember what you chose.
 
 ## Sort List
 
@@ -48,12 +48,13 @@ To see quick sort go wrong, pick **Sorted** with **First-node pivot**, or **Repe
 | Home and End | Jump to the start or the result |
 | Drag, scroll or pinch | Turn and zoom the scene |
 | Timeline | Drag to scrub; each bar is one call |
+| Moon or sun button | Switch between light and dark |
 
 You can type your own list of 2 to 32 whole numbers.
 
 ## Add a visualizer
 
-1. Replace the placeholder `algorithms/<name>/index.html` with the visualizer.
+1. Replace the placeholder `algorithms/<name>/index.html` with the visualizer. Keep its `theme.js` script and its `theme` button, so light and dark work there too.
 2. In the home page, `index.html`, remove its entry from the Planned list and add a `<section class="live">` for it.
 3. Change its status in the table above.
 4. Push to `main`. GitHub Actions publishes the site with `.github/workflows/pages.yml`.
@@ -66,3 +67,4 @@ Sort List is split so the parts can be reused:
 | `scene.js` | Draws a snapshot with three.js and animates between them. |
 | `look.js` | Colours, light and materials of the scene, for the light and the dark theme. |
 | `app.js` | Input, tabs, code panel and playback. |
+| `../../theme.js` | The light and dark button and the saved choice, shared by every page. |

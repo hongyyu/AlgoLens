@@ -51,7 +51,7 @@ function build({ code = false, at = 0, quick = false } = {}) {
   if (code) drawCode();
   drawTabs();
   drawFlame();
-  $('list').value = show(state.values);
+  $('list').value = $('list').defaultValue = show(state.values);      // the default too: Safari goes back to it when the page is reopened with Back
   $('size').value = $('sizeOut').value = state.values.length;
   fillSize();
   $('reroll').disabled = !KINDS[state.kind].random;
@@ -218,7 +218,7 @@ boot();
 const three = $('three'), flat = why => { $('no3d').textContent = why; $('no3d').hidden = false; };
 const missing = () => flat('three.js did not load, so there is no 3D view. The code and steps still work.');
 setTimeout(() => { if (!scene && $('no3d').hidden) flat('Loading the 3D view…'); }, 1000);
-const dark = matchMedia('(prefers-color-scheme: dark)');
+const palette = () => theme.dark ? NIGHT : DAY;
 let detail = matchMedia('(pointer: coarse)').matches ? 1 : 2, mounts = 0, built = 0;
 
 // on wide screens the playback pane floats over the scene, so the camera frames what is above it
@@ -228,14 +228,14 @@ function shelve(s = scene) {
 }
 new ResizeObserver(() => shelve()).observe($('dock'));
 
-// makes the scene for the current theme; an older one stays up until the new one can draw, so nothing blinks
+// makes the scene, at the start and again when its drawing is lost or has to get simpler; an older one stays up until the new one can draw
 async function mount() {
   if (!window.THREE) return;
   const turn = ++mounts, names = document.createElement('div'), drawn = run;
   let next;
   names.style.visibility = 'hidden';                  // names are measured as they are made, so they need a layout
   $('tags').append(names);
-  try { next = makeScene($('stage'), names, wake, dark.matches ? NIGHT : DAY, detail); }
+  try { next = makeScene($('stage'), names, wake, palette(), detail); }
   catch {
     names.remove();
     built = turn;
@@ -248,6 +248,7 @@ async function mount() {
   await next.ready();
   if (turn !== mounts) return next.dispose();         // a newer one is on its way
   if (drawn !== run) next.setTrace(run, true);        // the list changed meanwhile
+  next.dress(palette());                              // and so may have the theme
   next.show(step, 0);
   const old = scene, seen = old?.camera();
   if (seen?.manual || seen?.turned || seen?.top) next.setCamera(seen);
@@ -265,7 +266,7 @@ async function mount() {
 }
 $('resetView').addEventListener('click', () => scene.reset());
 $('topView').addEventListener('click', () => scene.flip());
-dark.addEventListener('change', mount);
+addEventListener('themechange', () => { scene?.dress(palette()); wake(); });
 three.addEventListener('error', missing);
 if (window.THREE) mount(); else three.addEventListener('load', mount);
 addEventListener('load', () => { if (!window.THREE) missing(); });

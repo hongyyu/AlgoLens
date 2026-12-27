@@ -1,5 +1,5 @@
 /* The three.js scene. Uses LANE from engine.js, and the colours, light and materials in look.js.
-   setTrace(run) lays out one sheet per call, show(step) moves everything to that step. */
+   setTrace(run) lays out one sheet per call, show(step) moves everything to that step, dress(look) recolours it all. */
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const ease = t => t < .5 ? 4 * t * t * t : 1 - ((2 - 2 * t) ** 3) / 2;
@@ -12,15 +12,13 @@ const $ = id => document.getElementById(id);
 function makeScene(stage, tagBox, wake, look, detail = 2) {
   const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), hex = c => new THREE.Color(c);
   const ROW = 3.2, DROP = .7, BACK = .8, FRONT = 2.4, MOST = 32, GAP = [.07, .1];
-  const HUE = look.block.map(hex), INK = look.ink.map(hex), PART = look.part.map(c => hex(c || '#fff'));
-  const edgeOf = drop => hex(look.edge[Math.min(drop, look.edge.length - 1)]);
+  const HUE = look.block.map(hex), INK = look.ink.map(hex), PART = look.part.map(c => hex(c || '#fff')), RIM = look.edge.map(hex);   // shared by what they colour, see dress()
 
   const gl = new THREE.WebGLRenderer({ antialias: true }), raw = gl.getContext(), chip = raw.getExtension('WEBGL_debug_renderer_info');
   if (/swiftshader|llvmpipe|basic render|software/i.test(raw.getParameter(chip ? chip.UNMASKED_RENDERER_WEBGL : raw.RENDERER))) detail = 0;   // drawn by the processor, as on many remote desktops
   const fine = detail > 1 && gl.capabilities.isWebGL2;
   const [SEEK, TAPS, TURN, EDGE] = [[5, 7, 4, 2], [10, 14, 9, 4], [16, 30, 9, 4]][fine ? 2 : Math.min(detail, 1)];   // shadow samples, then steps round a corner and over an edge
   gl.setPixelRatio(Math.min(devicePixelRatio || 1, 2) * (detail ? 1 : .6));
-  gl.setClearColor(look.rim);
   gl.shadowMap.enabled = true;
   gl.shadowMap.type = THREE.PCFShadowMap;
   stage.prepend(gl.domElement);
@@ -31,11 +29,10 @@ function makeScene(stage, tagBox, wake, look, detail = 2) {
 
   /* ---- light: an even fill, one big lamp, and a studio for the surfaces to reflect ---- */
   // strengths are in units of "a white surface facing it comes out white", so colours land on their hex values
-  world.add(new THREE.HemisphereLight(look.sky[0], look.sky[1], look.sky[2] * Math.PI));
-  const sun = new THREE.DirectionalLight(look.sun[0], look.sun[1] * Math.PI), sunDir = V(...look.from).normalize();
+  const sky = new THREE.HemisphereLight(), sun = new THREE.DirectionalLight(), sunDir = V(...look.from).normalize();
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
-  world.add(sun, sun.target);
+  world.add(sky, sun, sun.target);
   const lamp = { uLR: { value: V() }, uLU: { value: V() }, uLL: { value: sunDir }, uPen: { value: new THREE.Vector4(1, .01, 1, look.dim) } };
   {
     const studio = new THREE.Scene(), ball = new THREE.SphereGeometry(40, 32, 16), at = ball.attributes.position, up = hex(look.dome[0]), down = hex(look.dome[1]), shade = [];
@@ -54,6 +51,7 @@ function makeScene(stage, tagBox, wake, look, detail = 2) {
 
   /* ---- skins: three.js materials whose colour, gloss and glow come from a surf() in look.js ---- */
   // these replace lines inside three.js r159's own shaders, so check them again when three.js is updated
+  const tone = { uFace: { value: hex('#fff') }, uRing: { value: hex('#fff') }, uBehind: { value: hex('#fff') }, uRim: { value: 0 }, uGlow: { value: 1 } };
   const softly = (text, normal) => text
     .replace('#include <shadowmap_pars_fragment>', `#define SEEK ${SEEK}\n#define TAPS ${TAPS}\n` + THREE.ShaderChunk.shadowmap_pars_fragment.replace('float getShadow(', SOFT + 'float getShadow('))
     .replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace(/getShadow\( directionalShadowMap\[ i \][^;]*?\) : 1\.0;/, `mix(1., softShadow(directionalShadowMap[ i ], vDirectionalShadowCoord[ i ], ${normal}), uPen.w) : 1.0;`));
@@ -66,7 +64,7 @@ function makeScene(stage, tagBox, wake, look, detail = 2) {
       : new THREE.MeshStandardMaterial({ envMapIntensity: look.shine[0], blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
     m.customProgramCacheKey = () => block ? 'block' : 'sheet';
     m.onBeforeCompile = s => {
-      Object.assign(s.uniforms, own, lamp);
+      Object.assign(s.uniforms, own, lamp, tone);
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP, vO;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP = position; vO = normal;');
       s.fragmentShader = softly(s.fragmentShader, 'normalize(vO)');
       const after = (chunk, add) => { s.fragmentShader = s.fragmentShader.replace(`#include <${chunk}>`, `#include <${chunk}>\n${add}`); };
@@ -85,8 +83,8 @@ struct Surf { vec3 col, glow, n, tint; float rough, ao, clear, solid; };${code}`
     return m;
   }
   const dials = () => Object.fromEntries(Object.entries({
-    uBase: hex('#fff'), uFace: hex(look.face), uRing: hex(look.ring), uBehind: hex(look.behind), uZ: [0, 0, 0].map(() => new THREE.Vector4(9, -9, 9, -9)), uZc: [0, 0, 0].map(() => hex('#fff')),
-    uLit: 0, uZone: 0, uAct: 0, uN: 1, uLevel: 0, uH: 1, uRim: look.trayRim, uGlow: look.glow
+    uBase: hex('#fff'), uZ: [0, 0, 0].map(() => new THREE.Vector4(9, -9, 9, -9)), uZc: [0, 0, 0].map(() => hex('#fff')),
+    uLit: 0, uZone: 0, uAct: 0, uN: 1, uLevel: 0, uH: 1
   }).map(([k, value]) => [k, { value }]));
   // a sheet that has not run lets the lamp through: its shadow is drawn as a fine sieve, which the soft edge then blurs
   function sieve(veil) {
@@ -155,12 +153,14 @@ struct Surf { vec3 col, glow, n, tint; float rough, ao, clear, solid; };${code}`
 
   /* ---- where a block meets its sheet: contact shade, and the colour the lamp carries through it ---- */
   const half = BLOCK.wide / 2, footGeo = new THREE.PlaneGeometry(3.4, 3.4).rotateX(-Math.PI / 2);
+  const spill = { uSun: { value: sunDir }, uShade: { value: hex('#fff') }, uMix: { value: new THREE.Vector4() }, uStain: { value: true } };
+  const blend = () => look.stain ? { blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor } : { blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor };
   const footMat = () => new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, premultipliedAlpha: true, blending: THREE.CustomBlending, ...(look.stain ? { blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor } : { blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }),
-    uniforms: { uTint: { value: hex('#fff') }, uOn: { value: 1 }, uH: { value: 1 }, uClip: { value: new THREE.Vector4(-9, 9, -9, 9) }, uSun: { value: sunDir }, uShade: { value: hex(look.shade) }, uMix: { value: new THREE.Vector4(...look.foot) } },
+    transparent: true, depthWrite: false, premultipliedAlpha: true, blending: THREE.CustomBlending, ...blend(),
+    uniforms: { uTint: { value: hex('#fff') }, uOn: { value: 1 }, uH: { value: 1 }, uClip: { value: new THREE.Vector4(-9, 9, -9, 9) }, ...spill },
     vertexShader: 'varying vec2 vF; void main(){ vF = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
     // through(): how much of the block a ray from this point to the lamp crosses
-    fragmentShader: `varying vec2 vF; uniform vec3 uTint, uSun, uShade; uniform float uOn, uH; uniform vec4 uClip, uMix;
+    fragmentShader: `varying vec2 vF; uniform vec3 uTint, uSun, uShade; uniform float uOn, uH; uniform vec4 uClip, uMix; uniform bool uStain;
       float through(vec2 p){ float h = ${half.toFixed(3)}; vec3 o = vec3(p.x, 0., p.y), a = (vec3(-h, 0., -h) - o) / uSun, b = (vec3(h, uH, h) - o) / uSun, lo = min(a, b), hi = max(a, b); return max(0., min(hi.x, min(hi.y, hi.z)) - max(max(lo.x, max(lo.y, lo.z)), 0.)); }
       float box(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
       void main(){
@@ -170,19 +170,19 @@ struct Surf { vec3 col, glow, n, tint; float rough, ao, clear, solid; };${code}`
         for (int i = 0; i < 10; i++) { float q = float(i) * 2.399963; t += through(vF + vec2(cos(q), sin(q)) * w * sqrt((float(i) + .5) / 1.6)); }
         t = smoothstep(.0, .75, t / 10.);
         float glow = exp(-d * uMix.w) * uMix.z * smoothstep(1.7, .7, max(abs(vF.x), abs(vF.y)));
-        ${look.stain ? `gl_FragColor = vec4(mix(vec3(1.), mix(uTint, vec3(1.), .12), clamp(t * uMix.y + glow, 0., 1.) * hue * on) * mix(vec3(1.), uShade, ao * on), 1.);`
-        : `gl_FragColor = vec4(uTint * (t * uMix.y + glow) * hue, ao) * on;`}
+        if (uStain) gl_FragColor = vec4(mix(vec3(1.), mix(uTint, vec3(1.), .12), clamp(t * uMix.y + glow, 0., 1.) * hue * on) * mix(vec3(1.), uShade, ao * on), 1.);
+        else gl_FragColor = vec4(uTint * (t * uMix.y + glow) * hue, ao) * on;
         #include <colorspace_fragment>
       }`
   });
 
   /* ---- the ground: a seamless backdrop that only takes shadow ---- */
-  const lumOf = c => (c.r + c.g + c.b) / 3, lit = look.sun[1] * sunDir.y, full = lumOf(hex(look.sky[0])) * look.sky[2] + lumOf(hex(look.sun[0])) * lit;
   const groundMat = new THREE.MeshLambertMaterial({ color: '#ffffff' }), size = { value: new THREE.Vector2(1, 1) };
+  const cloth = { uSea: { value: hex('#fff') }, uSea2: { value: hex('#fff') }, uFull: { value: 1 }, uShare: { value: 1 } };    // uFull: how bright it is in full light, uShare: the lamp's part of that
   groundMat.onBeforeCompile = s => {
-    Object.assign(s.uniforms, lamp, { uSea: { value: hex(look.rim) }, uSea2: { value: hex(look.middle) }, uShade: { value: hex(look.shade) }, uSize: size });
-    s.fragmentShader = softly(s.fragmentShader, 'vec3(0., 1., 0.)').replace('#include <common>', '#include <common>\nuniform vec3 uSea, uSea2, uShade; uniform vec2 uSize;')
-      .replace('#include <opaque_fragment>', `float shade = clamp((1. - dot(outgoingLight, vec3(.3333)) / ${full.toFixed(5)}) / ${(lit / (look.sky[2] + lit)).toFixed(4)}, 0., 1.);
+    Object.assign(s.uniforms, lamp, cloth, { uShade: spill.uShade, uSize: size });
+    s.fragmentShader = softly(s.fragmentShader, 'vec3(0., 1., 0.)').replace('#include <common>', '#include <common>\nuniform vec3 uSea, uSea2, uShade; uniform vec2 uSize; uniform float uFull, uShare;')
+      .replace('#include <opaque_fragment>', `float shade = clamp((1. - dot(outgoingLight, vec3(.3333)) / uFull) / uShare, 0., 1.);
         vec3 cloth = mix(uSea, uSea2, smoothstep(1.15, .1, length((gl_FragCoord.xy / uSize - vec2(.42, .62)) * vec2(1., 1.1))));
         outgoingLight = mix(cloth, cloth * uShade, shade);\n#include <opaque_fragment>`);
   };
@@ -212,14 +212,14 @@ struct Surf { vec3 col, glow, n, tint; float rough, ao, clear, solid; };${code}`
   lg.setAttribute('aU', new THREE.BufferAttribute(lu, 1).setUsage(THREE.DynamicDrawUsage));
   lg.setAttribute('aDash', new THREE.BufferAttribute(ld, 1).setUsage(THREE.DynamicDrawUsage));
   lg.setIndex(li);
-  const arcs = new THREE.Mesh(lg, new THREE.ShaderMaterial({
-    side: THREE.DoubleSide, uniforms: { uInk: { value: hex(look.link) } },
+  const linkMat = new THREE.MeshBasicMaterial(), arcs = new THREE.Mesh(lg, new THREE.ShaderMaterial({
+    side: THREE.DoubleSide, uniforms: { uInk: { value: linkMat.color } },
     vertexShader: 'attribute float aU; attribute float aDash; varying float vU; varying float vDash; void main(){ vU = aU; vDash = aDash; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
     fragmentShader: 'varying float vU; varying float vDash; uniform vec3 uInk; void main(){ if (vDash > .5 && fract(vU * vDash) > .5) discard; gl_FragColor = vec4(uInk, 1.);\n#include <colorspace_fragment>\n}'
   }));
   // a rounded arrowhead, and a bead where the pointer leaves its node
   const headGeo = new THREE.LatheGeometry([[0, -.13], [.052, -.13], [.098, -.122], [.112, -.105], [.108, -.085], [.036, .1], [.02, .122], [0, .13]].map(p => new THREE.Vector2(...p)), 20);
-  const linkMat = new THREE.MeshBasicMaterial({ color: look.link }), tips = new THREE.InstancedMesh(headGeo, linkMat, MOST), beads = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 16, 12), linkMat, MOST);
+  const tips = new THREE.InstancedMesh(headGeo, linkMat, MOST), beads = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 16, 12), linkMat, MOST);
   for (const m of [arcs, tips, beads]) { m.frustumCulled = false; m.castShadow = true; }
   world.add(arcs, tips, beads);
   const links = Array.from({ length: MOST }, () => ({ to: -1, e0: V(), end: V(), v0: 0, vis: 0, t0: 0, dur: 0, moved: false, stale: false }));
@@ -426,6 +426,24 @@ struct Surf { vec3 col, glow, n, tint; float rough, ao, clear, solid; };${code}`
     wake();
   }, { passive: false });
 
+  /* ---- the theme: every colour and strength that differs between the looks is set here ---- */
+  function dress(next) {
+    look = next;
+    for (const [mine, theirs] of [[HUE, look.block], [INK, look.ink], [PART, look.part], [RIM, look.edge]]) mine.forEach((c, i) => c.set(theirs[i] || '#fff'));
+    gl.setClearColor(look.rim);
+    linkMat.color.set(look.link);
+    sky.color.set(look.sky[0]); sky.groundColor.set(look.sky[1]); sky.intensity = look.sky[2] * Math.PI;
+    sun.color.set(look.sun[0]); sun.intensity = look.sun[1] * Math.PI;
+    tone.uFace.value.set(look.face); tone.uRing.value.set(look.ring); tone.uBehind.value.set(look.behind); tone.uRim.value = look.trayRim; tone.uGlow.value = look.glow;
+    spill.uShade.value.set(look.shade); spill.uMix.value.set(...look.foot); spill.uStain.value = look.stain;
+    const lit = look.sun[1] * sunDir.y, bright = c => (c.r + c.g + c.b) / 3;
+    cloth.uSea.value.set(look.rim); cloth.uSea2.value.set(look.middle);
+    cloth.uFull.value = bright(sky.color) * look.sky[2] + bright(sun.color) * lit; cloth.uShare.value = lit / (look.sky[2] + lit);
+    sheets.forEach(s => { s.body.material.envMapIntensity = look.shine[0]; });
+    blocks.forEach(b => { b.body.material.envMapIntensity = look.shine[1]; Object.assign(b.pad, blend()); b.c0.copy(b.c1); b.i0.copy(b.i1); });
+  }
+  dress(look);
+
   /* ---- build one run ---- */
   function setTrace(next, quick) {
     tr = next;
@@ -434,8 +452,8 @@ struct Surf { vec3 col, glow, n, tint; float rough, ao, clear, solid; };${code}`
     ground.position.y = -Math.max(...tr.calls.map(c => c.drop)) * DROP - 1.05;
     sheets = all.map(c => {
       const u = dials(), veil = { value: 1 }, y = -c.drop * DROP, body = new THREE.Mesh(sheetGeo(c.n), skin(sheetSkin, u));
-      u.uBase.value.copy(edgeOf(c.drop)); u.uN.value = c.n; u.uLevel.value = c.level;
-      c.zones.forEach(([lane, lo, n, row], i) => { u.uZ.value[i].set(lo - c.lo, lo - c.lo + n, row ? ROW / 2 : 0, row ? ROW : ROW / 2); u.uZc.value[i].copy(PART[lane]); });
+      u.uBase.value = RIM[Math.min(c.drop, RIM.length - 1)]; u.uN.value = c.n; u.uLevel.value = c.level;
+      c.zones.forEach(([lane, lo, n, row], i) => { u.uZ.value[i].set(lo - c.lo, lo - c.lo + n, row ? ROW / 2 : 0, row ? ROW : ROW / 2); u.uZc.value[i] = PART[lane]; });
       body.receiveShadow = body.castShadow = true;
       body.customDepthMaterial = sieve(veil);
       body.renderOrder = -20 - c.level;               // lower sheets first, so a see-through one above blends over them
@@ -464,7 +482,7 @@ struct Surf { vec3 col, glow, n, tint; float rough, ao, clear, solid; };${code}`
         live.add(g);
         const [level, drop, row, slot] = tr.steps[0].at[id];
         g.position.set(slot + .5, -drop * DROP, level * ROW + (row ? FRONT : BACK));
-        return { g, u, body, face, lid, foot: foot.material.uniforms, h: tall, p0: V(), p1: V(), c0: HUE[0].clone(), c1: HUE[0], i0: INK[0].clone(), i1: INK[0], hop: 0, t0: 0, dur: 0 };
+        return { g, u, body, face, lid, pad: foot.material, foot: foot.material.uniforms, h: tall, p0: V(), p1: V(), c0: HUE[0].clone(), c1: HUE[0], i0: INK[0].clone(), i1: INK[0], hop: 0, t0: 0, dur: 0 };
       });
       links.forEach(k => { k.to = -1; k.vis = k.v0 = 0; k.moved = false; k.dur = 0; });
       tips.count = beads.count = blocks.length; lg.setDrawRange(0, blocks.length * SEG * RAD * 6);
@@ -481,7 +499,7 @@ struct Surf { vec3 col, glow, n, tint; float rough, ao, clear, solid; };${code}`
       const b = blocks[id], z = row ? FRONT : BACK, on = tr.calls.find(c => c.level === level && slot >= c.lo && slot < c.lo + c.n) || tr.calls[0];
       b.p0.copy(b.g.position); b.c0.copy(b.u.uBase.value); b.c1 = HUE[lane]; b.i0.copy(b.face.material.color); b.i1 = INK[lane];
       b.p1.set(slot + .5, -drop * DROP, level * ROW + z);
-      b.foot.uTint.value.copy(HUE[lane]);
+      b.foot.uTint.value = HUE[lane];
       b.foot.uClip.value.set(on.lo - b.p1.x + GAP[0], on.lo + on.n - b.p1.x - GAP[0], GAP[1] - z, ROW - z - GAP[1]);       // its light stops at the edge of the sheet
       const far = b.p0.distanceTo(b.p1);
       b.hop = far > .02 ? .3 + Math.min(.9, far * .11) : 0;
@@ -547,7 +565,7 @@ struct Surf { vec3 col, glow, n, tint; float rough, ao, clear, solid; };${code}`
   fit();
 
   return {
-    setTrace, show, update, detail,
+    setTrace, show, update, dress, detail,
     listen(m, t, lost) { onManual = m; onTop = t; canvas.addEventListener('webglcontextrestored', () => { if (!gone) lost(); }); },   // the studio lives only in graphics memory
     reset() { manual = turned = top = false; Object.assign(goal, home); onManual(false); onTop(false); wake(); },
     flip() { top = !top; manual = turned = false; Object.assign(goal, top ? above : home); onManual(false); onTop(top); wake(); },

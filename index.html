@@ -5,6 +5,7 @@
 <title>AlgoLens</title>
 <meta name="description" content="Step through algorithms in 3D while the code runs beside them.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="theme.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:ROND,wght@100,400..800&display=swap">
@@ -12,6 +13,7 @@
 </head>
 <body>
 <div class="wrap">
+  <button class="theme" type="button" hidden></button>
   <main>
     <!-- Ready to open. Add one <section class="live"> per finished visualizer. -->
     <section class="live">
@@ -23,7 +25,7 @@
         <a class="button" href="algorithms/sort-list/index.html">Open Sort List</a>
       </div>
       <picture>
-        <source srcset="algorithms/sort-list/cover-dark.webp" media="(prefers-color-scheme: dark)">
+        <source data-dark srcset="algorithms/sort-list/cover-dark.webp" media="(prefers-color-scheme: dark)">
         <img src="algorithms/sort-list/cover.webp" width="1650" height="1089" alt="A linked list of numbered acrylic blocks being quick sorted on sheets that step down. Calls that have run are filled in and calls still to come are faint.">
       </picture>
     </section>

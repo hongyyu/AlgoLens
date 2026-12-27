@@ -1,5 +1,5 @@
 /* Rounded cards on a cool grey page. On wide screens the playback controls are a pane of frosted glass over the scene.
-   Every colour has a light and a dark value and follows the viewer's theme; look.js does the same for the 3D scene. */
+   Every colour has a light and a dark value, and look.js does the same for the 3D scene; ../../theme.js decides which. */
 :root{color-scheme:light dark;
 --page:light-dark(#dde4f1,#0b0d14);--card:light-dark(#f7f9fe,#191c28);--sea:light-dark(#e9edf5,#12141d);
 --ink:light-dark(#1a1f3d,#eef1ff);--onInk:light-dark(#ffffff,#1a1f3d);--inkOn:light-dark(#2b3a7a,#ffffff);--soft:light-dark(#525b80,#b3bbda);--rule:light-dark(#2b3a7a1a,#ffffff17);--focus:light-dark(#2b6cff,#8fb0ff);
@@ -42,15 +42,21 @@ h1{margin:0;font-size:28px;line-height:1.05;font-weight:700;letter-spacing:-.03e
 .size output{width:2ch;text-align:right;font-weight:650;font-variant-numeric:tabular-nums}
 /* --p is how far along the slider is */
 #size{width:120px;height:44px;margin:0;appearance:none;background:none;cursor:pointer}
+.theme{flex:none;width:44px;height:44px;padding:0;border:0;border-radius:14px;background:var(--well);display:grid;place-items:center}
+.theme svg{width:24px;height:24px;fill:currentColor;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media(hover:hover){.theme:hover{background:var(--raise)}}
 #size::-webkit-slider-runnable-track{height:8px;border-radius:9px;background:linear-gradient(90deg,var(--ink) var(--p,50%),var(--groove) var(--p,50%))}
 #size::-moz-range-track{height:8px;border-radius:9px;background:var(--groove)}
 #size::-moz-range-progress{height:8px;border-radius:9px;background:var(--ink)}
 #size::-webkit-slider-thumb{appearance:none;width:20px;height:20px;margin-top:-6px;border:3px solid var(--raise);border-radius:50%;background:var(--ink);box-shadow:0 1px 3px var(--drop)}
 #size::-moz-range-thumb{width:14px;height:14px;border:3px solid var(--raise);border-radius:50%;background:var(--ink);box-shadow:0 1px 3px var(--drop)}
 #listError{flex-basis:100%;margin:0;color:var(--equal);font-weight:600}
-@media(max-width:1199px){.size{order:1;margin-left:auto}#listForm{max-width:none}.fills{order:3;max-width:100%}}
-@media(max-width:560px){header{gap:6px 16px;padding:0 6px}#listForm,#listError{order:2;flex-basis:100%}
+@media(min-width:1200px){.theme{margin-left:auto}}
+@media(max-width:1199px){.size,.theme{order:1}.size{margin-left:auto}#listForm{max-width:none}.fills{order:3;max-width:100%}}
+@media(max-width:700px){#listForm,#listError{order:2;flex-basis:100%}}
+@media(max-width:560px){header{gap:6px 10px;padding:0 6px}.size{flex:1 1 auto;justify-content:flex-end}#size{flex:0 1 104px;width:60px}
   .fills{flex:1 1 100%;padding-right:22px;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 26px),#0003);mask:linear-gradient(90deg,#000 calc(100% - 26px),#0003)}.fills button{flex:1 0 auto}}
+@media(max-width:370px){.size span{position:absolute;opacity:0;pointer-events:none}}
 @media(pointer:coarse){#list,.speed select{font-size:16px!important}}       /* smaller than this and iPhones zoom in when it is tapped */
 
 /* ---------- Algorithm tabs ---------- */

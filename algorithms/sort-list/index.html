@@ -5,6 +5,7 @@
 <title>Sort List visualizer</title>
 <meta name="description" content="Step through quick sort and merge sort on a linked list in 3D while the Java code highlights line by line. LeetCode 148, Sort List.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="../../theme.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:wght@400..700&family=Google+Sans+Flex:ROND,wght@100,400..800&display=swap">
@@ -25,7 +26,8 @@
     <button type="button" id="fill-repeats" data-fill="repeats">Repeats</button>
     <button type="button" id="reroll">Reroll pivots</button>
   </div>
-  <label class="size" for="size">Nodes <output id="sizeOut" for="size">10</output><input id="size" type="range" min="2" max="32" value="10"></label>
+  <label class="size" for="size"><span>Nodes</span> <output id="sizeOut" for="size">10</output><input id="size" type="range" min="2" max="32" value="10"></label>
+  <button class="theme" type="button" hidden></button>
   <p id="listError" role="alert" hidden></p>
 </header>
 

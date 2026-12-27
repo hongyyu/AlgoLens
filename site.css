@@ -1,6 +1,6 @@
 /* Home page and placeholder pages.
    Planned algorithms are sheets of frosted acrylic that step down one by one, like the calls in the visualizers.
-   Every colour has a light and a dark value and follows the viewer's theme. */
+   Every colour has a light and a dark value; theme.js decides which. */
 :root{color-scheme:light dark;
 --sea:light-dark(#e9edf5,#12141d);--plate:light-dark(#fcfdff,#262b3d);--line:light-dark(#ffffff,#ffffff1f);--drop:light-dark(#2b3a7a40,#000000b3);
 --ink:light-dark(#1a1f3d,#eef1ff);--onInk:light-dark(#ffffff,#1a1f3d);--inkOn:light-dark(#2b3a7a,#ffffff);--soft:light-dark(#525b80,#b3bbda);--focus:light-dark(#2b6cff,#8fb0ff)}
@@ -8,12 +8,16 @@
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{margin:0;background:var(--sea);color:var(--ink);font:16px/1.5 "Google Sans Flex",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
 a{color:inherit}
+[hidden]{display:none!important}
 h1,h2,h3,p,ul{margin:0}
 h1{font-size:clamp(44px,5.8vw,72px);line-height:1;font-weight:700;letter-spacing:-.03em}
 :focus-visible{outline:3px solid var(--focus);outline-offset:4px}
-.wrap{max-width:1240px;margin:auto;padding:clamp(24px,4vw,48px) max(20px,4vw) 48px}
+.wrap{position:relative;max-width:1240px;margin:auto;padding:clamp(24px,4vw,48px) max(20px,4vw) 48px}
 .button{display:inline-flex;align-items:center;min-height:50px;margin-top:6px;padding:0 26px;border-radius:99px;background:var(--ink);color:var(--onInk);font-weight:600;text-decoration:none;box-shadow:0 10px 24px -10px var(--drop)}
 .button:hover{background:var(--inkOn)}
+.theme{position:absolute;z-index:1;top:clamp(24px,2.6vw,32px);right:max(20px,4vw);width:44px;height:44px;padding:0;border:0;border-radius:50%;background:var(--plate);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line),0 8px 20px -10px var(--drop);cursor:pointer;display:grid;place-items:center}
+.theme svg{width:24px;height:24px;fill:currentColor;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media(hover:hover){.theme:hover{background:var(--ink);color:var(--onInk)}}
 
 /* ready to open */
 .live{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);align-items:center;gap:8px 12px}
@@ -37,8 +41,9 @@ h1{font-size:clamp(44px,5.8vw,72px);line-height:1;font-weight:700;letter-spacing
 footer{margin-top:40px;font-size:14px;color:var(--soft)}
 
 /* one page per planned algorithm */
-.soon{display:grid;gap:16px;justify-items:start;max-width:680px;padding:clamp(24px,5vw,48px);border-radius:28px}
+.soon{position:relative;display:grid;gap:16px;justify-items:start;max-width:680px;padding:clamp(24px,5vw,48px);border-radius:28px}
 .soon .home{color:var(--soft)}
+.soon .theme{top:calc(clamp(24px,5vw,48px) - 10px);right:calc(clamp(24px,5vw,48px) - 10px);background:var(--sea);box-shadow:none}
 .soon p{max-width:52ch}
 .soon .about{font-size:20px;line-height:1.4;letter-spacing:-.01em}
 .soon .status{color:var(--soft)}
