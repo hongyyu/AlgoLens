@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="AlgoLens">
+  <!-- An "a": a lens (less, blue) over a block (greater, amber). Where they meet is equal, crimson.
+       The colours are the ones in algorithms/sort-list/look.js, lighter at the foot like the blocks there. -->
+  <defs>
+    <linearGradient id="less" x2="0" y2="1"><stop offset=".25" stop-color="#1f5cf6"/><stop offset="1" stop-color="#5b8cff"/></linearGradient>
+    <linearGradient id="equal" gradientUnits="userSpaceOnUse" x1="0" y1="12" x2="0" y2="54"><stop offset=".25" stop-color="#df0f5c"/><stop offset="1" stop-color="#ff4f86"/></linearGradient>
+    <linearGradient id="greater" x2="0" y2="1"><stop offset=".25" stop-color="#ffab1f"/><stop offset="1" stop-color="#ffc861"/></linearGradient>
+    <clipPath id="block"><rect x="42" y="8" width="19" height="50" rx="6"/></clipPath>
+  </defs>
+  <rect x="42" y="8" width="19" height="50" rx="6" fill="url(#greater)"/>
+  <path fill="url(#less)" fill-rule="evenodd" d="M28 8a25 25 0 1 1 0 50 25 25 0 1 1 0-50zm0 12.5a12.5 12.5 0 1 0 0 25 12.5 12.5 0 1 0 0-25z"/>
+  <circle cx="28" cy="33" r="25" fill="url(#equal)" clip-path="url(#block)"/>
+</svg>

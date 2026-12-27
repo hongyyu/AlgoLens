@@ -26,7 +26,8 @@ body{min-height:100%;display:grid;gap:12px;padding:12px;grid-template:"head" max
 /* ---------- Header: the list to sort ---------- */
 header{grid-area:head;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:2px 8px 0}
 .brand{display:grid;gap:1px}
-.brand a{justify-self:start;font-size:13px;line-height:1.2;color:var(--soft);text-decoration:none}
+.brand a{display:inline-flex;align-items:center;gap:5px;justify-self:start;font-size:13px;line-height:1.2;color:var(--soft);text-decoration:none}
+.brand img{width:16px;height:16px}
 .brand a:hover{color:var(--ink);text-decoration:underline}
 h1{margin:0;font-size:28px;line-height:1.05;font-weight:700;letter-spacing:-.03em}
 #listForm{flex:1 1 230px;max-width:520px;display:flex;align-items:center;gap:8px;height:44px;padding:0 16px;border-radius:14px;background:var(--well);font-size:14px}
