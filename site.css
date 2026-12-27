@@ -23,6 +23,9 @@ h1{font-size:clamp(44px,5.8vw,72px);line-height:1;font-weight:700;letter-spacing
 .live{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);align-items:center;gap:8px 12px}
 .live .words{display:grid;gap:12px;justify-items:start}
 .live h2{margin-top:clamp(12px,3vw,40px);font-size:24px;line-height:1.15;font-weight:650;letter-spacing:-.015em}
+.live .logo{display:flex;align-items:center;gap:.2em}
+.live .logo img{flex:none;width:.95em;margin:0;-webkit-mask:none;mask:none}
+@media(max-width:359px){.live .logo{font-size:37px}}   /* clear of the theme button */
 .live p{max-width:42ch;color:var(--soft)}
 .live p.lead{font-size:clamp(18px,1.8vw,22px);line-height:1.4;letter-spacing:-.01em;color:var(--ink)}
 .live img{display:block;width:100%;height:auto;-webkit-mask:linear-gradient(90deg,#0000,#000 14%,#000 86%,#0000),linear-gradient(#0000,#000 10%,#000 78%,#0000);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,#0000,#000 14%,#000 86%,#0000),linear-gradient(#0000,#000 10%,#000 78%,#0000);mask-composite:intersect}
@@ -42,7 +45,7 @@ footer{margin-top:40px;font-size:14px;color:var(--soft)}
 
 /* one page per planned algorithm */
 .soon{position:relative;display:grid;gap:16px;justify-items:start;max-width:680px;padding:clamp(24px,5vw,48px);border-radius:28px}
-.soon .home{color:var(--soft)}
+.soon .home{display:inline-flex;align-items:center;gap:7px;color:var(--soft)}
 .soon .theme{top:calc(clamp(24px,5vw,48px) - 10px);right:calc(clamp(24px,5vw,48px) - 10px);background:var(--sea);box-shadow:none}
 .soon p{max-width:52ch}
 .soon .about{font-size:20px;line-height:1.4;letter-spacing:-.01em}

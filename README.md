@@ -1,3 +1,5 @@
+<img src="logo.webp" width="72" alt="">
+
 # AlgoLens
 
 Step through algorithms in 3D while the code runs beside them.
@@ -54,7 +56,7 @@ You can type your own list of 2 to 32 whole numbers.
 
 ## Add a visualizer
 
-1. Replace the placeholder `algorithms/<name>/index.html` with the visualizer. Keep its `theme.js` script and its `theme` button, so light and dark work there too.
+1. Replace the placeholder `algorithms/<name>/index.html` with the visualizer. Keep its `theme.js` script and its `theme` button, so light and dark work there too, and its icon links and logo.
 2. In the home page, `index.html`, remove its entry from the Planned list and add a `<section class="live">` for it.
 3. Change its status in the table above.
 4. Push to `main`. GitHub Actions publishes the site with `.github/workflows/pages.yml`.
