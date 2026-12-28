@@ -140,7 +140,7 @@ function trace(kind, { list, k }, record = true) {
       let q = 0, moved = false;
       settle();
       vars.heap = `${heap.length} in it`;
-      step(['poll', 'full'], bad ? `${words} But ${w(EQUAL, value(out))} is ${k === 1 ? 'the largest' : `one of the ${k} largest`}, and now it is ${w(EQUAL, 'lost')}.` : `${words} ${sign > 0 ? `${value(out)} cannot be the answer.` : `Here ${value(out)} is no loss.`}`, { depth: 2, ids: [out, ...heap], bad, tags: [] });
+      step(['poll', 'full'], bad ? `${words} But ${w(EQUAL, value(out))} is ${k === 1 ? 'the largest' : `one of the ${k} largest`}: it is ${w(EQUAL, 'lost')}.` : `${words} ${sign > 0 ? `${value(out)} cannot be the answer.` : `Here ${value(out)} is no loss.`}`, { depth: 2, ids: [out, ...heap], bad, tags: [] });
       for (;;) {
         let c = q * 2 + 1;
         if (c + 1 < heap.length && before(heap[c + 1], heap[c])) c++;

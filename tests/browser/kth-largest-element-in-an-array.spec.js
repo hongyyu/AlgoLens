@@ -9,7 +9,7 @@ visualizer('kth-largest-element-in-an-array', {
     heading: 'findKthLargest([8,1,8,6,5,7,3,2,5], 3)', meter: ['8 of 15', '9 could be it']
   },
   tabs: { Quickselect: '15 comparisons', 'Min-heap of k': '15 heap calls', 'Max-heap of k': 'Wrong' },
-  mistakes: { 'Max-heap of k': '4 numbers are one too many, so the top leaves. But 8 is one of the 3 largest, and now it is lost.' },
+  mistakes: { 'Max-heap of k': '4 numbers are one too many, so the top leaves. But 8 is one of the 3 largest: it is lost.' },
   ends: {
     Quickselect: 'Place 6 is in the middle part, so the answer is 7. The other parts were never sorted.',
     'Min-heap of k': 'The heap has the 3 largest, and the smallest of those is the answer: 7.',
@@ -29,7 +29,8 @@ visualizer('kth-largest-element-in-an-array', {
     Sorted: ({ list }) => list.every((v, i) => !i || list[i - 1] <= v),
     Repeats: ({ list }) => new Set(list).size <= 3
   },
-  most: 15
+  most: 15,
+  longest: { list: [-130, -102, -117, -999, -108, -125, -101, -109, -114, -122, -103, -999, -106, -128, -111], k: 14 }
 });
 
 test('the mistake can be right by luck', async ({ page }) => {

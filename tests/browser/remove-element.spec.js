@@ -27,7 +27,8 @@ visualizer('remove-element', {
     'Many to remove': ({ list, val }, n) => list.filter(v => v === val).length === Math.ceil(n * .6),
     'At the end': ({ list, val }) => list[0] === val && list.at(-1) === val             // so the mistake always goes wrong, unless there is only one number
   },
-  most: 16
+  most: 16,
+  longest: { list: [50, 50, 50, 50, 50, 50, 50, 10, 20, 30, 40, 50, 50, 50, 50, 50], val: 50 }
 });
 
 test('the mistake can be right by luck', async ({ page }) => {

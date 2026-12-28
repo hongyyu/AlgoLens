@@ -18,7 +18,8 @@ visualizer('sort-colors', {
     Reversed: ({ list }) => list.every((v, i) => !i || list[i - 1] >= v),
     'Only 0 and 2': ({ list }) => !list.includes(1)
   },
-  most: 16
+  most: 16,
+  longest: { list: [2, 0, 2, 1, 1, 0, 2, 0, 1, 2, 0, 1, 2, 0, 1, 2] }
 });
 
 test('the mistake can be right by luck', async ({ page }) => {

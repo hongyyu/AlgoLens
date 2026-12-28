@@ -145,6 +145,7 @@ for (const [number, { folder }] of Object.entries(PAGES)) test.describe(QUESTION
             const [now, ...near] = s.lines, line = panel.querySelector('.now').getBoundingClientRect(), view = panel.getBoundingClientRect();
             const checks = {
               words: document.getElementById('say').textContent === words.textContent,
+              fit: document.querySelector('#say span').offsetHeight <= document.getElementById('say').clientHeight + 2,
               line: marks('.now') === now && marks('.near') === near.sort().join(),
               values: [...panel.querySelectorAll('u')].map(u => u.textContent).sort().join() === Object.values(s.vars).sort().join(),
               'in view': line.top >= view.top && line.bottom <= view.bottom

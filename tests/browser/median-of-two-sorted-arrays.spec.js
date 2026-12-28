@@ -24,7 +24,8 @@ visualizer('median-of-two-sorted-arrays', {
     Apart: ({ list, other }) => rising([...list, ...other]),
     Uneven: ({ list, other }, n) => rising(list) && rising(other) && (n > 14 || list.length < other.length)
   },
-  most: 20
+  most: 20,
+  longest: { list: [-999, -820, -705, -508, -440, -341, -242, -100, 500, 999], other: [-901, -822, -703, -604, -505, -406, -307, -208, -199, -110] }
 });
 
 test('two empty arrays have no median', async ({ page }) => {

@@ -38,6 +38,11 @@ ${mistake ? `        // Mistake: ${mistake}
 }`); };
 
 const digits = v => `<code>${v}</code>`;
+const short = v => digits(v.length > 14 ? `${v.slice(0, 6)}…${v.slice(-4)}` : v);        // a long answer has to fit in a sentence, and the code shows all of it
+function differ(a, b) {                               // how two long answers differ: both up to the first digit that is not the same
+  const at = [...a].findIndex((digit, i) => digit !== b[i]);
+  return at < 12 ? [a, b].map(v => digits(`${v.slice(0, at + 1)}…`)) : null;
+}
 function trace(kind, { list }, record = true) {
   const tape = makeTape(record), { at, vars, snap } = tape, n = list.length, { first } = KINDS[kind], text = list.map(String);
   const cell = text.map((v, col) => tape.add(v, { col })), board = { sheets: [{ name: 'text', cols: Math.max(n, 2), rows: 2, pitch: 1.05 }] }, all = tape.open(IN, 0);
@@ -95,8 +100,10 @@ function trace(kind, { list }, record = true) {
   const zero = text[0] === '0', answer = zero ? '0' : text.join(''), want = kind === 'join' ? answer : trace('join', { list }, false).answer, right = answer === want;
   cell.forEach(id => { at[id].lane = right ? LESS : EQUAL; });
   vars[zero ? 'zero' : 'ret'] = `"${answer}"`;
-  step([zero ? 'zero' : 'ret'], !right ? `Wrong answer: ${w(EQUAL, digits(answer))}. The best order gives ${digits(want)}.`
-    : `${kind === 'join' ? 'Done' : 'Right by luck: this rule gives the best order here'}. ${zero ? `They are all 0, so the answer is ${digits('0')}${n > 1 ? `, not ${digits('0'.repeat(n))}` : ''}.` : `The largest number is ${w(LESS, digits(answer))}.`}`, { bad: !right, spelled: answer });
+  const starts = !right && answer.length > 14 && differ(answer, want);
+  step([zero ? 'zero' : 'ret'], !right ? answer.length <= 14 ? `Wrong answer: ${w(EQUAL, digits(answer))}. The best order gives ${digits(want)}.`
+    : starts ? `Wrong answer: it starts with ${w(EQUAL, starts[0])}, and the best order with ${starts[1]}` : `Wrong answer: the best order gives a ${w(EQUAL, 'larger')} number.`
+    : `${kind === 'join' ? 'Done' : 'Right by luck: this rule gives the best order here'}. ${zero ? `They are all 0, so the answer is ${digits('0')}${n > 1 ? `, not ${digits('0'.repeat(n))}` : ''}.` : `The largest number is ${w(LESS, short(answer))}.`}`, { bad: !right, spelled: answer });
   tape.close(all);
   return { kind, list, steps: tape.steps, calls: tape.calls, blocks: tape.blocks, board, answer, right, looks };
 }

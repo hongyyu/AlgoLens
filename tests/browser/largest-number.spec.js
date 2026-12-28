@@ -18,7 +18,8 @@ visualizer('largest-number', {
     'Look alike': ({ list }) => new Set(list.map(v => `${v}`[0])).size === 1,            // they all start with the same digit
     Zeros: ({ list }) => list.every(v => v === 0)
   },
-  most: 10
+  most: 10,
+  longest: { list: [9999, 1234, 1011, 8765, 7777, 555, 4321, 2121, 3333, 1000] }
 });
 
 test('zeros give one 0, and the mistakes get that right', async ({ page }) => {
@@ -29,9 +30,22 @@ test('zeros give one 0, and the mistakes get that right', async ({ page }) => {
   await expect(page.locator('#callName')).toHaveText('"0"');
 });
 
-test('a long answer is cut short on the tabs only', async ({ page }) => {
+test('a long answer is cut short on the tabs and in the words, but not in the code', async ({ page }) => {
   await type(page, { list: '9999 9998 9997 9996' });
   await expect(tab(page, 'Compare joined').locator('small')).toHaveText('99999998999…');
   await page.keyboard.press('End');
-  await expect(page.locator('#say')).toHaveText('Done. The largest number is 9999999899979996.');
+  await expect(page.locator('#say')).toHaveText('Done. The largest number is 999999…9996.');           // and in the words
+  await expect(page.locator('#lines .now u')).toHaveText('"9999999899979996"');
+});
+
+test('two long answers are told apart by their first digits', async ({ page }) => {
+  await tab(page, 'Compare as numbers').click();
+  for (const [list, say] of [
+    ['9 1000 2000 3000 4000', 'Wrong answer: it starts with 4…, and the best order with 9…'],
+    ['9999 1234 1011 8765 7777 555 4321', 'Wrong answer: the best order gives a larger number.']       // the first 12 digits are the same
+  ]) {
+    await type(page, { list });
+    await page.keyboard.press('End');
+    await expect(page.locator('#say')).toHaveText(say);
+  }
 });

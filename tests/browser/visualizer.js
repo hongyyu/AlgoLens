@@ -6,7 +6,8 @@
      typed      [[{ id: text }, { id: how it is shown then }]]
      refused    [[id, text, why]]
      fills      { button: (values, n) => true if these are of the kind that the button promises }
-     most       the most items the slider gives */
+     most       the most items the slider gives
+     longest    values that make the longest sentences */
 import { button, expect, step, test, versions } from './site.js';
 
 export const tab = (page, name) => versions(page).filter({ has: page.getByText(name, { exact: true }) });
@@ -17,7 +18,7 @@ export const type = async (page, texts) => {
 const many = ({ list, other = [] }) => list.length + other.length;
 const shows = async (page, boxes) => { for (const [id, text] of Object.entries(boxes)) await expect(page.locator(`#${id}`)).toHaveValue(text); };
 
-export function visualizer(folder, { opens, tabs, mistakes = {}, ends, typed, refused, fills, most }) {
+export function visualizer(folder, { opens, tabs, mistakes = {}, ends, typed, refused, fills, most, longest }) {
   test.beforeEach(({ page }) => page.goto(`algorithms/${folder}/index.html`));
 
   test('it opens on a step that shows the idea', async ({ page }) => {
@@ -97,6 +98,24 @@ export function visualizer(folder, { opens, tabs, mistakes = {}, ends, typed, re
         return { n, values, usable };
       })), [await page.locator('.fills [aria-pressed=true]').getAttribute('data-fill'), most]);
       expect(made.filter(({ n, values, usable }) => !usable || many(values) !== n || !promised(values, n)).slice(0, 3), name).toEqual([]);
+    }
+  });
+
+  test('the words fit in their place at every step, with the longest input too', async ({ page }) => {
+    await page.evaluate(() => document.fonts.ready);
+    for (const [width, height, more] of [[1280, 800, .2], [1000, 700, .2], [390, 844, .2], [320, 568, 1]]) {      // on the smallest phones there is room for one more line
+      await page.setViewportSize({ width, height });
+      const wrong = await page.evaluate(([longest, more]) => [{}, longest].flatMap(values => Object.keys(KINDS).flatMap(kind => {
+        Object.assign(state, values, { kind });
+        const say = document.getElementById('say'), words = say.firstElementChild, line = parseFloat(getComputedStyle(say).lineHeight);
+        return [...new Set(makeRun().steps.map(s => s.say))].filter(text => {
+          words.innerHTML = text;
+          return words.offsetHeight - say.clientHeight > line * more || words.scrollWidth > say.clientWidth;
+        });
+      })), [longest, more]);
+      expect(wrong, `at ${width} × ${height}`).toEqual([]);
+      await page.reload();
+      await page.evaluate(() => document.fonts.ready);
     }
   });
 
