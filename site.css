@@ -110,10 +110,6 @@ article section h2{margin:0 12px 8px}
 @media(hover:hover){.rows a:hover,.open nav a:not([aria-current]):hover{background:var(--dip)}}
 @media(hover:hover) and (prefers-reduced-motion:no-preference){html:not(.open) nav a:hover,.cards li:has(a:hover){translate:0 -5px}}
 
-/* between the main page and the types, the page fades over and the name glides to its place */
-@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}
-.logo,.home{view-transition-name:name}
-
 /* a type opens: the page fades over, and on a wide screen its sheet glides to its place in the list */
 @media(min-width:1000px){nav .last{view-transition-name:last}}
 ::view-transition-group(*){animation-duration:.35s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}

@@ -18,7 +18,7 @@ The types and their questions follow [TimothyL's list on Zhihu](https://zhuanlan
 
 The main page has a cube that mixes itself up and solves itself. It does not play the turns backwards: `solver.js` gets the mixed cube and looks for a way back, in four stages. Each stage gets one property of all the pieces right and then stops using the turns that would undo it. The way through a stage is found by breadth-first search from both ends, the mixed cube and the solved one, until they meet. That takes about 32 turns, and never more than 39 in 4,000 tries.
 
-Drag to turn the cube. The button in the corner pauses it, and it stays still at first if your system asks for less motion.
+Drag to turn the cube. The button in the corner pauses it. It stays still at first if your system asks for less motion, or if the computer has no graphics chip.
 
 ## 3D pages
 
@@ -54,8 +54,8 @@ npm test
 
 | Command | What it tests |
 | --- | --- |
-| `npm run test:unit` | The algorithms, the Java shown beside them, where things stand in 3D, and the list on the home page. No browser, a few seconds. |
-| `npm run test:browser` | The pages in a real browser: home page, themes, playback, typed lists, the 3D view and screen sizes. |
+| `npm run test:unit` | The algorithms, the Java shown beside them, where things stand in 3D, the list of questions, and the way the cube is solved. No browser, a few seconds. |
+| `npm run test:browser` | The pages in a real browser: the cube, the algorithm types, themes, playback, typed lists, the 3D view and screen sizes. |
 | `npx playwright test --ui` | The same, in a window where you can watch every step. |
 
 The Java is compiled and run, so those tests are skipped if you have no JDK. GitHub runs all of them on every pull request and every push to `main`, with `.github/workflows/test.yml`.
@@ -115,7 +115,7 @@ To add a question, put its number in a type and its name in `QUESTIONS`.
 2. Put two pictures of it in its folder, `cover.webp` for the light theme and `cover-dark.webp` for the dark one.
 3. Add it to `PAGES` in `catalog.js`. It then opens from every type that has its question.
 4. Add it to the table above.
-5. Give it tests of its own, `tests/unit/<name>.test.js` and `tests/browser/<name>.spec.js`. The ones of Merge Intervals show how. Playback, the 3D view and the home page are tested on every page in `PAGES` already.
+5. Give it tests of its own, `tests/unit/<name>.test.js` and `tests/browser/<name>.spec.js`. The ones of Merge Intervals show how. Playback, the 3D view and the way there from the algorithm types are tested on every page in `PAGES` already.
 6. Push to `main`. GitHub Actions publishes the site with `.github/workflows/pages.yml`.
 
 A visualizer has three files of its own:

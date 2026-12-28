@@ -1,4 +1,4 @@
-/* catalog.js, the list the home page is drawn from: nothing in it is missing, listed twice or left over. */
+/* catalog.js, the list types.html is drawn from: nothing in it is missing, listed twice or left over. */
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync } from 'node:fs';
 import test from 'node:test';
@@ -18,7 +18,7 @@ test('every question is in a type, once', () => {
   for (const type of types) assert.deepEqual(repeats(listed(type)), [], `${type.name} lists these twice`);
 });
 
-test('every question is written the way home.js reads it', () => {
+test('every question is written the way types.js reads it', () => {
   for (const [n, [name, level, premium, ...more]] of Object.entries(QUESTIONS)) {
     assert.ok(name && name === name.trim(), `${n} has no proper name`);
     assert.ok(['Easy', 'Medium', 'Hard'].includes(level), `${n} is "${level}"`);

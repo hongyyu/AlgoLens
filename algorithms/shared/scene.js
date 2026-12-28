@@ -19,8 +19,8 @@ function makeScene(stage, tagBox, wake, look, detail = 2) {
   const MOST = 32, GAP = [.07, .1];
   const HUE = look.block.map(hex), INK = look.ink.map(hex), PART = look.part.map(c => hex(c || '#fff')), RIM = look.edge.map(hex);   // shared by what they colour, see dress()
 
-  const gl = new THREE.WebGLRenderer({ antialias: true }), raw = gl.getContext(), chip = raw.getExtension('WEBGL_debug_renderer_info');
-  if (/swiftshader|llvmpipe|basic render|software/i.test(raw.getParameter(chip ? chip.UNMASKED_RENDERER_WEBGL : raw.RENDERER))) detail = 0;   // drawn by the processor, as on many remote desktops
+  const gl = new THREE.WebGLRenderer({ antialias: true });
+  if (noChip(gl)) detail = 0;
   const fine = detail > 1 && gl.capabilities.isWebGL2;
   const [SEEK, TAPS, TURN, EDGE] = [[5, 7, 4, 2], [10, 14, 9, 4], [16, 30, 9, 4]][fine ? 2 : Math.min(detail, 1)];   // shadow samples, then steps round a corner and over an edge
   gl.setPixelRatio(Math.min(devicePixelRatio || 1, 2) * (detail ? 1 : .6));

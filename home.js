@@ -10,7 +10,7 @@ const SIDES = ['#8b5cf6', DAY.block[EQUAL], '#76c043', DAY.block[GREATER], '#19b
 function makeCube(stage, room, look) {
   const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), hex = c => new THREE.Color(c);
   const SIZE = .95, ROUND = .18, FLOOR = -2.5, FAR = 15, VIEW = 24;            // a piece, its rounded edges, how low the ground is, how far the camera is, and its angle
-  const gl = new THREE.WebGLRenderer({ antialias: true }), canvas = gl.domElement, world = new THREE.Scene(), cam = new THREE.PerspectiveCamera(VIEW, 1, 1, 80);
+  const gl = new THREE.WebGLRenderer({ antialias: true }), canvas = gl.domElement, world = new THREE.Scene(), cam = new THREE.PerspectiveCamera(VIEW, 1, 1, 80), slow = noChip(gl);
   gl.shadowMap.enabled = true;
   gl.shadowMap.type = THREE.PCFShadowMap;
   gl.shadowMap.autoUpdate = false;                    // see draw()
@@ -69,7 +69,7 @@ vec3 share() { vec3 w = pow(abs(normalize(vO)), vec3(24.)); return w / (w.x + w.
     Object.assign(s.uniforms, lamp, tone);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${PICK}\nvarying vec3 vP, vW; varying float vLow;`)
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nsides(); mat3 turn = mat3(modelMatrix) * mat3(instanceMatrix); vP = position; vW = turn * normal; vLow = -(turn * position).y;');
-    s.fragmentShader = soften(s.fragmentShader, 'normalize(vW)', 14, 22);
+    s.fragmentShader = soften(s.fragmentShader, 'normalize(vW)', ...slow ? [5, 7] : [14, 22]);
     const after = (chunk, add) => { s.fragmentShader = s.fragmentShader.replace(`#include <${chunk}>`, `#include <${chunk}>\n${add}`); };
     after('common', `${SHARE}\nvarying vec3 vP, vW; varying float vLow; uniform vec3 uBehind; uniform float uGlow, uHalf;`);
     // light gathers along the edges and pools at the foot of a piece, whichever way up it is
@@ -122,7 +122,7 @@ void main() {
   /* ---- drawing ---- */
   const AXES = [V(1, 0, 0), V(0, 1, 0), V(0, 0, 1)], M = new THREE.Matrix4(), R = new THREE.Matrix4();
   const inLayer = (m, layer) => m.elements[12 + (layer >> 1)] === (layer & 1 ? 1 : -1);
-  let sharp = 1;
+  let sharp = slow ? .5 : 1;
 
   function dress(next) {
     look = next;
@@ -178,12 +178,12 @@ void main() {
   fit();
   canvas.addEventListener('webglcontextrestored', () => { studio(); wake(); });      // the reflections live only in graphics memory
   return {
-    draw, dress, fit,
+    draw, dress, fit, slow,
     settle(turn) {                                    // a turn is over: its pieces are in their new places, exactly
       R.makeRotationAxis(AXES[axisOf(turn)], quarters(turn) * Math.PI / 2);
       for (const m of pieces) if (inLayer(m, layerOf(turn))) { m.premultiply(R); m.elements.forEach((v, i, all) => { all[i] = Math.round(v); }); }
     },
-    coarser() { if (sharp > .5) { sharp *= .75; fit(); } },
+    coarser() { if (sharp > .4) { sharp *= .75; fit(); } },
     async ready() {                                   // compiles the shaders off the main thread, so the page is not held up
       gl.compile(world, cam);
       for (const end = performance.now() + 6000; performance.now() < end && !gl.info.programs.every(p => p.isReady());) await new Promise(r => setTimeout(r, 8));
@@ -195,7 +195,7 @@ void main() {
 const SPIN = .36;                                     // how fast the whole cube turns, in radians a second
 const pose = { layer: -1, angle: 0, spread: 1, yaw: -.62, twirl: 0, tilt: 0, hop: 0 };
 let cube = null, playing = false, job = null, search = null, quiet = 0, resting = false, held = null, speed = SPIN;
-const move = (time, step = () => {}) => new Promise(done => { job = { t: 0, time, step, done }; });
+const move = (time, step = () => {}) => new Promise(done => { job = { t: 0, time, step, done }; step(0); });
 const think = state => new Promise(done => { search = { steps: solve(state), done }; });
 
 async function show() {
@@ -210,7 +210,7 @@ async function show() {
   };
   for (const turn of mix(20)) { cube.settle(turn); state = turned(state, turn); }
   let way = think(state);
-  if (!calm.matches) await move(1.7, t => { const far = (1 - t) ** 3; pose.spread = 1 + 2.4 * far; pose.hop = 2.4 * far; pose.twirl = -1.6 * far; });      // the pieces come down and together, mixed up already
+  if (playing) await move(1.7, t => { const far = (1 - t) ** 3; pose.spread = 1 + 2.4 * far; pose.hop = 2.4 * far; pose.twirl = -1.6 * far; });      // the pieces come down and together, mixed up already
   for (;;) {
     const turns = await way, last = turns.length - 1;
     await move(.5);
@@ -296,8 +296,8 @@ async function start() {
   await next.ready();
   cube = next;
   cube.dress(palette());                              // the theme may have changed meanwhile
+  setPlaying(!calm.matches && !cube.slow);            // a processor would have to work hard to keep it moving
   show();
-  setPlaying(!calm.matches);
   new ResizeObserver(() => { cube.fit(); cube.draw(pose); }).observe($('room'));
   stage.classList.add('on');
   $('pause').hidden = false;

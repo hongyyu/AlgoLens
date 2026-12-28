@@ -1,185 +1,218 @@
-/* The home page: every type in catalog.js, the questions of each, and going from one to the other. home.js draws it. */
-import { expect, PAGES, QUESTIONS, test, TYPES } from './site.js';
+/* The main page: the way into the algorithm types, and the cube that solves itself. home.js draws it, and solver.js is tested in tests/unit. */
+import { button, expect, test } from './site.js';
 
-const types = Object.values(TYPES).flat(), listed = type => Object.values(type.questions).flat();
-const nav = page => page.getByRole('navigation', { name: 'Algorithm types' });
-const sheet = (page, name) => nav(page).getByRole('link').filter({ has: page.getByText(name, { exact: true }) });
-const heading = page => page.getByRole('heading', { level: 1 });
-const open = page => page.locator('article:visible');
+const HOME = 'index.html';
+const wayIn = page => page.getByRole('link', { name: 'Choose an algorithm type' });
+const picture = page => page.locator('#room img');
 
-test('it lists every type under its heading, with how many questions it has', async ({ page }) => {
-  await page.goto('index.html');
-  await expect(heading(page)).toHaveText('AlgoLens');
-  await expect(nav(page).getByRole('heading')).toHaveText(Object.keys(TYPES));
-  await expect(nav(page).locator('b')).toHaveText(types.map(type => type.name));
-  await expect(nav(page).locator('small')).toHaveText(types.map(type => {
-    const pages = listed(type).filter(n => PAGES[n]).length;
-    return `${pages ? `${pages} in 3D ` : ''}${listed(type).length} questions`;
+test('the button leads to the algorithm types', async ({ page }) => {
+  await page.goto(HOME);
+  await expect(page).toHaveTitle('AlgoLens');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('AlgoLens');
+  await wayIn(page).click();
+  await expect(page).toHaveURL(/\/types\.html$/);
+  await expect(page.getByRole('navigation', { name: 'Algorithm types' })).toBeVisible();
+});
+
+test('the address a type had before it moved leads to where it is now', async ({ page }) => {
+  await page.goto('index.html#linked-list');
+  await expect(page).toHaveURL(/\/types\.html#linked-list$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Linked list');
+  await page.goto(HOME);
+  await page.evaluate(() => { location.hash = 'trie'; });              // typed while the main page is open
+  await expect(page).toHaveURL(/\/types\.html#trie$/);
+});
+
+test('without three.js there is a picture, light or dark like the page, and the way in works', async ({ page }) => {
+  await page.goto(HOME);
+  await expect(picture(page)).toHaveAttribute('src', /\/cover\.webp$|^algorithms\/sort-list\/cover\.webp$/);
+  await expect(picture(page)).toHaveJSProperty('complete', true);
+  await button(page, 'Switch to dark').click();
+  await expect(picture(page)).toHaveAttribute('src', /cover-dark\.webp$/);
+  await expect(page.locator('#pause')).toBeHidden();
+  await wayIn(page).click();
+  await expect(page).toHaveURL(/\/types\.html$/);
+});
+
+/* The browser of these tests draws with the processor. There the cube stands still at first, and a small window saves time. */
+test.describe('the cube', () => {
+  test.use({ three: true, viewport: { width: 900, height: 560 } });
+  test.describe.configure({ timeout: 90_000 });
+
+  const show = async page => { await page.goto(HOME); await expect(page.locator('#stage')).toHaveClass('on', { timeout: 30_000 }); };
+  // this browser, but it says that it has a real graphics chip
+  const pretend = page => page.addInitScript(() => {
+    const NAME = 0x9246, { getParameter } = WebGL2RenderingContext.prototype;
+    WebGL2RenderingContext.prototype.getParameter = function (what) { return what === NAME ? 'A real graphics chip' : getParameter.call(this, what); };
+  });
+
+  /* For the tests: look() draws the cube and gives the pixels of a small copy of it. pass(seconds) lets that much time go by at once, without
+     the pixels, which take most of the time. astray() counts the coloured sides that are not on the side of the cube with their colour. */
+  test.beforeEach(({ page }) => page.addInitScript(() => {
+    const pieces = [];
+    let ids;
+    document.addEventListener('load', e => {               // before the page hears it
+      if (e.target.id !== 'three') return;
+      const { setMatrixAt } = THREE.InstancedMesh.prototype;
+      THREE.InstancedMesh.prototype.setMatrixAt = function (i, matrix) { pieces[i] = [...matrix.elements]; ids = this.geometry.attributes; return setMatrixAt.call(this, i, matrix); };
+    }, true);
+    window.astray = () => pieces.flatMap((m, i) => [[ids.aPlus, 1], [ids.aMinus, -1]].flatMap(([{ array }, way]) => [0, 1, 2].filter(axis => {
+      const colour = array[i * 3 + axis], faces = [0, 1, 2].map(k => Math.round(m[axis * 4 + k] * way)), side = faces.findIndex(Boolean);
+      return colour && colour !== side * 2 + (faces[side] > 0 ? 2 : 1);
+    }))).length;
+    window.look = () => {
+      cube.draw(pose);
+      const copy = Object.assign(document.createElement('canvas'), { width: 300, height: 200 }).getContext('2d');
+      copy.drawImage(document.querySelector('#stage canvas'), 0, 0, 300, 200);
+      return [...copy.getImageData(0, 0, 300, 200).data];
+    };
+    window.pass = async (seconds, until = () => false) => {
+      const GL = WebGL2RenderingContext.prototype, { drawElements, drawElementsInstanced } = GL;
+      GL.drawElements = GL.drawElementsInstanced = () => {};
+      for (let t = 0; t < seconds && !until(); t += .05) {
+        cancelAnimationFrame(raf);
+        frame(last + 50);
+        for (let i = 0; i < 4; i++) await null;        // the next movement begins
+      }
+      Object.assign(GL, { drawElements, drawElementsInstanced });
+    };
   }));
-  await expect(open(page)).toHaveCount(0);
-});
 
-test('a type opens on its questions, and nothing else is left on the page but the way to the others', async ({ page }) => {
-  await page.goto('index.html');
-  await sheet(page, 'Linked list').click();
-  await expect(page).toHaveURL(/#linked-list$/);
-  await expect(page).toHaveTitle('Linked list, AlgoLens');
-  await expect(heading(page)).toHaveText('Linked list');
-  await expect(heading(page)).toBeFocused();           // so a screen reader starts reading there
-  await expect(open(page)).toHaveCount(1);
-  await expect(open(page).locator('section h2')).toHaveText(['Basics', 'Advanced']);
-  await expect(page.locator('.hero')).toBeHidden();
-  await expect(nav(page).locator('[aria-current=page]')).toHaveText(/^Linked list/);
-});
-
-test('every type shows its questions in the order of the catalog, with the right level and link', async ({ page }) => {
-  for (const type of types) {
-    await page.goto('index.html');
-    await sheet(page, type.name).click();
-    await expect(heading(page)).toHaveText(type.name);
-    const rows = await open(page).locator('.rows a').evaluateAll(rows => rows.map(row => ({
-      n: Number(row.querySelector('small').textContent), name: row.querySelector('b').textContent, level: row.querySelector('span').textContent,
-      badge: !!row.querySelector('i'), lock: !!row.querySelector('svg'), href: row.getAttribute('href')
-    })));
-    expect(rows.map(row => row.n)).toEqual(listed(type));
-    for (const { n, href, ...shown } of rows) {
-      const [name, level, premium] = QUESTIONS[n];
-      expect({ n, ...shown }).toEqual({ n, name, level, badge: n in PAGES, lock: !!premium && !(n in PAGES) });
-      if (n in PAGES) expect(href).toBe(`${PAGES[n].folder}/index.html`);
-      else expect(href).toMatch(/^https:\/\/leetcode\.com\/problems\/[a-z0-9]+(-[a-z0-9]+)*\/$/);
-    }
-  }
-});
-
-test('names with signs in them get the address LeetCode uses', async ({ page }) => {
-  await page.goto('index.html');
-  for (const [name, address] of [
-    ['3Sum', '3sum'], ['Sqrt(x)', 'sqrtx'], ['01 Matrix', '01-matrix'], ['Design Tic-Tac-Toe', 'design-tic-tac-toe'],
-    ['Insert Delete GetRandom O(1)', 'insert-delete-getrandom-o1'], ['Two Sum II - Input Array Is Sorted', 'two-sum-ii-input-array-is-sorted'],
-    ['Implement Trie (Prefix Tree)', 'implement-trie-prefix-tree'], ['Range Sum Query 2D - Immutable', 'range-sum-query-2d-immutable']
-  ]) {
-    await expect(page.locator('.rows a').filter({ has: page.getByText(name, { exact: true }) }).first()).toHaveAttribute('href', `https://leetcode.com/problems/${address}/`);
-  }
-});
-
-test('the line above the questions explains only the signs that are used', async ({ page }) => {
-  await page.goto('index.html');
-  for (const type of types) {
-    const pages = listed(type).some(n => PAGES[n]), premium = listed(type).some(n => QUESTIONS[n][2]);
-    const key = page.locator('article').filter({ has: page.getByRole('heading', { name: type.name, exact: true, includeHidden: true }) }).locator('.key');
-    await expect(key).toHaveText(`Questions open on LeetCode.${pages ? ' 3D opens here.' : ''}${premium ? ' LeetCode Premium needs LeetCode Premium.' : ''}`);      // the lock has its name inside it
-  }
-});
-
-test('a question with a 3D page opens it, from its card and from its row', async ({ page }) => {
-  for (const [n, { folder, about, picture }] of Object.entries(PAGES)) {
-    const [name] = QUESTIONS[n], type = types.find(type => listed(type).includes(Number(n)));
-    for (const place of ['.cards', '.rows']) {
-      await page.goto('index.html');
-      await sheet(page, type.name).click();
-      await expect(open(page).locator('.cards li').filter({ hasText: about }).getByRole('img', { name: picture })).toHaveJSProperty('complete', true);
-      await open(page).locator(place).getByRole('link', { name }).click();
-      await expect(page).toHaveURL(new RegExp(`${folder}/index\\.html$`));
-      await expect(heading(page)).toHaveText(name);
-    }
-  }
-});
-
-test('Back returns to the list where it was left, with the same type in focus', async ({ page }) => {
-  await page.setViewportSize({ width: 1000, height: 500 });
-  await page.emulateMedia({ reducedMotion: 'reduce' });                // or the change from one to the other is in the way of the next click
-  await page.goto('index.html');
-  const last = sheet(page, types.at(-1).name), down = () => page.evaluate(() => scrollY);
-  await last.scrollIntoViewIfNeeded();
-  const before = await down();
-  expect(before).toBeGreaterThan(100);
-  await last.click();
-  await expect(heading(page)).toHaveText(types.at(-1).name);
-  await expect.poll(down).toBe(0);
-  await page.goBack();
-  await expect(page).toHaveTitle('AlgoLens');
-  await expect(last).toBeFocused();
-  expect(await down()).toBe(before);
-  await expect(nav(page).locator('[aria-current]')).toHaveCount(0);
-  await last.click();                                  // the same after a tour of other types
-  await sheet(page, 'Trie').click();
-  await expect(heading(page)).toHaveText('Trie');
-  await page.getByRole('link', { name: 'AlgoLens', exact: true }).click();
-  await expect.poll(down).toBe(before);
-  await expect(sheet(page, 'Trie')).toBeFocused();
-});
-
-test('from an open type you can go to another one, back to it, and home', async ({ page }) => {
-  await page.goto('index.html#sorting');
-  await sheet(page, 'Trie').click();
-  await expect(heading(page)).toHaveText('Trie');
-  await page.goBack();
-  await expect(heading(page)).toHaveText('Sorting');
-  await page.getByRole('link', { name: 'AlgoLens', exact: true }).click();
-  await expect(heading(page)).toHaveText('AlgoLens');
-  await expect(open(page)).toHaveCount(0);
-});
-
-test('going on before a type has finished opening is fine', async ({ page }) => {
-  await page.goto('index.html');
-  await page.evaluate(async () => {
-    for (const id of ['sorting', 'trie', 'treemap']) {
-      location.hash = id;
-      await new Promise(next => addEventListener('hashchange', next, { once: true }));
+  test('it is mixed up at first, solves itself, and does it again', async ({ page }) => {
+    await show(page);
+    expect(await page.evaluate(() => { cube.draw(pose); return astray(); })).toBeGreaterThan(20);
+    await button(page, 'Play the cube').click();
+    for (const round of ['first', 'second']) {
+      const left = await page.evaluate(async () => { await pass(60, () => pose.twirl > 1); return { astray: astray(), celebrates: pose.twirl > 1 }; });
+      expect(left, `the ${round} time`).toEqual({ astray: 0, celebrates: true });
+      await page.evaluate(() => pass(6));              // past the pause, and into mixing it up again
+      expect(await page.evaluate(() => astray())).toBeGreaterThan(5);
     }
   });
-  await expect(heading(page)).toHaveText('TreeMap');
-  await expect(open(page)).toHaveCount(1);
-});
 
-test('every type has an address of its own, and an unknown one shows the list', async ({ page }) => {
-  await page.goto('index.html#dynamic-programming');
-  await expect(heading(page)).toHaveText('Dynamic programming');
-  await expect(page).toHaveTitle('Dynamic programming, AlgoLens');
-  await page.goto('index.html#knitting');
-  await expect(heading(page)).toHaveText('AlgoLens');
-  await expect(page).toHaveTitle('AlgoLens');
-});
-
-test('a type glides open, but not for people who want less motion or whose swipe moved the page already', async ({ page }) => {
-  await page.addInitScript(() => {
-    const start = document.startViewTransition;
-    window.glides = 0;
-    document.startViewTransition = function (turn) { window.glides++; window.sheet = document.querySelector('nav .last b').textContent; return start.call(this, turn); };
-    addEventListener('popstate', e => { if (window.swipe) Object.defineProperty(e, 'hasUAVisualTransition', { value: true }); });
+  test('it moves at once on a graphics chip, but not for people who want less motion', async ({ page }) => {
+    await pretend(page);
+    await show(page);
+    await expect(button(page, 'Pause the cube')).toBeVisible();
+    await expect.poll(() => page.evaluate(() => pose.yaw)).toBeGreaterThan(-.6);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await show(page);
+    await expect(button(page, 'Play the cube')).toBeVisible();
+    expect(await page.evaluate(() => [playing, pose.yaw, pose.spread])).toEqual([false, -.62, 1]);
+    await button(page, 'Play the cube').click();
+    await expect.poll(() => page.evaluate(() => pose.yaw)).toBeGreaterThan(-.6);
   });
-  const go = async (name, glides) => {
-    await page.evaluate(name => { location.hash = name.toLowerCase(); }, name);
-    await expect(heading(page)).toHaveText(name);
-    expect(await page.evaluate(() => window.glides), name).toBe(glides);
-  };
-  await page.goto('index.html');
-  await go('Sorting', 1);
-  expect(await page.evaluate(() => window.sheet)).toBe('Sorting');     // it is the sheet of this type that glides
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await go('Trie', 1);
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.evaluate(() => { window.swipe = true; });
-  await go('TreeMap', 1);
-  await page.evaluate(() => { window.swipe = false; });
-  await go('Trie', 2);
-});
 
-test('a number that QUESTIONS does not have is reported and left out', async ({ page, problems }) => {
-  await page.route('**/catalog.js', async route => {
-    const response = await route.fetch();
-    await route.fulfill({ response, body: `${await response.text()}\nObject.values(TYPES).flat().find(type => type.name === 'Trie').questions.push(99999);` });
+  test('Pause stops it, and a drag still turns it, also from beside the words', async ({ page }) => {
+    await show(page);
+    await button(page, 'Play the cube').click();
+    await page.evaluate(() => pass(3));
+    await button(page, 'Pause the cube').click();
+    const now = () => page.evaluate(() => ({ yaw: pose.yaw, tilt: pose.tilt, angle: pose.angle })), before = await now();
+    await page.waitForTimeout(300);
+    expect(await now()).toEqual(before);
+    for (const [x, y] of [[650, 250], [300, 60]]) {
+      const { yaw, tilt } = await now();
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x + 100, y + 20);
+      await page.mouse.up();
+      const after = await now();
+      expect(after.yaw).toBeCloseTo(yaw + .8);
+      expect(after.tilt).toBeCloseTo(tilt + .1);
+    }
+    await page.mouse.move(700, 300);                   // let go
+    expect((await now()).yaw).toBeCloseTo(before.yaw + 1.6);
   });
-  await page.goto('index.html#trie');
-  await expect(open(page).locator('.rows a')).toHaveCount(listed(types.find(type => type.name === 'Trie')).length);
-  expect(new Set(problems.splice(0))).toEqual(new Set(['catalog.js: 99999 is in a type but not in QUESTIONS']));
-});
 
-test.describe('without JavaScript', () => {
-  test.use({ javaScriptEnabled: false });
+  test('let go of while it moves, it spins on, but not when it was held still first', async ({ page }) => {
+    await show(page);
+    await page.evaluate(() => { cube.draw = () => {}; });              // drawing here is so slow that every hand would seem to rest
+    const fling = async wait => {
+      await page.mouse.move(600, 250);
+      await page.mouse.down();
+      for (let x = 620; x <= 760; x += 20) await page.mouse.move(x, 250);
+      await page.waitForTimeout(wait);
+      await page.mouse.up();
+      return page.evaluate(() => speed);
+    };
+    expect(await fling(0)).toBeGreaterThan(1);
+    expect(await fling(200)).toBe(0);
+  });
 
-  test('the home page says what it needs', async ({ page }) => {
-    await page.goto('index.html');
-    expect(await page.locator('main').evaluate(main => main.innerText)).toBe('The list of questions needs JavaScript.');
+  test('with nobody there for three minutes it rests, solved, until the mouse moves', async ({ page }) => {
+    await show(page);
+    await button(page, 'Play the cube').click();
+    const state = () => page.evaluate(() => ({ playing, resting }));
+    await page.evaluate(async () => { await pass(200, () => quiet > 180); await pass(60, () => resting); });
+    expect(await state()).toEqual({ playing: false, resting: true });
+    expect(await page.evaluate(() => astray())).toBe(0);
+    await page.mouse.move(100, 100);
+    await page.mouse.move(120, 110);
+    await expect.poll(state).toEqual({ playing: true, resting: false });
+    await button(page, 'Pause the cube').click();      // one that was paused stays paused
+    await page.mouse.move(300, 200);
+    expect(await state()).toEqual({ playing: false, resting: false });
+  });
+
+  test('it goes dark and light with the page, and is the same again afterwards', async ({ page }) => {
+    await show(page);
+    const day = await page.evaluate(() => look());
+    await button(page, 'Switch to dark').click();
+    const night = await page.evaluate(() => look());
+    expect(day[0]).toBeGreaterThan(200);
+    expect(night[0]).toBeLessThan(60);
+    await button(page, 'Switch to light').click();
+    expect(await page.evaluate(() => look())).toEqual(day);
+  });
+
+  test('the colours on the ground are those of the cube as it stands now', async ({ page }) => {
+    await show(page);
+    const changed = await page.evaluate(() => {
+      look();
+      const settled = look();
+      Object.assign(pose, { spread: 2 });
+      look();
+      Object.assign(pose, { spread: 1 });
+      return look().filter((v, i) => v !== settled[i]).length;           // drawn once, it has to be right already
+    });
+    expect(changed).toBe(0);
+  });
+
+  test('a graphics chip that forgets everything draws the same cube again', async ({ page }) => {
+    await show(page);
+    const before = await page.evaluate(() => look());
+    await page.evaluate(async () => {
+      const canvas = document.querySelector('#stage canvas'), memory = canvas.getContext('webgl2').getExtension('WEBGL_lose_context');
+      const heard = name => new Promise(done => canvas.addEventListener(name, () => setTimeout(done), { once: true }));
+      const lost = heard('webglcontextlost');
+      memory.loseContext();
+      await lost;
+      const back = heard('webglcontextrestored');
+      memory.restoreContext();
+      await back;
+    });
+    expect(await page.evaluate(() => look())).toEqual(before);
+  });
+
+  test('it fills the window at any size, and gets fewer pixels when the chip cannot keep up', async ({ page }) => {
+    await pretend(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await show(page);
+    const width = () => page.evaluate(() => document.querySelector('#stage canvas').width);
+    for (const [w, h] of [[390, 700], [900, 560]]) {
+      await page.setViewportSize({ width: w, height: h });
+      await expect.poll(width).toBe(w);
+    }
+    await page.evaluate(() => { const { draw } = cube; cube.draw = () => {}; for (let i = 0; i < 21; i++) frame(last + 50); cube.draw = draw; });      // 21 frames in a row at 20 a second
+    expect(await width()).toBe(675);
+  });
+
+  test('without WebGL there is a picture instead', async ({ page, problems }) => {
+    await page.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; });
+    await page.goto(HOME);
+    await expect(picture(page)).toBeVisible();
+    await expect(page.locator('#pause')).toBeHidden();
+    expect(problems.splice(0)).toEqual(['THREE.WebGLRenderer: Error creating WebGL context.']);
   });
 });

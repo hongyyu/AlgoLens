@@ -68,6 +68,12 @@ const soften = (text, normal, seek, taps) => text
   .replace('#include <shadowmap_pars_fragment>', `#define SEEK ${seek}\n#define TAPS ${taps}\n` + THREE.ShaderChunk.shadowmap_pars_fragment.replace('float getShadow(', SOFT + 'float getShadow('))
   .replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace(/getShadow\( directionalShadowMap\[ i \][^;]*?\) : 1\.0;/, `mix(1., softShadow(directionalShadowMap[ i ], vDirectionalShadowCoord[ i ], ${normal}), uPen.w) : 1.0;`));
 
+/* Whether a computer with no graphics chip draws all this with its processor, as on many remote desktops. Such a view has to be simpler. */
+function noChip(gl) {
+  const raw = gl.getContext(), chip = raw.getExtension('WEBGL_debug_renderer_info');
+  return /swiftshader|llvmpipe|basic render|software/i.test(raw.getParameter(chip ? chip.UNMASKED_RENDERER_WEBGL : raw.RENDERER));
+}
+
 /* The studio that the surfaces reflect: a dome with its lamps, baked into a texture. */
 function bakeStudio(gl, look) {
   const hex = c => new THREE.Color(c), studio = new THREE.Scene(), ball = new THREE.SphereGeometry(40, 32, 16), at = ball.attributes.position, up = hex(look.dome[0]), down = hex(look.dome[1]), shade = [];
