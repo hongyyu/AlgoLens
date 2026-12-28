@@ -67,7 +67,7 @@ npm test
 
 The Java is compiled and run, so those tests are skipped if you have no JDK.
 
-GitHub Actions runs all the tests on every pull request and every push to `main`. Each push to `main` also publishes the site.
+GitHub Actions runs all the tests on every pull request and every push to `main`. Each push to `main` also publishes the site, and a reload in the browser then shows what is new.
 
 ## Add to it
 
