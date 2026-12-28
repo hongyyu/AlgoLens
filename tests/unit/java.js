@@ -19,6 +19,30 @@ public class Main {
     }
 }`;
 
+/* For the glue of questions about linked lists. A Case can use
+     ListNode.make(text, back)   an array of linked nodes from "1,2,3". The last one points back to the node at that place, or to null if it is -1
+     ListNode.text(head)         the values from head on, and the place in that list its last node points back to: {"list":[1,2,3],"back":-1} */
+export const LIST_NODE = `
+    class ListNode {
+        int val;
+        ListNode next;
+        ListNode(int val) { this.val = val; }
+        ListNode(int val, ListNode next) { this.val = val; this.next = next; }
+
+        static ListNode[] make(String text, int back) {
+            ListNode[] nodes = text.isEmpty() ? new ListNode[0] : java.util.Arrays.stream(text.split(",")).map(val -> new ListNode(Integer.parseInt(val))).toArray(ListNode[]::new);
+            for (int i = 1; i < nodes.length; i++) nodes[i - 1].next = nodes[i];
+            if (back >= 0) nodes[nodes.length - 1].next = nodes[back];
+            return nodes;
+        }
+        static String text(ListNode head) {
+            java.util.List<ListNode> seen = new java.util.ArrayList<>();
+            ListNode node = head;
+            for (; node != null && !seen.contains(node); node = node.next) seen.add(node);
+            return "{\\"list\\":" + seen.stream().map(each -> each.val).toList() + ",\\"back\\":" + seen.indexOf(node) + "}";
+        }
+    }`;
+
 /* programs   { name: code }, each a class Solution as the page shows it
    glue       the Java of a class Case, whose run(String) gives one input to Solution and returns the answer as JSON
    cases      [[name, input]]

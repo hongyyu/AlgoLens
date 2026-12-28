@@ -225,9 +225,9 @@ struct Surf { vec3 col, glow, n, tint; float rough, ao, clear, solid; };${code}`
     g.setIndex(idx);
     lines.renderOrder = -2;
     ruler.add(lines);
-    for (const { x, v } of r.ticks) if (v !== undefined) {
+    for (const { x, v, at: [y, z] = r.at } of r.ticks) if (v !== undefined) {
       const n = new THREE.Mesh(lidGeo, flatInk(v));
-      n.position.set(x, r.at[0] + .008, r.at[1]); n.renderOrder = -2;
+      n.position.set(x, y + .008, z); n.renderOrder = -2;
       n.material.color = rulerInk.color; n.material.opacity = .72;
       ruler.add(n);
     }
@@ -282,7 +282,7 @@ struct Surf { vec3 col, glow, n, tint; float rough, ao, clear, solid; };${code}`
   const tips = new THREE.InstancedMesh(headGeo, linkMat, MOST), beads = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 16, 12), linkMat, MOST);
   for (const m of [arcs, tips, beads]) { m.frustumCulled = false; m.castShadow = true; }
   world.add(arcs, tips, beads);
-  const links = Array.from({ length: MOST }, () => ({ to: -1, e0: V(), end: V(), v0: 0, vis: 0, t0: 0, dur: 0, moved: false, stale: false }));
+  const links = Array.from({ length: MOST }, () => ({ to: -1, e0: V(), end: V(), v0: 0, vis: 0, b0: 0, b1: 0, bow: 0, t0: 0, dur: 0, moved: false, stale: false }));      // bow: how far it leans aside for the arc that comes the other way
   const P0 = V(), P3 = V(), Q1 = V(), Q2 = V(), dir = V(), side = V(), T = V(), N = V(), pt = V(), up = V(0, 1, 0), quat = new THREE.Quaternion(), mat = new THREE.Matrix4(), one = V(1, 1, 1), nil = new THREE.Matrix4().makeScale(0, 0, 0);
 
   function drawLinks() {
@@ -294,6 +294,7 @@ struct Surf { vec3 col, glow, n, tint; float rough, ao, clear, solid; };${code}`
       const t = k.dur ? clamp((clock - k.t0) / k.dur) : 1, e = ease(t);
       if (t < 1) busy = true;
       k.vis = k.v0 + ((k.to >= 0 ? 1 : 0) - k.v0) * e;
+      k.bow = k.b0 + (k.b1 - k.b0) * e;
       if (k.vis < .01) { lp.fill(0, l * per * 3, (l + 1) * per * 3); tips.setMatrixAt(l, nil); beads.setMatrixAt(l, nil); continue; }
       const goalB = blocks[k.to];
       if (goalB) pt.copy(goalB.g.position).y += goalB.h; else pt.copy(from.g.position).y += from.h;
@@ -308,12 +309,16 @@ struct Surf { vec3 col, glow, n, tint; float rough, ao, clear, solid; };${code}`
       const lift = Math.max(P0.y, P3.y) + .24 + Math.min(1.5, flat * .14);
       Q1.copy(P0).addScaledVector(dir, flat * .12).setY(P0.y + (lift - P0.y) * 1.33);
       Q2.copy(P3).addScaledVector(dir, -flat * .12).setY(P3.y + (lift - P3.y) * 1.33);
+      side.crossVectors(up, dir).normalize();
+      if (k.to === l) {                               // a node that points at itself has a loop over its head
+        P0.addScaledVector(dir, .18); P3.copy(P0).addScaledVector(dir, -.36);
+        Q1.copy(P0).addScaledVector(dir, .42).y += .85; Q2.copy(P3).addScaledVector(dir, -.42).y += .85;
+      } else if (k.bow) for (const p of [P0, P3, Q1, Q2]) p.addScaledVector(side, k.bow);
       T.subVectors(P3, Q2).normalize();
       quat.setFromUnitVectors(up, T);
       beads.setMatrixAt(l, mat.compose(P0, quat, one.setScalar(k.vis * thick * 1.75)));
       tips.setMatrixAt(l, mat.compose(pt.copy(P3).addScaledVector(T, -.12 * big), quat, one.setScalar(k.vis * big)));
       P3.addScaledVector(T, -.2 * big);
-      side.crossVectors(up, dir).normalize();
       const dash = k.stale ? Math.max(4, Math.round((flat + 1) * 4)) : 0, rad = thick * k.vis * (k.stale ? .8 : 1);
       for (let s = 0; s <= SEG; s++) {
         const u = s / SEG, m = 1 - u;
@@ -577,7 +582,7 @@ struct Surf { vec3 col, glow, n, tint; float rough, ao, clear, solid; };${code}`
         label(b, m.marks);
         return b;
       });
-      links.forEach(k => { k.to = -1; k.vis = k.v0 = 0; k.moved = false; k.dur = 0; });
+      links.forEach(k => { k.to = -1; k.vis = k.v0 = k.bow = k.b0 = k.b1 = 0; k.moved = false; k.dur = 0; });
       tips.count = beads.count = blocks.length; lg.setDrawRange(0, blocks.length * SEG * RAD * 6);
       tags.forEach(k => { k.on = false; k.el.style.opacity = 0; });
     }
@@ -610,6 +615,7 @@ struct Surf { vec3 col, glow, n, tint; float rough, ao, clear, solid; };${code}`
       k.to = to; k.v0 = k.vis; k.t0 = clock; k.dur = dur;
       k.stale = st.stale.includes(id);
     });
+    links.forEach((k, id) => { k.b0 = k.bow; k.b1 = k.to >= 0 && k.to !== id && links[k.to].to === id ? .15 : 0; });
     edges = layout.edges?.(tr, st) || [];
     const trays = layout.trays?.(tr, st) || {};
     for (const s of sheets) s.trays.forEach((k, j) => {
