@@ -1,6 +1,6 @@
 <img src="logo.webp" width="72" alt="">
 
-# AlgoLens
+# Kiwiledge
 
 Step through algorithms in 3D while the code runs beside them.
 

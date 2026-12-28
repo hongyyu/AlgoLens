@@ -24,7 +24,7 @@ public class Main {
    cases      [[name, input]]
    Every program gets a package of its own, so all of them compile and run in one go. */
 export function runJava(programs, glue, cases) {
-  const dir = mkdtempSync(join(tmpdir(), 'algolens-java-'));
+  const dir = mkdtempSync(join(tmpdir(), 'kiwiledge-java-'));
   try {
     const files = Object.entries(programs).flatMap(([name, code]) => {
       mkdirSync(join(dir, name));

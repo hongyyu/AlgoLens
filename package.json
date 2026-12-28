@@ -1,7 +1,7 @@
 {
-  "name": "algolens",
+  "name": "kiwiledge",
   "private": true,
-  "description": "The tests of AlgoLens. The site itself has no build step and needs nothing from here.",
+  "description": "The tests of Kiwiledge. The site itself has no build step and needs nothing from here.",
   "type": "module",
   "scripts": {
     "test": "npm run test:unit && npm run test:browser",
