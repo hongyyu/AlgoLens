@@ -1,0 +1,114 @@
+/* The input and the tabs of a visualizer, for pages with one or more boxes to type in. A page's app.js calls page() with
+     keep       the name its settings are remembered under
+     start      the kind and the values it opens with, one value for every box, by the id of the box
+     boxes      { id: numbers(...) or number(...) }: how the text of a box is read
+     settle     what has to hold between the boxes: changes the new values so that they fit, or returns { box, why } if they cannot
+     fills      { name: (pick, n, state) => values }, one for every data-fill button. pick(a, b) is a whole number from a to b
+     size       how many items the values have, for the slider
+     run, tab   makes the run of a kind, and says what the kind's tab says about it
+     readout    for a step: the heading of the code panel, and the numbers beside the playback keys
+     words      the names in the code that have a colour, by kind
+     midway     the step to open on
+   and it hands player.js what that asks for. */
+const showList = list => `[${list.join(',')}]`;
+const whole = (low, high) => `Use whole numbers from ${low} to ${high}.`;
+
+const numbers = ({ least = 1, most, low, high, sorted = false }) => ({
+  show: showList,
+  good: v => Array.isArray(v) && v.length >= least && v.length <= most && v.every((x, i) => Number.isInteger(x) && x >= low && x <= high && (!sorted || !i || v[i - 1] <= x)),
+  read(text) {
+    const bits = text.split(/[\s,\[\]{}()]+/).filter(Boolean), bad = bits.find(b => !/^-?\d+$/.test(b) || +b < low || +b > high);
+    if (bad !== undefined) return { why: `"${bad}" won't work. ${whole(low, high)}` };
+    if (bits.length < least || bits.length > most) return { why: `Type ${least} to ${most} numbers. This list has ${bits.length}.` };
+    const value = bits.map(b => +b + 0);              // + 0 turns -0 into 0
+    return { value: sorted ? value.sort((a, b) => a - b) : value };
+  }
+});
+const number = ({ low, high }) => ({
+  show: String,
+  good: v => Number.isInteger(v) && v >= low && v <= high,
+  read: text => /^\s*-?\d+\s*$/.test(text) && +text >= low && +text <= high ? { value: +text + 0 } : { why: `"${text.trim()}" won't work. Use a whole number from ${low} to ${high}.` }
+});
+
+let KEEP, state, makeRun, makeInput, fillIn, readout, words, midway, unpack;
+function page({ keep, start: first, boxes, settle = () => {}, fills, size, run: runOf, tab, readout: read, words: named, midway: open }) {
+  const names = Object.keys(boxes), slider = $('size'), pick = seed => { const r = rng(seed); return (a, b) => a + Math.floor(r() * (b - a + 1)); };
+  const values = () => Object.fromEntries(names.map(name => [name, state[name]]));
+  KEEP = keep;
+  state = { ...first, fill: '', base: 1, speed: 1 };
+  makeRun = () => runOf(state.kind, values());
+  words = () => named[state.kind] || named;
+  midway = open;
+
+  const fillSize = () => { slider.style.setProperty('--p', (slider.value - slider.min) / (slider.max - slider.min) * 100 + '%'); };        // the dark part of the slider
+  const problem = (why = '', box) => {
+    $('listError').textContent = why; $('listError').hidden = !why;
+    names.forEach(name => $(name).toggleAttribute('aria-invalid', !!why && name === box));
+  };
+  fillIn = () => {
+    for (const kind of Object.keys(KINDS)) {
+      const b = $('k-' + kind);
+      b.setAttribute('aria-pressed', kind === state.kind);
+      b.querySelector('small').textContent = tab(kind === state.kind ? run : runOf(kind, values(), false));
+    }
+    for (const name of names) $(name).value = $(name).defaultValue = boxes[name].show(state[name]);       // the default too: Safari goes back to it when the page is reopened with Back
+    slider.value = $('sizeOut').value = size(state);
+    fillSize();
+    document.querySelectorAll('[data-fill]').forEach(b => b.setAttribute('aria-pressed', b.dataset.fill === state.fill));
+    problem();
+  };
+  readout = s => {
+    const [heading, now, all, answer, unit = ''] = read(s, run);
+    $('callName').textContent = heading;
+    $('workNow').textContent = now; $('workAll').textContent = all;
+    $('deepNow').textContent = answer; $('deepAll').textContent = unit;
+  };
+
+  function useTyped(from) {
+    const next = {};
+    for (const name of names) {
+      const { value, why } = boxes[name].read($(name).value);
+      if (why) return problem(why, name);
+      next[name] = value;
+    }
+    const clash = settle(next, from);
+    if (clash) return problem(clash.why, clash.box);
+    if (JSON.stringify(next) === JSON.stringify(values())) return fillIn();
+    setPlaying(false);
+    Object.assign(state, next, { fill: '' });
+    build();
+  }
+  makeInput = (fill, n, base) => { const next = { ...values(), ...fills[fill](pick(base * 7919), n, state) }; settle(next, 'list'); return next; };
+  const make = (fill, n) => { state.fill = fill; Object.assign(state, makeInput(fill, n, state.base)); setPlaying(false); };
+  $('listForm').addEventListener('submit', e => { e.preventDefault(); const box = document.activeElement; useTyped(names.includes(box.id) ? box.id : names[0]); if (names.includes(box.id)) box.blur(); });
+  names.forEach(name => $(name).addEventListener('change', () => useTyped(name)));
+  document.querySelectorAll('[data-fill]').forEach(b => b.addEventListener('click', () => { state.base = 1 + Math.floor(Math.random() * 1e6); make(b.dataset.fill, size(state)); build(); }));
+  let sizing = 0;
+  slider.addEventListener('input', () => {
+    $('sizeOut').value = slider.value;
+    fillSize();
+    cancelAnimationFrame(sizing);
+    sizing = requestAnimationFrame(() => { make(state.fill || Object.keys(fills)[0], +slider.value); build({ quick: true }); });
+  });
+  document.querySelectorAll('[data-kind]').forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.kind === state.kind) return;
+    state.kind = b.dataset.kind;
+    const on = playing;
+    build({ code: true, at: on ? 0 : 'midway' });
+    b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    setPlaying(on);
+  }));
+
+  unpack = d => {
+    if (!d || typeof d !== 'object') return;
+    if (Object.hasOwn(KINDS, d.kind)) state.kind = d.kind;
+    if (names.every(name => boxes[name].good(d[name]))) {
+      const saved = Object.fromEntries(names.map(name => [name, d[name]]));
+      if (!settle(saved, 'list')) Object.assign(state, saved);
+    }
+    if (d.fill === '' || Object.hasOwn(fills, d.fill)) state.fill = d.fill;
+    if (Number.isInteger(d.base)) state.base = d.base;
+    if ([.5, 1, 2, 4, 8].includes(d.speed)) state.speed = d.speed;
+  };
+  start();
+}

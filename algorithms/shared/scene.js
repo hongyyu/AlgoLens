@@ -4,7 +4,7 @@
      blocks(run)            [{ w, d, h, marks }], marks being the numbers on it
      place(run, step, id)   where that block is, { x, y, z, lane }, with w and marks if it grows, gone if it is used up, and pale to change colour by way of a pale one
      focus(run, i)          { on, sheets or blocks }: the sheet with the outline, and what to follow when the whole scene is too small to read
-     tags, trays, ruler, line, fence, turn and close are there for the pages that need them
+     tags, trays, ruler, line, fence, edges, turn and close are there for the pages that need them
    setTrace(run) builds a run, show(step) moves everything to that step, dress(look) recolours it all. */
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -332,6 +332,25 @@ struct Surf { vec3 col, glow, n, tint; float rough, ao, clear, solid; };${code}`
     return busy;
   }
 
+  /* ---- edges: lines on the sheet from block to block, for trees and graphs ---- */
+  const lines = new THREE.InstancedMesh(new THREE.BoxGeometry(1, .02, .05), linkMat, 64), ahead = V(1, 0, 0);
+  let edges = [];
+  lines.frustumCulled = false; lines.count = 0;
+  world.add(lines);
+  function drawEdges() {
+    lines.count = edges.length;
+    if (!edges.length) return;
+    edges.forEach(([a, b], i) => {
+      const from = blocks[a], to = blocks[b];
+      P0.copy(from.g.position).setY(from.p1.y + .02); P3.copy(to.g.position).setY(to.p1.y + .02);          // it stays on the sheet while a block is in the air
+      dir.subVectors(P3, P0);
+      const long = dir.length();
+      quat.setFromUnitVectors(ahead, long ? dir.divideScalar(long) : ahead);
+      lines.setMatrixAt(i, mat.compose(P0.lerp(P3, .5), quat, one.set(long, 1, 1)));
+    });
+    lines.instanceMatrix.needsUpdate = true;
+  }
+
   /* ---- pointer names, as real text over the canvas ---- */
   const tags = new Map;
   function setTags(list, dur) {
@@ -541,7 +560,7 @@ struct Surf { vec3 col, glow, n, tint; float rough, ao, clear, solid; };${code}`
     if (now !== key) {
       key = now;
       blocks.forEach(b => { live.remove(b.g); b.g.traverse(o => { if (o.isMesh) { o.material.dispose(); if (o === b.body) o.geometry.dispose(); } }); });
-      const used = new Set([...made.flatMap(m => m.marks), ...(layout.ruler?.(tr).ticks || []).map(k => k.v)]);
+      const used = new Set([...made.flatMap(m => m.marks), ...(layout.ruler?.(tr)?.ticks || []).map(k => k.v)]);
       digits.forEach((t, v) => { if (!used.has(v)) { t.dispose(); digits.delete(v); } });
       blocks = made.map((m, id) => {
         const g = new THREE.Group(), u = dials();
@@ -562,6 +581,7 @@ struct Surf { vec3 col, glow, n, tint; float rough, ao, clear, solid; };${code}`
       tips.count = beads.count = blocks.length; lg.setDrawRange(0, blocks.length * SEG * RAD * 6);
       tags.forEach(k => { k.on = false; k.el.style.opacity = 0; });
     }
+    edges = [];
     arcs.visible = tips.visible = beads.visible = !!tr.steps[0].next;
     if (first) jump = true;
   }
@@ -590,11 +610,13 @@ struct Surf { vec3 col, glow, n, tint; float rough, ao, clear, solid; };${code}`
       k.to = to; k.v0 = k.vis; k.t0 = clock; k.dur = dur;
       k.stale = st.stale.includes(id);
     });
+    edges = layout.edges?.(tr, st) || [];
     const trays = layout.trays?.(tr, st) || {};
     for (const s of sheets) s.trays.forEach((k, j) => {
       const [lane, ...box] = trays[s.c.id]?.[j] || [IN];
       k.r0.copy(k.r); k.c0.copy(k.c);
       if (box.length) { k.r1.set(...box); if (!k.on) k.r0.copy(k.r1); }
+      else if (k.on) { const mid = (k.r1.x + k.r1.y) / 2; k.r1.set(mid + .2, mid - .2, k.r1.z, k.r1.w); }      // it closes, or its outline would stay behind after dark
       k.c1 = lane === IN ? FACE : PART[lane]; k.on = box.length > 0; k.t0 = clock; k.dur = dur;
     });
     const line = layout.line?.(tr, st) ?? null;
@@ -641,6 +663,7 @@ struct Surf { vec3 col, glow, n, tint; float rough, ao, clear, solid; };${code}`
     if (fence.children.length) fade(paneMat.uniforms.uOn, fence.on ? 1 : 0);
     if (drawCamera(dt)) busy = true;
     if (drawLinks()) busy = true;
+    drawEdges();
     if (drawTags(dt)) busy = true;
     gl.render(world, cam);
     return busy;
