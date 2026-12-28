@@ -1,7 +1,7 @@
 /* The input and the tabs of a visualizer, for pages with one or more boxes to type in. A page's app.js calls page() with
      keep       the name its settings are remembered under
      start      the kind and the values it opens with, one value for every box, by the id of the box
-     boxes      { id: numbers(...), number(...), letters(...), matrix(...) or calls(...) }: how the text of a box is read
+     boxes      { id: numbers(...), number(...), letters(...), wordList(...), matrix(...) or calls(...) }: how the text of a box is read
      settle     what has to hold between the boxes: changes the new values so that they fit, or returns { box, why } if they cannot
      fills      { name: (pick, n, state) => values }, one for every data-fill button. pick(a, b) is a whole number from a to b
      size       how many items the values have, for the slider
@@ -54,6 +54,20 @@ const letters = ({ least = 1, most, allowed, what }) => ({
   }
 });
 
+// words of small letters: eat tea ate, or ["eat","tea","ate"]
+const wordList = ({ least = 1, most, long }) => {
+  const fits = v => typeof v === 'string' && RegExp(`^[a-z]{1,${long}}$`).test(v);
+  return {
+    show: list => list.join(' '),
+    good: list => Array.isArray(list) && list.length >= least && list.length <= most && list.every(fits),
+    read(text) {
+      const value = text.split(/[\s,"'[\]]+/).filter(Boolean), bad = value.find(v => !fits(v));
+      if (bad !== undefined) return { why: `"${bad}" won't work. Use small letters, up to ${long} in a word.` };
+      return value.length < least || value.length > most ? { why: `Type ${least} to ${most} words. This has ${value.length}.` } : { value };
+    }
+  };
+};
+
 // rows of numbers that are all equally long: [[1,2,3],[4,5,6]], or 1 2 3; 4 5 6
 const matrix = ({ most, low, high }) => ({
   show: rows => `[${rows.map(showList).join(',')}]`,
@@ -68,31 +82,31 @@ const matrix = ({ most, low, high }) => ({
   }
 });
 
-/* calls of a class, such as push(3) pop(), as [['push', 3], ['pop']]. names is { push: number(...), pop: null }: what each call needs.
-   long has the full names of calls with a short one here, { showFirstUnique: 'show' } */
-const calls = ({ least = 1, most, names, long = {} }) => {
-  const known = Object.keys(names), same = (a, b) => a.toLowerCase() === b.toLowerCase();
+/* calls of a class, such as push(3) pop(), as [['push', 3], ['pop']]. names is { push: number(...), pop: null }: what each call needs, in
+   a list if that is more than one thing. long has the full names of calls with a short one here, { showFirstUnique: 'show' }. into is the
+   box that has what the constructor gets */
+const calls = ({ least = 1, most, names, long = {}, into }) => {
+  const known = Object.keys(names), same = (a, b) => a.toLowerCase() === b.toLowerCase(), needs = name => [names[name] || []].flat();
   const find = word => known.find(name => same(name, word)) || long[Object.keys(long).find(name => same(name, word))];
   // LeetCode writes them as two lists, ["MyStack","push","pop"] and [[],[3],[]], where the first is the constructor
-  const pasted = text => {
-    try {
-      const [words, args] = JSON.parse(`[${text.replace(/\]\s*,?\s*\[\s*\[/, '],[[')}]`);
-      return words.slice(1).flatMap((word, i) => [word, ...args[i + 1]].map(String));
-    } catch { return null; }
-  };
+  const pasted = text => { try { return JSON.parse(`[${text.replace(/\]\s*,?\s*\[\s*\[/, '],[[')}]`); } catch { return null; } };
+  const listed = (all, last) => all.length < 2 ? all.join('') : `${all.slice(0, -1).join(', ')} ${last} ${all.at(-1)}`;
   return {
+    into, given: text => pasted(text)?.[1]?.[0]?.join?.(' '),
     show: v => v.map(callText).join(' '),
-    good: v => Array.isArray(v) && v.length >= least && v.length <= most && v.every(call => Array.isArray(call) && Object.hasOwn(names, call[0]) && (names[call[0]] ? call.length === 2 && names[call[0]].good(call[1]) : call.length === 1)),
+    good: v => Array.isArray(v) && v.length >= least && v.length <= most && v.every(call => Array.isArray(call) && Object.hasOwn(names, call[0]) && call.length === needs(call[0]).length + 1 && needs(call[0]).every((need, i) => need.good(call[i + 1]))),
     read(text) {
-      const bits = pasted(text) || text.match(/[^\s,;()[\]{}"']+/g) || [], value = [];
+      const [words, args] = pasted(text) || [], bits = Array.isArray(words) && Array.isArray(args) ? words.slice(1).flatMap((word, i) => [word, ...[args[i + 1] ?? []].flat()].map(String)) : text.match(/[^\s,;()[\]{}"']+/g) || [], value = [];
       for (let i = 0; i < bits.length; i++) {
-        const name = find(bits[i]), needs = names[name];
-        if (!name) return { why: `"${bits[i]}" is not a call here. Use ${known.slice(0, -1).join(', ')} or ${known.at(-1)}.` };
-        if (!needs) { value.push([name]); continue; }
-        if (bits[i + 1] === undefined || find(bits[i + 1])) return { why: `${name} needs ${needs.what}, like ${callText([name, needs.like])}.` };
-        const { value: arg, why } = needs.read(bits[++i]);
-        if (why) return { why };
-        value.push([name, arg]);
+        const name = find(bits[i]), call = [name];
+        if (!name) return { why: `"${bits[i]}" is not a call here. Use ${known.length > 1 ? listed(known, 'or') : `${callText([known[0], ...needs(known[0]).map(need => need.like)])}`}.` };
+        for (const need of needs(name)) {
+          if (bits[i + 1] === undefined || find(bits[i + 1])) return { why: `${name} needs ${listed(needs(name).map(({ what }) => what), 'and')}, like ${callText([name, ...needs(name).map(({ like }) => like)])}.` };
+          const { value: arg, why } = need.read(bits[++i]);
+          if (why) return { why };
+          call.push(arg);
+        }
+        value.push(call);
       }
       return value.length < least || value.length > most ? { why: `Type ${least} to ${most} calls. This list has ${value.length}.` } : { value };
     }
@@ -136,6 +150,10 @@ function page({ keep, start: first, boxes, settle = () => {}, fills, size, run: 
 
   function useTyped(from) {
     const next = {};
+    for (const name of names) {                       // LeetCode's two lists have what the constructor gets as well
+      const { into, given } = boxes[name], first = into && given($(name).value);
+      if (first) $(into).value = first;
+    }
     for (const name of names) {
       const { value, why } = boxes[name].read($(name).value);
       if (why) return problem(why, name);

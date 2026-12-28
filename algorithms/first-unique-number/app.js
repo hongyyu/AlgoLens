@@ -3,7 +3,7 @@ const value = { low: 1, high: 999 }, fresh = (pick, n, top) => { const all = Arr
 page({
   keep: 'first-unique-number-visualizer',
   start: { kind: 'queue', nums: [2, 3, 5], list: [['show'], ['add', 5], ['show'], ['add', 2], ['show'], ['add', 3], ['show']] },
-  boxes: { nums: numbers({ least: 0, most: 5, ...value }), list: calls({ least: 1, most: 12, names: { add: number(value), show: null }, long: { showFirstUnique: 'show' } }) },
+  boxes: { nums: numbers({ least: 0, most: 5, ...value }), list: calls({ into: 'nums', least: 1, most: 12, names: { add: number(value), show: null }, long: { showFirstUnique: 'show' } }) },
   fills: {
     random: (pick, n) => ({ nums: Array.from({ length: 3 }, () => pick(1, 6)), list: Array.from({ length: n }, () => pick(0, 9) < 5 ? ['add', pick(1, 6)] : ['show']) }),
     twice(pick, n) {                                  // the numbers come again one after the other, so the answer moves on

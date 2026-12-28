@@ -13,7 +13,7 @@ visualizer('first-unique-number', {
   },
   typed: [
     [{ nums: '', list: 'add 7, show' }, { nums: '[]', list: 'add(7) show()' }],
-    [{ nums: '7 7 7', list: '["FirstUnique","showFirstUnique","add","showFirstUnique"] [[[7,7,7]],[],[3],[]]' }, { nums: '[7,7,7]', list: 'show() add(3) show()' }]      // calls copied from LeetCode
+    [{ list: '["FirstUnique","showFirstUnique","add","showFirstUnique"] [[[7,7,7]],[],[3],[]]' }, { nums: '[7,7,7]', list: 'show() add(3) show()' }]      // copied from LeetCode, with what the constructor gets
   ],
   refused: [
     ['nums', '1 2 3 4 5 6', 'Type 0 to 5 numbers. This list has 6.'], ['nums', '0', '"0" won\'t work. Use whole numbers from 1 to 999.'], ['list', '', 'Type 1 to 12 calls. This list has 0.'],

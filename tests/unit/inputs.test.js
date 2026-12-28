@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { visualizer } from '../load.js';
 
-const { numbers, number, letters, word, matrix, calls, callText } = visualizer('remove-element', 'numbers, number, letters, word, matrix, calls, callText');           // any page that uses it has them
+const { numbers, number, letters, word, wordList, matrix, calls, callText } = visualizer('remove-element', 'numbers, number, letters, word, wordList, matrix, calls, callText');           // any page that uses it has them
 const list = numbers({ least: 1, most: 4, low: -5, high: 20 }), one = number({ low: 1, high: 9 });
 
 test('a list can be written in many ways', () => {
@@ -97,4 +97,30 @@ test('a name can be typed as the address of a website', () => {
   assert.deepEqual(pages.read('visit(google.com) back(2)'), { value: [['visit', 'google'], ['back', 2]] });
   assert.deepEqual(pages.read('visit'), { why: 'visit needs a name, like visit(news).' });
   assert.deepEqual(pages.read('back()'), { why: 'back needs a number, like back(3).' });
+});
+
+test('a list of words can be typed or pasted', () => {
+  const box = wordList({ least: 1, most: 3, long: 4 });
+  for (const text of ['eat tea ate', ' eat,  tea , ate ', '["eat","tea","ate"]', "['eat', 'tea', 'ate']", '"eat tea ate"']) assert.deepEqual(box.read(text), { value: ['eat', 'tea', 'ate'] }, text);
+  assert.equal(box.show(['eat', 'tea']), 'eat tea');
+  for (const [text, why] of [['', 'Type 1 to 3 words. This has 0.'], ['a b c d', 'Type 1 to 3 words. This has 4.'], ['eat Tea', '"Tea" won\'t work. Use small letters, up to 4 in a word.'], ['words', '"words" won\'t work. Use small letters, up to 4 in a word.']])
+    assert.deepEqual(box.read(text), { why }, text);
+  assert.ok(box.good(['eat']) && ![[], ['a', 'b', 'c', 'd'], ['Eat'], [''], [1], 'eat', null, undefined].some(box.good));
+});
+
+test('a call can need more than one thing', () => {
+  const small = number({ low: 0, high: 9 }), box = calls({ most: 4, into: 'cap', names: { get: small, put: [{ ...small, what: 'a key', like: 1 }, { ...small, what: 'a value', like: 5 }] } });
+  const value = [['put', 1, 5], ['get', 1], ['put', 2, 0]];
+  for (const text of ['put(1, 5) get(1) put(2, 0)', 'put 1 5, get 1, put 2 0', 'PUT(1,5);get(1);put(2,0)', '["LRUCache","put","get","put"]\n[[2],[1,5],[1],[2,0]]', '["LRUCache","put","get","put"], [[2], [1, 5], [1], [2, 0]]']) assert.deepEqual(box.read(text), { value }, text);
+  assert.equal(box.show(value), 'put(1, 5) get(1) put(2, 0)');
+  for (const text of ['put', 'put(1)', 'put(1) get(1)', 'put()']) assert.deepEqual(box.read(text), { why: 'put needs a key and a value, like put(1, 5).' }, text);
+  for (const [text, why] of [['get(put)', 'get needs a number, like get(3).'], ['put(1, 10)', '"10" won\'t work. Use a whole number from 0 to 9.'], ['get(1) 5', '"5" is not a call here. Use get or put.']]) assert.deepEqual(box.read(text), { why }, text);
+  assert.ok(box.good(value) && ![[['put', 1]], [['put', 1, 5, 5]], [['get', 1, 5]], [['put', 1, 10]], [['get']]].some(box.good));
+  assert.deepEqual(calls({ most: 2, names: { move: [small, small, small] } }).read('jump'), { why: '"jump" is not a call here. Use move(3, 3, 3).' });
+});
+
+test('what LeetCode gives the constructor is found, for the box that has it', () => {
+  const box = calls({ most: 4, into: 'cap', names: { add: number({ low: 0, high: 9 }), show: null } });
+  for (const [text, first] of [['["A","add","show"] [[2],[1],[]]', '2'], ['["A","add"]\n[[[2,3,5]],[1]]', '2,3,5'], ['["A","show"],[["leetcode.com"],[]]', 'leetcode.com']]) assert.equal(box.given(text), first, text);
+  for (const text of ['["A","show"] [[],[]]', 'add(1) show()', '', '[', '["a","b"],[1,2]', '1']) assert.ok(!box.given(text), text);
 });

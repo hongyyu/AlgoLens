@@ -13,7 +13,7 @@ visualizer('design-browser-history', {
   },
   typed: [
     [{ home: 'https://www.start.org/', list: 'visit News; back 3' }, { home: 'start', list: 'visit(news) back(3)' }],
-    [{ home: 'leetcode.com', list: '["BrowserHistory","visit","visit","back","forward","visit","back"] [["leetcode.com"],["google.com"],["facebook.com"],[1],[1],["linkedin.com"],[7]]' },
+    [{ list: '["BrowserHistory","visit","visit","back","forward","visit","back"] [["leetcode.com"],["google.com"],["facebook.com"],[1],[1],["linkedin.com"],[7]]' },
       { home: 'leetcode', list: 'visit(google) visit(facebook) back(1) forward(1) visit(linkedin) back(7)' }]      // copied from LeetCode
   ],
   refused: [

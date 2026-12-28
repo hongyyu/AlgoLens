@@ -61,6 +61,29 @@ function makePile(tape, sheet, col = 0, row = 0) {
   };
 }
 
+/* a hash map: the keys stand side by side in a row, and each has its value in the row in front of it. With no values it is a set.
+   New keys go to the end, and when one leaves, those behind it move up. The sheet needs a column more, for the names of the rows */
+function makeMap(tape, sheet, { row = 0, col = 1 } = {}) {
+  const cells = new Map, seat = () => [...cells.values()].forEach(({ ids }, i) => ids.forEach((id, k) => Object.assign(tape.at[id], { sheet, col: col + i, row: row + k, level: 0 })));
+  return {
+    seat, keys: () => [...cells.keys()], has: key => cells.has(key), get: key => cells.get(key)?.value, ids: key => cells.get(key)?.ids || [], get size() { return cells.size; },
+    get all() { return [...cells.values()].flatMap(({ ids }) => ids); },
+    // the key can be a copy of a block, which it comes from
+    put(key, value, from) {
+      const old = cells.get(key);
+      if (old) { old.value = value; if (old.ids[1] !== undefined) tape.at[old.ids[1]].text = value; return old.ids; }
+      const place = { sheet, col: col + cells.size, row }, ids = [from === undefined ? tape.add(key, place) : tape.copy(from, key), ...value === undefined ? [] : [tape.add(value, { ...place, row: row + 1 })]];
+      Object.assign(tape.at[ids[0]], { gone: false, text: undefined });
+      cells.set(key, { value, ids });
+      seat();
+      return ids;
+    },
+    remove(key) { const { ids } = cells.get(key); ids.forEach(id => { tape.at[id].gone = true; }); cells.delete(key); seat(); return ids; },
+    // as Java writes it: {2=0, 7=1}, or [2, 7]
+    text: () => { const all = [...cells], set = all.every(([, { value }]) => value === undefined); return set ? `[${all.map(([key]) => key).join(', ')}]` : `{${all.map(([key, { value }]) => `${key}=${value}`).join(', ')}}`; }
+  };
+}
+
 const CELL = { side: .4, back: .3, front: .3, index: .5, pitch: 1.1, level: .51 };
 function plan(run) {                                  // where every sheet is, worked out once for a run
   let z = 0;

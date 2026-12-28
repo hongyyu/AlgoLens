@@ -8,26 +8,31 @@ function makeLine(tape, sheet, row = 0) {
 }
 
 /* list has the calls, wants what each should return, with undefined for one that returns nothing, and sheet is where the answers go.
+   With more answers than wrap, they stand in several rows.
      begin(lane, text, counts)   a call starts, with a bar in the timeline. text is how the heading shows it. counts is false for the constructor
      give(value, from, move)     its answer: a copy of the block from, or that block itself, or a new one
      end()                       it is over
      now                         what a step has to know about it. Only its first step has depth 1, so the down arrow goes from call to call */
-function makeSeries(tape, sheet, list, wants) {
+function makeSeries(tape, sheet, list, wants, wrap = Infinity) {
   const got = wants.map(() => undefined), names = list.flatMap(([name], i) => wants[i] === undefined ? [] : name);
-  let bar = null, call = null, counted = true, done = 0, col = -1;
+  const DEEP = 1.8, seat = k => ({ col: k % wrap, row: wrap === Infinity ? 0 : Math.floor(k / wrap) * DEEP });          // a row is so deep that the names fit in front of it
+  let bar = null, call = null, counted = true, done = 0, at = -1;
   return {
     got, count: names.length,
     // the sheet for the board. Where different calls return something, the name of each stands in front of its answer
-    sheet: cols => ({ name: 'returns', cols, print: new Set(names).size > 1 ? names.map((name, col) => [col, name]) : [] }),
+    sheet(cols) {
+      const words = new Set(names).size > 1 ? names : [], rows = Math.ceil(names.length / wrap);
+      return rows < 2 ? { name: 'returns', cols, print: words.map((name, col) => [col, name]) } : { name: 'returns', cols: wrap, rows: rows * DEEP - .45, print: words.map((name, k) => [k % wrap, name, seat(k).row + .7]) };
+    },
     get now() { return { call, done, depth: bar && tape.now > bar.start ? 2 : 1 }; },
     begin(lane, text, counts = true) {
       bar = tape.open(lane, 1); call = text; counted = counts;
-      if (counts && wants[done] !== undefined) col++;
+      if (counts && wants[done] !== undefined) at++;
     },
     end() { tape.close(bar); bar = call = null; if (counted) done++; },
     want: () => wants[done],
     give(value, from, move = false) {
-      const right = value === wants[done], place = { sheet, col, row: 0, level: 0, gone: false, lane: right ? LESS : EQUAL, text: undefined };
+      const right = value === wants[done], place = { sheet, ...seat(at), level: 0, gone: false, lane: right ? LESS : EQUAL, text: undefined };
       const id = from === undefined ? tape.add(short(value), place) : move ? from : tape.copy(from, short(value));
       Object.assign(tape.at[id], place);
       got[done] = value;

@@ -20,7 +20,7 @@ export function answersStand(run, want, { LANE }, about) {
   run.steps.forEach(({ call }, i) => assert.equal(!!call, inside.has(i), `the call of step ${i}, ${about}`));
   const last = run.steps.at(-1), sheet = run.board.sheets.length - 1, calls = run.answer.flatMap((value, i) => value === undefined ? [] : i);
   assert.deepEqual(standing(run, last, sheet), calls.map(i => run.answer[i]).map(value => typeof value !== 'number' ? String(value) : Number.isInteger(value) ? value : value.toFixed(2)), about);
-  const lanes = last.at.filter(place => !place.gone && place.sheet === sheet).sort((a, b) => a.col - b.col).map(({ lane }) => LANE[lane]);
+  const lanes = last.at.filter(place => !place.gone && place.sheet === sheet).sort((a, b) => a.row - b.row || a.col - b.col).map(({ lane }) => LANE[lane]);
   assert.deepEqual(lanes, calls.map(i => run.answer[i] === want[i] ? 'less' : 'equal'), about);
 }
 
