@@ -5,7 +5,7 @@ import { button, expect, goTo, PAGES, QUESTIONS, step, test, versions } from './
 test.use({ three: true, viewport: { width: 1000, height: 640 } });
 test.describe.configure({ timeout: 90_000 });
 
-const SORT = 'algorithms/sort-list/index.html', MERGE = 'algorithms/merge-intervals/index.html';
+const SORT = 'algorithms/sort-list/index.html', MERGE = 'algorithms/merge-intervals/index.html', HEAP = 'algorithms/kth-largest-element-in-an-array/index.html', PAIRS = 'algorithms/largest-number/index.html';
 const canvas = page => page.locator('#stage canvas');
 const ready = page => expect(page.locator('#views')).toBeVisible({ timeout: 30_000 });
 const show = async (page, url) => {
@@ -116,6 +116,35 @@ for (const [url, parts] of Object.entries(PARTS)) test(`${url.split('/')[1]}: ev
     await page.evaluate(() => putBack());
   }
   expect(await page.evaluate(() => changed())).toBe(0);
+});
+
+/* How many pixels of a small copy change when something is done to the scene. */
+const differ = (page, before, after) => page.evaluate(([before, after]) => {
+  const run = code => { new Function(code)(); return look(); }, a = run(before), b = run(after);
+  return a.filter((_, i) => i % 4 === 0 && Math.hypot(a[i] - b[i], a[i + 1] - b[i + 1], a[i + 2] - b[i + 2]) > 12).length;
+}, [before, after]);
+
+test('the lines of a tree are in the picture, and are gone with it', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await show(page, HEAP);
+  await versions(page).filter({ hasText: 'Min-heap' }).click();
+  expect(await page.evaluate(() => run.steps[step].edges.length)).toBeGreaterThan(1);
+  await page.evaluate(() => { window.lines = layout.edges; });
+  expect(await differ(page, '', 'layout.edges = () => []; scene.show(step, 0);')).toBeGreaterThan(SOME);
+  expect(await differ(page, 'layout.edges = window.lines; scene.show(step, 0);', 'scene.setTrace(run, true); scene.show(step, 0);')).toBe(0);
+  await versions(page).filter({ hasText: 'Quickselect' }).click();       // an array has none
+  expect(await differ(page, '', 'layout.edges = () => []; scene.show(step, 0);')).toBe(0);
+});
+
+test('a step looks the same whichever step was shown before it', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'dark' });           // after dark, places on a sheet have an outline that shines
+  for (const url of [PAIRS, MERGE]) {
+    await show(page, url);
+    const fresh = 'scene.setTrace(run, true); scene.show(step, 0);';
+    for (const [from, to] of await page.evaluate(() => [[step, step + 1], [step + 1, step], [run.steps.length - 1, 1]])) {
+      expect(await differ(page, `go(${from}, 0); look(); go(${to}, 0);`, fresh), `${url}, from step ${from} to ${to}`).toBe(0);
+    }
+  }
 });
 
 test('the names stand by the blocks they belong to, clear of the playback pane', async ({ page }) => {

@@ -53,7 +53,7 @@ npm ci
 npx playwright install chromium
 ```
 
-Then run them all, which takes about half a minute:
+Then run them all, which takes a minute or two:
 
 ```sh
 npm test
@@ -85,10 +85,10 @@ Put the question's number in a type and its name in `QUESTIONS`.
 
 ### Add a visualizer
 
-1. Copy `algorithms/merge-intervals`, the shorter of the two, to `algorithms/<name>` and turn it into the new visualizer. Keep its `theme.js` script, `theme` button, icon links and logo.
-2. Put two pictures of it in its folder, `cover.webp` for the light theme and `cover-dark.webp` for the dark one.
-3. Add it to `PAGES` in `catalog.js`. It then opens from every type that has its question.
-4. Give it tests of its own, `tests/unit/<name>.test.js` and `tests/browser/<name>.spec.js`, like those of `merge-intervals`. Playback, the 3D view and the way there from the algorithm types are already tested on every page in `PAGES`.
+1. Copy `algorithms/remove-element` to `algorithms/<name>` and turn it into the new visualizer. Its blocks stand in rows of cells, which fits arrays, stacks, heaps and tables. For another kind of picture, such as a number line, start from `algorithms/merge-intervals`, which has a `layout.js` of its own. Keep the `theme.js` script, `theme` button, icon links and logo.
+2. Add it to `PAGES` in `catalog.js`. It then opens from every type that has its question.
+3. Run `npm run covers -- <name>`. It takes two pictures of the page, `cover.webp` for the light theme and `cover-dark.webp` for the dark one.
+4. Give it tests of its own, `tests/unit/<name>.test.js` and `tests/browser/<name>.spec.js`, like those of `remove-element`. They only say what is true on that page, because `tests/unit/board.js` and `tests/browser/visualizer.js` have what every page of this kind has to do. Playback, the 3D view and the way there from the algorithm types are already tested on every page in `PAGES`.
 
 ## How it is built
 
@@ -98,7 +98,7 @@ Put the question's number in a type and its name in `QUESTIONS`.
 | --- | --- |
 | Main page, `index.html` | `solver.js` solves the cube, with no drawing. `home.js` draws and moves it, and `home.css` is how the page looks. |
 | Algorithm types, `types.html` | `catalog.js` is the list and `types.js` draws it. Every type has its own link, such as `types.html#linked-list`. |
-| Visualizers, `algorithms/<name>/` | `engine.js` runs the algorithm and records a snapshot after every step, with no drawing. `layout.js` says where the blocks and sheets of a snapshot stand in 3D. `app.js` has the input, the tabs and the numbers beside the playback keys. |
+| Visualizers, `algorithms/<name>/` | `engine.js` runs the algorithm and records a snapshot after every step, with no drawing. `app.js` has the input, the tabs and the numbers beside the playback keys. `layout.js` says where the blocks and sheets of a snapshot stand in 3D, on pages that do not use the shared `board.js`. |
 
 ### Shared files
 
@@ -109,6 +109,9 @@ A change here shows on every page that uses the file:
 | `algorithms/shared/scene.js` | Draws a snapshot with three.js and animates between them. |
 | `algorithms/shared/look.js` | Colours, light and materials of the scene, for both themes. The cube uses its light and colours too. |
 | `algorithms/shared/player.js` | Code panel, timeline, playback and remembering the last input. |
+| `algorithms/shared/board.js` | For blocks in rows of cells: records the steps, and says where the cells stand in 3D. |
+| `algorithms/shared/inputs.js` | The boxes to type in, the buttons that fill them, the slider and the tabs, for pages that use `board.js`. |
+| `algorithms/shared/frame.js` | The 3D stage, the playback pane and the code panel, for the same pages. |
 | `algorithms/shared/page.css` | The page around a visualizer's scene. |
 | `site.css` | The colours, buttons and sheets of the main page and the algorithm types. |
 | `theme.js` | The light and dark button and the saved choice. |

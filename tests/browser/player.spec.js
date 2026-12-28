@@ -89,7 +89,7 @@ for (const [number, { folder }] of Object.entries(PAGES)) test.describe(QUESTION
         await goTo(page, 0);
         await button(page, 'Play').click();
         await page.clock.runFor(1150);                 // the first step comes at once, and at 1× the next one .95 seconds later
-        await expect(step(page), `at ${speed}×`).toHaveValue(`${steps}`);
+        await expect(step(page), `at ${speed}×`).toHaveValue(`${Math.min(steps, last)}`);       // a short run is over sooner
       }
     });
   });
