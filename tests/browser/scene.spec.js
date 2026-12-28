@@ -5,7 +5,7 @@ import { button, expect, goTo, PAGES, QUESTIONS, step, test, versions } from './
 test.use({ three: true, viewport: { width: 1000, height: 640 } });
 test.describe.configure({ timeout: 90_000 });
 
-const SORT = 'algorithms/sort-list/index.html', MERGE = 'algorithms/merge-intervals/index.html', HEAP = 'algorithms/kth-largest-element-in-an-array/index.html', PAIRS = 'algorithms/largest-number/index.html';
+const SORT = 'algorithms/sort-list/index.html', MERGE = 'algorithms/merge-intervals/index.html', HEAP = 'algorithms/kth-largest-element-in-an-array/index.html', PAIRS = 'algorithms/largest-number/index.html', AVERAGE = 'algorithms/moving-average-from-data-stream/index.html';
 const REVERSE = 'algorithms/reverse-linked-list/index.html', CYCLE = 'algorithms/linked-list-cycle/index.html';
 const canvas = page => page.locator('#stage canvas');
 const ready = page => expect(page.locator('#views')).toBeVisible({ timeout: 30_000 });
@@ -182,6 +182,25 @@ test('the names stand by the blocks they belong to, clear of the playback pane',
   await page.keyboard.press('End');
   await settle(page);
   expect(Object.keys(await tags())).toEqual(['newHead', 'newTail']);
+});
+
+test('the name of a sheet covers no block of the sheet below it', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });               // on a phone a name is as wide as three blocks
+  await show(page, AVERAGE);
+  await settle(page);
+  const covered = await page.evaluate(() => {
+    look();
+    const stage = document.querySelector('#stage canvas'), at = stage.getBoundingClientRect(), k = stage.width / at.width;
+    return Object.fromEntries([...document.querySelectorAll('.tag')].filter(tag => tag.style.opacity !== '0').map(tag => {
+      const { x, y, width, height } = tag.getBoundingClientRect(), under = Object.assign(document.createElement('canvas'), { width, height }).getContext('2d');
+      under.drawImage(stage, (x - at.x) * k, (y - at.y) * k, width * k, height * k, 0, 0, width, height);
+      const pixels = under.getImageData(0, 0, width, height).data;
+      let blue = 0;
+      for (let i = 0; i < pixels.length; i += 4) if (Math.hypot(pixels[i] - 31, pixels[i + 1] - 92, pixels[i + 2] - 246) < 70) blue++;
+      return [tag.textContent, blue];
+    }));
+  });
+  expect(covered).toEqual({ stream: 0, window: 0, returns: 0 });
 });
 
 test('dragging turns the view, and Reset view turns it back', async ({ page }) => {
