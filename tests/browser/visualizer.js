@@ -5,7 +5,7 @@
      ends       { version: what it says at the last step }
      typed      [[{ id: text }, { id: how it is shown then }]]
      refused    [[id, text, why]]
-     fills      { button: (values, n) => true if these are of the kind that the button promises }
+     fills      { button: (values, n) => true if these are of the kind that the button promises }, or {} if the page has no such button
      size         (values) => how many items they have, if that is not simply all numbers or calls in the boxes
      least, most  the fewest and the most items the slider gives
      longest    values that make the longest sentences */
@@ -13,8 +13,9 @@ import { button, expect, step, test, versions } from './site.js';
 
 export const tab = (page, name) => versions(page).filter({ has: page.getByText(name, { exact: true }) });
 export const type = async (page, texts) => {
-  for (const [id, text] of Object.entries(texts)) await page.locator(`#${id}`).fill(text);
-  await page.locator(`#${Object.keys(texts).at(-1)}`).press('Enter');
+  const boxes = Object.entries(texts).map(([id, text]) => ({ box: page.locator(`#${id}`), text })), last = boxes.at(-1);
+  for (const { box, text } of boxes) { await box.fill(text); if (box !== last.box) await box.blur(); }           // a box is read when it is left, and that can change what stands in the next one
+  await last.box.press('Enter');
 };
 const many = values => Object.values(values).filter(Array.isArray).flat().length;
 const shows = async (page, boxes) => { for (const [id, text] of Object.entries(boxes)) await expect(page.locator(`#${id}`)).toHaveValue(text); };
@@ -123,15 +124,17 @@ export function visualizer(folder, { opens, tabs, mistakes = {}, ends, typed, re
   });
 
   test('the slider changes how many there are, and keeps the kind of input', async ({ page }) => {
-    const slider = page.locator('#size'), last = page.locator('[data-fill]').last();
-    await slider.fill('3');
-    await expect(page.locator('[data-fill]').first()).toHaveAttribute('aria-pressed', 'true');       // typed input has no kind to keep
-    await last.click();
+    const slider = page.locator('#size'), buttons = page.locator('[data-fill]'), any = Object.keys(fills).length > 0;
+    await slider.fill(`${Math.max(3, least)}`);
+    if (any) {
+      await expect(buttons.first()).toHaveAttribute('aria-pressed', 'true');             // typed input has no kind to keep
+      await buttons.last().click();
+    }
     for (const n of [most, least, 5]) {
       await slider.fill(`${n}`);
       await expect(page.locator('#sizeOut')).toHaveText(`${n}`);
       await expect.poll(async () => size(await page.evaluate(() => state))).toBe(n);
     }
-    await expect(last).toHaveAttribute('aria-pressed', 'true');
+    if (any) await expect(buttons.last()).toHaveAttribute('aria-pressed', 'true');
   });
 }

@@ -109,53 +109,42 @@ function trace(kind, { list, k }, record = true) {
   // the k largest are all that are more than the answer, and as many equal to it as it takes to get to k
   const thrown = [], equal = values => values.filter(v => v === want).length, more = list.filter(v => v > want).length;
   const lost = v => v > want || v === want && equal(list) - equal(thrown) < k - more;
-  // the heap is kept the way java.util.PriorityQueue keeps it: the children of place p are 2p + 1 and 2p + 2
-  const { sign } = KINDS[kind], heap = [], first = sign > 0 ? 'smallest' : 'largest', before = (a, b) => sign * (value(a) - value(b)) < 0;
-  const levels = Math.floor(Math.log2(Math.min(n, k + 1))) + 1, wide = Math.max(n, 2 ** (levels - 1)), leaf = Math.min(1.6, wide / 2 ** (levels - 1));
-  board.sheets.push({ name: 'heap', cols: wide, rows: levels, pitch: 1.25, start: 1 });
-  const seat = p => { const row = Math.floor(Math.log2(p + 1)), across = 2 ** row, col = p + 1 - across; return { sheet: 1, row, col: wide / 2 - .5 + ((col + .5) / across - .5) * 2 ** (levels - 1) * leaf }; };
-  const settle = () => heap.forEach((id, p) => Object.assign(at[id], seat(p), { lane: p ? IN : LESS }));
-  const step = (lines, say, more) => snap(lines, say, { looks, left: heap.length, on: 1, edges: heap.slice(1).map((id, p) => [heap[p >> 1], id]), tags: heap.length ? [{ name: 'peek()', id: heap[0], side: 'up', lane: LESS }] : [], ...more });
+  const { sign } = KINDS[kind], first = sign > 0 ? 'smallest' : 'largest', heap = makeHeap(tape, 1, (a, b) => sign * (a.v - b.v) < 0, { most: Math.min(n, k + 1), cols: n });
+  board.sheets.push({ name: 'heap', ...heap.room, start: 1 });
+  const paint = () => heap.items.forEach(({ ids: [id] }, p) => { at[id].lane = p ? IN : LESS; });
+  const step = (lines, say, more) => snap(lines, say, { looks, left: heap.size, on: 1, edges: heap.edges, tags: heap.size ? [{ name: 'peek()', id: heap.ids[0], side: 'up', lane: LESS }] : [], ...more });
   vars.heap = 'empty';
   step(['heap'], `An empty heap. It keeps its ${w(sign > 0 ? LESS : EQUAL, first)} number on top.`);
   list.forEach((v, i) => {
-    const pass = tape.open(GREATER, 1), id = cell[i], under = heap.push(id) - 1, full = heap.length > k, lines = full ? ['offer', 'loop'] : ['offer', 'loop', 'full'];
-    let p = under;
+    const pass = tape.open(GREATER, 1), id = cell[i], under = heap.size, full = under + 1 > k, lines = full ? ['offer', 'loop'] : ['offer', 'loop', 'full'];
     looks++;
-    settle();
+    heap.push({ v, ids: [id] });
+    paint();
     at[id].lane = GREATER;
-    vars.loop = `num: ${v}`; vars.heap = `${heap.length} in it`;
-    if (full) delete vars.full; else vars.full = `${heap.length} > ${k} is false`;
-    step(lines, `${w(GREATER, v)} joins the heap in the last place.`, { ids: heap });
-    while (p && before(heap[p], heap[(p - 1) >> 1])) { const up = (p - 1) >> 1; [heap[p], heap[up]] = [heap[up], heap[p]]; p = up; }
-    if (p !== under) { settle(); at[id].lane = GREATER; step(lines, `It is ${sign > 0 ? 'smaller' : 'larger'} than the number above it, so it moves up${p ? '' : ' to the top'}.`, { depth: 2, ids: heap }); }
+    vars.loop = `num: ${v}`; vars.heap = `${heap.size} in it`;
+    if (full) delete vars.full; else vars.full = `${heap.size} > ${k} is false`;
+    step(lines, `${w(GREATER, v)} joins the heap in the last place.`, { ids: heap.ids });
+    const p = heap.rise();
+    if (p !== under) { paint(); at[id].lane = GREATER; step(lines, `It is ${sign > 0 ? 'smaller' : 'larger'} than the number above it, so it moves up${p ? '' : ' to the top'}.`, { depth: 2, ids: heap.ids }); }
     if (full) {
-      const out = heap[0], words = `${k + 1} numbers are one too many, so the top leaves.`;
-      thrown.push(value(out));
-      const bad = lost(value(out));
-      vars.full = `${heap.length} > ${k} is true`;
+      vars.full = `${heap.size} > ${k} is true`;
+      const { v: old, ids: [out] } = heap.take(), words = `${k + 1} numbers are one too many, so the top leaves.`;
+      thrown.push(old);
+      const bad = lost(old);
       looks++;
       Object.assign(at[out], { sheet: 0, col: cell.indexOf(out), row: 0, lane: bad ? EQUAL : DONE });
-      heap[0] = heap.pop();
-      let q = 0, moved = false;
-      settle();
-      vars.heap = `${heap.length} in it`;
-      step(['poll', 'full'], bad ? `${words} But ${w(EQUAL, value(out))} is ${k === 1 ? 'the largest' : `one of the ${k} largest`}: it is ${w(EQUAL, 'lost')}.` : `${words} ${sign > 0 ? `${value(out)} cannot be the answer.` : `Here ${value(out)} is no loss.`}`, { depth: 2, ids: [out, ...heap], bad, tags: [] });
-      for (;;) {
-        let c = q * 2 + 1;
-        if (c + 1 < heap.length && before(heap[c + 1], heap[c])) c++;
-        if (c >= heap.length || !before(heap[c], heap[q])) break;
-        [heap[q], heap[c]] = [heap[c], heap[q]]; q = c; moved = true;
-      }
-      if (moved) { settle(); step(['poll', 'full'], `The last number took its place, and sinks until the ${first} is on top again.`, { depth: 2, ids: heap }); }
+      paint();
+      vars.heap = `${heap.size} in it`;
+      step(['poll', 'full'], bad ? `${words} But ${w(EQUAL, old)} is ${k === 1 ? 'the largest' : `one of the ${k} largest`}: it is ${w(EQUAL, 'lost')}.` : `${words} ${sign > 0 ? `${old} cannot be the answer.` : `Here ${old} is no loss.`}`, { depth: 2, ids: [out, ...heap.ids], bad, tags: [] });
+      if (heap.sink()) { paint(); step(['poll', 'full'], `The last number took its place, and sinks until the ${first} is on top again.`, { depth: 2, ids: heap.ids }); }
     }
     tape.close(pass);
   });
   delete vars.loop; delete vars.full;
-  settle();
-  const answer = value(heap[0]), right = answer === want;
-  at[heap[0]].lane = right ? LESS : EQUAL;
+  paint();
+  const { v: answer, ids: [top] } = heap.top, right = answer === want;
+  at[top].lane = right ? LESS : EQUAL;
   vars.ret = `${answer}`;
-  step(['ret'], !right ? `Wrong answer: ${w(EQUAL, answer)} instead of ${want}. ${k === n ? 'All of them are in the heap, but the largest is on top' : `The heap kept the ${k === 1 ? 'smallest' : `${k} smallest`}`}.` : sign < 0 ? `Right by luck: ${answer} is the ${nth(k, 'largest')} and also the ${nth(k, 'smallest')}.` : `The heap has the ${k === 1 ? 'largest number' : `${k} largest`}, and ${k === 1 ? 'it' : 'the smallest of those'} is the answer: ${w(LESS, answer)}.`, { ids: heap, bad: !right });
+  step(['ret'], !right ? `Wrong answer: ${w(EQUAL, answer)} instead of ${want}. ${k === n ? 'All of them are in the heap, but the largest is on top' : `The heap kept the ${k === 1 ? 'smallest' : `${k} smallest`}`}.` : sign < 0 ? `Right by luck: ${answer} is the ${nth(k, 'largest')} and also the ${nth(k, 'smallest')}.` : `The heap has the ${k === 1 ? 'largest number' : `${k} largest`}, and ${k === 1 ? 'it' : 'the smallest of those'} is the answer: ${w(LESS, answer)}.`, { ids: heap.ids, bad: !right });
   return finish(answer);
 }

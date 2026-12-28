@@ -437,7 +437,7 @@ struct Surf { vec3 col, glow, n, tint; float rough, ao, clear, solid; };${code}`
   function aim() {
     turn(goal);
     const [l, r, t, b] = inset(), iw = w - l - r, ih = h - t - b, A = bounds(whole);
-    const all = Math.min(iw / (A[1] - A[0]), ih / (A[3] - A[2]), 62), near = clamp(Math.min(w, (h - under) * 1.6) / (layout.close || 15), 29, 54);
+    const all = Math.min(iw / (A[1] - A[0]), ih / (A[3] - A[2]), 62), near = clamp(Math.min(w, (h - under) * 1.6) / (tr?.board?.close || layout.close || 15), 29, 54);
     goal.z = all; goal.a = (A[0] + A[1]) / 2;
     const mid = (A[2] + A[3]) / 2;
     if (all < near * .85 && idx > 0 && idx < tr.steps.length - 1 && focus.length) {   // too small to read: follow the running call

@@ -52,13 +52,14 @@ for (const [number, { folder }] of Object.entries(PAGES)) test.describe(QUESTION
 
   test('the list, the version and the speed are still there on the next visit', async ({ page }) => {
     await versions(page).last().click();
-    await page.locator('[data-fill]').first().click();
+    const fill = page.locator('[data-fill]').first(), any = await fill.count() > 0;               // not every page has a button that fills in the input
+    if (any) await fill.click();
     await page.getByLabel('Speed').selectOption('4');
     const now = await typed(page);
     await page.reload();
     await expect.poll(() => typed(page)).toEqual(now);
     await expect(versions(page).last()).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('[data-fill]').first()).toHaveAttribute('aria-pressed', 'true');
+    if (any) await expect(fill).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByLabel('Speed')).toHaveValue('4');
   });
 

@@ -14,12 +14,12 @@ export function barByBar(run, about) {
 }
 
 /* For the pages of calls.js, where every bar is a call. At the end the last sheet has every answer, blue if it is the one in want and
-   pink if not. */
-export function answersStand(run, want, { LANE }, about) {
+   pink if not. write is how a number that is not whole looks on its block. */
+export function answersStand(run, want, { LANE }, about, write = value => value.toFixed(2)) {
   const inside = barByBar(run, about);
   run.steps.forEach(({ call }, i) => assert.equal(!!call, inside.has(i), `the call of step ${i}, ${about}`));
   const last = run.steps.at(-1), sheet = run.board.sheets.length - 1, calls = run.answer.flatMap((value, i) => value === undefined ? [] : i);
-  assert.deepEqual(standing(run, last, sheet), calls.map(i => run.answer[i]).map(value => typeof value !== 'number' ? String(value) : Number.isInteger(value) ? value : value.toFixed(2)), about);
+  assert.deepEqual(standing(run, last, sheet), calls.map(i => run.answer[i]).map(value => typeof value !== 'number' ? String(value) : Number.isInteger(value) ? value : write(value)), about);
   const lanes = last.at.filter(place => !place.gone && place.sheet === sheet).sort((a, b) => a.row - b.row || a.col - b.col).map(({ lane }) => LANE[lane]);
   assert.deepEqual(lanes, calls.map(i => run.answer[i] === want[i] ? 'less' : 'equal'), about);
 }

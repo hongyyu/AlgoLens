@@ -5,6 +5,8 @@
               a row is, start the step the sheet fills in, index prints 0, 1, 2 along its front, and print has words that stand in
               cells of it, [[col, text, row, room]], or along its front if there is no row. room is how many cells wide a word can be
      fence    how high the clear pane across all sheets is, on pages that have one
+     close    how many columns wide the view is when it follows the blocks of a step. It only does so if the whole scene is much smaller, so
+              with more of them it is shown as a whole for longer
    In a step, at[id] is where a block is: { sheet, col, row, level, lane, gone, text }, level being how high it stands in a pile, and text a new
    number on it. The rest is up to the step:
      trays    { sheet: [[lane, from, to, row, last]] }, tinted places from one column up to another, in one row, in all from row to last,
@@ -39,7 +41,7 @@ function makeTape(record = true) {
     track(nodes) { for (const node of nodes) linked[node.id] = node; },
     snap(lines, say, { stale = [], ...more } = {}) {
       if (record) {
-        steps.push({ lines, say, depth: 1, on: 0, ids: null, tags: [], trays: {}, edges: [], line: null, bad: false, ...more, i: now, vars: { ...vars }, at: at.map(place => ({ ...place })) });
+        steps.push({ lines, say, depth: 1, on: 0, tags: [], trays: {}, edges: [], line: null, bad: false, ...more, ids: more.ids ? [...more.ids] : null, i: now, vars: { ...vars }, at: at.map(place => ({ ...place })) });       // ids can be a list that the engine goes on changing
         if (linked.length) Object.assign(steps.at(-1), { next: at.map((place, id) => !place.gone && linked[id]?.next ? linked[id].next.id : -1), stale: stale.map(node => node.id) });
       }
       now++;
@@ -82,6 +84,26 @@ function makeMap(tape, sheet, { row = 0, col = 1 } = {}) {
     // as Java writes it: {2=0, 7=1}, or [2, 7]
     text: () => { const all = [...cells], set = all.every(([, { value }]) => value === undefined); return set ? `[${all.map(([key]) => key).join(', ')}]` : `{${all.map(([key, { value }]) => `${key}=${value}`).join(', ')}}`; }
   };
+}
+
+/* the order in which a java.util.HashMap goes through its keys, whole numbers or texts, after a call with each of these. The hash of a key
+   gives it a place in a table, which gets twice as large when it is three quarters full, or when too many keys share a place. put() puts a
+   new key behind those that share its place. merge() and computeIfAbsent() put it before them, and let the table grow at the next call */
+function hashOrder(calls, put = false) {
+  const hash = key => { let h = 0; if (typeof key === 'number') h = key | 0; else for (const c of key) h = Math.imul(31, h) + c.charCodeAt(0) | 0; return h ^ h >>> 16; };
+  let table = Array.from({ length: 16 }, () => []), n = 0;
+  const bin = key => table[hash(key) & table.length - 1], full = () => n > table.length * .75;
+  const grow = () => { const keys = table.flat(); table = Array.from({ length: table.length * 2 }, () => []); keys.forEach(key => bin(key).push(key)); };
+  for (const key of calls) {
+    if (!put && full()) grow();
+    const shared = bin(key), had = shared.length;
+    if (shared.includes(key)) continue;
+    if (put) shared.push(key); else shared.unshift(key);
+    n++;
+    if (had > (put ? 7 : 6)) grow();
+    if (put && full()) grow();
+  }
+  return table.flat();
 }
 
 const CELL = { side: .4, back: .3, front: .3, index: .5, pitch: 1.1, level: .51 };
