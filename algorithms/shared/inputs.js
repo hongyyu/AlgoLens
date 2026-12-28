@@ -1,9 +1,11 @@
 /* The input and the tabs of a visualizer, for pages with one or more boxes to type in. A page's app.js calls page() with
      keep       the name its settings are remembered under
      start      the kind and the values it opens with, one value for every box, by the id of the box
-     boxes      { id: numbers(...), number(...), letters(...), wordList(...), matrix(...) or calls(...) }: how the text of a box is read
+     boxes      { id: numbers(...), number(...), letters(...), wordList(...), matrix(...), pairs(...), lists(...) or
+                calls(...) }: how the text of a box is read
      settle     what has to hold between the boxes: changes the new values so that they fit, or returns { box, why } if they cannot
-     fills      { name: (pick, n, state) => values }, one for every data-fill button. pick(a, b) is a whole number from a to b
+     fills      { name: (pick, n, state) => values }, one for every data-fill button. pick(a, b) is a whole number from a to b. A page
+                with no such button, where one number is all there is to type, still needs one of these for the slider
      size       how many items the values have, for the slider
      run, tab   makes the run of a kind, and says what the kind's tab says about it
      readout    for a step: the heading of the code panel, and the numbers beside the playback keys
@@ -68,17 +70,47 @@ const wordList = ({ least = 1, most, long }) => {
   };
 };
 
-// rows of numbers that are all equally long: [[1,2,3],[4,5,6]], or 1 2 3; 4 5 6
+// rows of numbers as they are typed: [[1,2,3],[4,5,6]], or 1 2 3; 4 5 6
+const rowsOf = text => (text.match(/\[[^[\]]*\]/g) || text.split(';')).map(row => row.split(/[\s,[\]{}();]+/).filter(Boolean));
+const notFit = (bits, low, high) => bits.find(b => !/^-?\d+$/.test(b) || +b < low || +b > high);
+const showRows = rows => `[${rows.map(showList).join(',')}]`, wholeRows = rows => rows.map(row => row.map(b => +b + 0));
+
+// rows that are all equally long
 const matrix = ({ most, low, high }) => ({
-  show: rows => `[${rows.map(showList).join(',')}]`,
+  show: showRows,
   good: rows => Array.isArray(rows) && rows.length > 0 && rows.length <= most && rows.every(row => Array.isArray(row) && row.length > 0 && row.length <= most && row.length === rows[0].length && row.every(x => Number.isInteger(x) && x >= low && x <= high)),
   read(text) {
-    const rows = (text.match(/\[[^[\]]*\]/g) || text.split(';')).map(row => row.split(/[\s,[\]{}();]+/).filter(Boolean)), bad = rows.flat().find(b => !/^-?\d+$/.test(b) || +b < low || +b > high);
+    const rows = rowsOf(text), bad = notFit(rows.flat(), low, high);
     if (bad !== undefined) return { why: `"${bad}" won't work. ${whole(low, high)}` };
     const uneven = rows.findIndex(row => row.length !== rows[0].length);
     if (uneven > 0) return { why: `Every row has to be equally long. Row 1 has ${rows[0].length}, and row ${uneven + 1} has ${rows[uneven].length}.` };
     if (rows.length > most || !rows[0].length || rows[0].length > most) return { why: `Type 1 to ${most} rows with 1 to ${most} numbers each, like [[1,2],[3,4]].` };
-    return { value: rows.map(row => row.map(b => +b + 0)) };
+    return { value: wholeRows(rows) };
+  }
+});
+
+// pairs of numbers, such as points: [[1,3],[-2,2]], or 1 3; -2 2, or just 1 3 -2 2. each has { low, high, like } for both numbers
+const pairs = ({ least = 1, most, each, one, many = one + 's' }) => ({
+  show: showRows,
+  good: rows => Array.isArray(rows) && rows.length >= least && rows.length <= most && rows.every(row => Array.isArray(row) && row.length === 2 && row.every((x, i) => Number.isInteger(x) && x >= each[i].low && x <= each[i].high)),
+  read(text) {
+    let rows = rowsOf(text).filter(row => row.length);
+    if (rows.length === 1 && rows[0].length % 2 === 0) rows = rows[0].flatMap((b, i, row) => i % 2 ? [] : [[b, row[i + 1]]]);
+    if (rows.some(row => row.length !== 2)) return { why: `Every ${one} needs two numbers, like ${showList(each.map(({ like }) => like))}.` };
+    for (const [i, { low, high }] of each.entries()) { const bad = notFit(rows.map(row => row[i]), low, high); if (bad !== undefined) return { why: `"${bad}" won't work. ${whole(low, high)}` }; }
+    return rows.length < least || rows.length > most ? { why: `Type ${least} to ${most} ${many}. This has ${rows.length}.` } : { value: wholeRows(rows) };
+  }
+});
+
+// lists of numbers from small to large, which can be empty: [[1,4,5],[],[2,6]], or 1 4 5; ; 2 6. all is how many numbers they can have together
+const lists = ({ most, all, low, high }) => ({
+  show: showRows,
+  good: rows => Array.isArray(rows) && rows.length <= most && rows.every(Array.isArray) && rows.flat().length <= all && rows.every(row => row.every((x, i) => Number.isInteger(x) && x >= low && x <= high && (!i || row[i - 1] <= x))),
+  read(text) {
+    const rows = /^[[\]\s]*$/.test(text) && !/\[\s*\[/.test(text) ? [] : rowsOf(text), bad = notFit(rows.flat(), low, high), sum = rows.flat().length;          // [] is no list at all, and [[]] an empty one
+    if (bad !== undefined) return { why: `"${bad}" won't work. ${whole(low, high)}` };
+    if (rows.length > most) return { why: `Type up to ${most} lists, like [[1,4],[2]]. This has ${rows.length}.` };
+    return sum > all ? { why: `Type up to ${all} numbers in all. This has ${sum}.` } : { value: wholeRows(rows).map(row => row.sort((a, b) => a - b)) };
   }
 });
 

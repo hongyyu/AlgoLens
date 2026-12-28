@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { visualizer } from '../load.js';
 
-const { numbers, number, letters, word, wordList, matrix, calls, callText } = visualizer('remove-element', 'numbers, number, letters, word, wordList, matrix, calls, callText');           // any page that uses it has them
+const { numbers, number, letters, word, wordList, matrix, pairs, lists, calls, callText } = visualizer('remove-element', 'numbers, number, letters, word, wordList, matrix, pairs, lists, calls, callText');           // any page that uses it has them
 const list = numbers({ least: 1, most: 4, low: -5, high: 20 }), one = number({ low: 1, high: 9 });
 
 test('a list can be written in many ways', () => {
@@ -123,4 +123,24 @@ test('what LeetCode gives the constructor is found, for the box that has it', ()
   const box = calls({ most: 4, into: 'cap', names: { add: number({ low: 0, high: 9 }), show: null } });
   for (const [text, first] of [['["A","add","show"] [[2],[1],[]]', '2'], ['["A","add"]\n[[[2,3,5]],[1]]', '2,3,5'], ['["A","show"],[["leetcode.com"],[]]', 'leetcode.com']]) assert.equal(box.given(text), first, text);
   for (const text of ['["A","show"] [[],[]]', 'add(1) show()', '', '[', '["a","b"],[1,2]', '1']) assert.ok(!box.given(text), text);
+});
+
+test('pairs can be written in many ways', () => {
+  const box = pairs({ least: 1, most: 3, each: [{ low: -3, high: 3, like: 1 }, { low: 0, high: 9, like: 3 }], one: 'point' });
+  for (const text of ['[[1,3],[-2,2]]', '1 3; -2 2', '1,3,-2,2', ' [1, 3] [-2, 2] ', '[[1,3],[-2,2],]', '(1,3) (-2,2)']) assert.deepEqual(box.read(text), { value: [[1, 3], [-2, 2]] }, text);
+  assert.equal(box.show([[1, 3], [-2, 2]]), '[[1,3],[-2,2]]');
+  assert.ok(Object.is(box.read('-0 0').value[0][0], 0));
+  for (const [text, why] of [['', 'Type 1 to 3 points. This has 0.'], ['1 1 1 1 1 1 1 1', 'Type 1 to 3 points. This has 4.'], ['1 2 3', 'Every point needs two numbers, like [1,3].'], ['[[1,2],[3]]', 'Every point needs two numbers, like [1,3].'],
+    ['[[4,1]]', '"4" won\'t work. Use whole numbers from -3 to 3.'], ['[[1,-1]]', '"-1" won\'t work. Use whole numbers from 0 to 9.'], ['1 x', '"x" won\'t work. Use whole numbers from 0 to 9.']]) assert.deepEqual(box.read(text), { why }, text);
+  assert.ok(box.good([[1, 3]]) && ![[], [[1]], [[1, 2, 3]], [[4, 1]], [[1, -1]], [[1, 1], [1, 1], [1, 1], [1, 1]], [1, 2], 'x', null].some(box.good));
+});
+
+test('lists can be uneven and empty, and are put in order', () => {
+  const box = lists({ most: 3, all: 6, low: -9, high: 9 });
+  for (const [text, value] of [['[[1,4,5],[1,3],[6]]', [[1, 4, 5], [1, 3], [6]]], ['1 4 5; 1 3; 6', [[1, 4, 5], [1, 3], [6]]], ['[[5,1],[],[2]]', [[1, 5], [], [2]]], ['5 1; ; 2', [[1, 5], [], [2]]], ['[]', []], ['', []], ['[[]]', [[]]], ['[ [ ] ]', [[]]], ['[3]', [[3]]]])
+    assert.deepEqual(box.read(text), { value }, text);
+  assert.deepEqual([box.show([[1, 4], [], [2]]), box.show([]), box.show([[]])], ['[[1,4],[],[2]]', '[]', '[[]]']);
+  for (const [text, why] of [['1;2;3;4', 'Type up to 3 lists, like [[1,4],[2]]. This has 4.'], ['1 2 3 4; 5 6 7', 'Type up to 6 numbers in all. This has 7.'], ['[[10]]', '"10" won\'t work. Use whole numbers from -9 to 9.'], ['[[a]]', '"a" won\'t work. Use whole numbers from -9 to 9.']])
+    assert.deepEqual(box.read(text), { why }, text);
+  assert.ok(box.good([]) && box.good([[], [1, 1]]) && ![[[2, 1]], [[1], [1], [1], [1]], [[1, 2, 3, 4], [1, 2, 3]], [[10]], [1], 'x', null].some(box.good));
 });
