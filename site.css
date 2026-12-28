@@ -1,5 +1,6 @@
-/* The home page. Algorithm types are sheets of frosted acrylic that step down one by one, like the calls in the visualizers.
-   Once one is open, its questions fill the page and the types become a list beside them. home.js draws both.
+/* The page of algorithm types, and the colours, buttons and sheets that the main page uses too.
+   The types are sheets of frosted acrylic that step down one by one, like the calls in the visualizers.
+   Once one is open, its questions fill the page and the types become a list beside them. types.js draws both.
    Every colour has a light and a dark value; theme.js decides which. */
 :root{color-scheme:light dark;
 --sea:light-dark(#e9edf5,#12141d);--plate:light-dark(#fcfdff,#262b3d);--line:light-dark(#ffffff,#ffffff1f);--drop:light-dark(#2b3a7a40,#000000b3);--dip:light-dark(#2b3a7a0f,#ffffff12);
@@ -25,16 +26,21 @@ p,span{text-wrap:pretty}
 /* a sheet: --depth runs from 0 for the first type to 1 for the last, and the coloured edge is the one a call has at that depth */
 .sheet{--tone:color-mix(in oklch,#7fd9e8,#c27fe0 calc(var(--depth)*100%));border-radius:20px;background:var(--plate);box-shadow:inset 0 0 0 1px var(--line),0 6px 0 -1px var(--tone),0 26px 30px -18px var(--drop)}
 
-/* the name and the picture */
-.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:center;gap:8px 24px}
-.words{display:grid;gap:12px}
-.words p{max-width:42ch;color:var(--soft)}
+/* the name, and the line under a title */
 .logo{display:flex;align-items:center;gap:.2em}
 .logo img{flex:none;width:.95em;height:auto}
 @media(max-width:359px){.logo{font-size:37px}}   /* clear of the theme button */
-.words .lead,.lead{font-size:clamp(18px,1.8vw,22px);line-height:1.4;letter-spacing:-.01em;color:var(--ink)}
-.hero picture img{display:block;width:100%;height:auto;aspect-ratio:2;object-fit:cover;object-position:50% 12%;-webkit-mask:linear-gradient(90deg,#0000,#000 14%,#000 86%,#0000),linear-gradient(#0000,#000 10%,#000 70%,#0000);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,#0000,#000 14%,#000 86%,#0000),linear-gradient(#0000,#000 10%,#000 70%,#0000);mask-composite:intersect}
-@media(max-width:699px){.hero{grid-template-columns:minmax(0,1fr)}.hero picture img{width:calc(100% + 40px);max-width:none;margin:0 -20px}}
+.lead{font-size:clamp(18px,1.8vw,22px);line-height:1.4;letter-spacing:-.01em}
+
+/* the way back, and the title of the page while no type is open */
+.up{display:flex;align-items:center;gap:14px;margin-top:calc(clamp(24px,2.6vw,32px) - clamp(24px,4vw,48px))}   /* level with the theme button */
+.up a{display:inline-flex;align-items:center;gap:9px;min-height:44px;text-decoration:none}
+.home{font-size:20px;font-weight:650;letter-spacing:-.02em}
+.all{padding:0 18px;border-radius:99px;background:var(--plate);box-shadow:inset 0 0 0 1px var(--line),0 8px 20px -10px var(--drop);font-size:15px;font-weight:550}
+@media(hover:hover){.all:hover{background:var(--ink);color:var(--onInk)}}
+.intro{display:grid;gap:12px;margin:clamp(20px,3vw,36px) 0 28px}
+.intro h1{font-size:clamp(38px,4.6vw,56px)}
+html:not(.open) .all,.open .intro{display:none}
 
 /* the types */
 nav h2{margin:20px 0 4px}
@@ -54,9 +60,7 @@ nav i{margin-right:4px}
   nav li{translate:0 calc(mod(var(--i),var(--across))*12px)}
 }}
 
-/* once a type is open: the small link back, the types as a list, and its questions */
-.home{display:inline-flex;align-items:center;gap:9px;min-height:44px;margin-top:calc(clamp(24px,2.6vw,32px) - clamp(24px,4vw,48px));font-size:20px;font-weight:650;letter-spacing:-.02em;text-decoration:none}   /* level with the theme button */
-html:not(.open) .home,.open .hero{display:none}
+/* once a type is open: the types as a list, and its questions */
 .open main{display:grid;gap:40px 48px;margin-top:24px}
 .open nav h2{margin:0;padding:0 12px;font-size:13px;font-weight:500;letter-spacing:0;color:var(--soft)}
 .open nav ul{grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:0 12px;padding:4px 0 16px}
@@ -89,8 +93,8 @@ article svg{width:15px;height:15px;fill:var(--soft)}
 @media(min-width:640px){.cards li:only-child{display:grid;grid-template:1fr 1fr/minmax(0,1fr) minmax(0,1fr);column-gap:8px;padding-bottom:8px}.cards :only-child>picture{grid-row:1/3}.cards :only-child>h2{align-self:end;margin-top:0}}
 
 /* a group of questions */
-section{padding:18px 12px 14px}
-section h2{margin:0 12px 8px}
+article section{padding:18px 12px 14px}
+article section h2{margin:0 12px 8px}
 .rows{columns:2;column-gap:12px}
 .rows li{break-inside:avoid}
 .rows a{display:flex;align-items:center;gap:10px;min-height:42px;padding:6px 12px;border-radius:12px;line-height:1.3;text-decoration:none}
@@ -100,11 +104,15 @@ section h2{margin:0 12px 8px}
 .rows span{width:54px;font-size:13px;font-weight:550}
 .easy{color:var(--easy)}.medium{color:var(--medium)}.hard{color:var(--hard)}
 @media(max-width:699px){.rows{columns:1}}
-@media(max-width:359px){section{padding:18px 4px 14px}.rows b{hyphens:auto;overflow-wrap:anywhere}}
+@media(max-width:359px){article section{padding:18px 4px 14px}.rows b{hyphens:auto;overflow-wrap:anywhere}}
 
 :is(.rows,.open nav) a:focus-visible{outline-offset:-3px}
 @media(hover:hover){.rows a:hover,.open nav a:not([aria-current]):hover{background:var(--dip)}}
 @media(hover:hover) and (prefers-reduced-motion:no-preference){html:not(.open) nav a:hover,.cards li:has(a:hover){translate:0 -5px}}
+
+/* between the main page and the types, the page fades over and the name glides to its place */
+@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}
+.logo,.home{view-transition-name:name}
 
 /* a type opens: the page fades over, and on a wide screen its sheet glides to its place in the list */
 @media(min-width:1000px){nav .last{view-transition-name:last}}

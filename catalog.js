@@ -1,4 +1,4 @@
-/* What the home page lists: every algorithm type and its questions. home.js draws the page from this file, so a type,
+/* What types.html lists: every algorithm type and its questions. types.js draws the page from this file, so a type,
    a question or a finished 3D page is added here and nowhere else.
    The types, their order and their questions follow TimothyL's list: https://zhuanlan.zhihu.com/p/349940945 */
 

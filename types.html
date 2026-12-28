@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Algorithm types, AlgoLens</title>
+<meta name="description" content="Find LeetCode questions by algorithm type, and step through the ones with a 3D page.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="theme.js"></script>
+<script src="catalog.js"></script>
+<script src="types.js"></script>
+<link rel="icon" href="favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:ROND,wght@100,400..800&display=swap">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<div class="wrap">
+  <button class="theme" type="button" hidden></button>
+  <header>
+    <div class="up"><a class="home" href="index.html"><img src="logo.webp" width="28" height="28" alt="">AlgoLens</a><a class="all" href="#">All types</a></div>
+    <!-- Only while no type is open. -->
+    <div class="intro">
+      <h1>Choose an algorithm type</h1>
+      <p class="lead">Each type lists its LeetCode questions. The ones marked 3D play here, step by step.</p>
+    </div>
+  </header>
+  <!-- types.js fills this from catalog.js: a sheet for every type, then the questions of each. -->
+  <main><noscript>The list of questions needs JavaScript.</noscript></main>
+  <script>drawTypes();</script>
+  <footer>© 2026 Hongyu Li</footer>
+</div>
+</body>
+</html>

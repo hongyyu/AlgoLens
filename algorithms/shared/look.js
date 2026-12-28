@@ -1,5 +1,6 @@
 /* How the scene looks: frosted acrylic in a bright photo studio.
    The colours, the light and the shader code for the materials are here; scene.js builds and moves things.
+   The cube on the main page, in home.js, has the same light and shadows.
    Every surface is computed, so there are no texture files. */
 
 /* What a block can be. Each has a colour in the palettes below, and page.css has a class with its name. */
@@ -61,6 +62,27 @@ float softShadow(sampler2D map, vec4 c, vec3 N){
   return s / float(TAPS);
 }
 `;
+// Puts those shadows in one of three.js's own shaders. normal is the surface's in the world, seek and taps are how many samples to take.
+// It replaces lines inside three.js r159, so check it again when three.js is updated.
+const soften = (text, normal, seek, taps) => text
+  .replace('#include <shadowmap_pars_fragment>', `#define SEEK ${seek}\n#define TAPS ${taps}\n` + THREE.ShaderChunk.shadowmap_pars_fragment.replace('float getShadow(', SOFT + 'float getShadow('))
+  .replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace(/getShadow\( directionalShadowMap\[ i \][^;]*?\) : 1\.0;/, `mix(1., softShadow(directionalShadowMap[ i ], vDirectionalShadowCoord[ i ], ${normal}), uPen.w) : 1.0;`));
+
+/* The studio that the surfaces reflect: a dome with its lamps, baked into a texture. */
+function bakeStudio(gl, look) {
+  const hex = c => new THREE.Color(c), studio = new THREE.Scene(), ball = new THREE.SphereGeometry(40, 32, 16), at = ball.attributes.position, up = hex(look.dome[0]), down = hex(look.dome[1]), shade = [];
+  for (let i = 0; i < at.count; i++) shade.push(...up.clone().lerp(down, Math.min(1, Math.max(0, .5 - at.getY(i) / 40))).toArray());
+  ball.setAttribute('color', new THREE.Float32BufferAttribute(shade, 3));
+  studio.add(new THREE.Mesh(ball, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
+  for (const [power, wide, tall, place] of look.panels) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(wide, tall), new THREE.MeshBasicMaterial({ color: hex('#fff').multiplyScalar(power), side: THREE.DoubleSide }));
+    m.position.set(...place); m.lookAt(0, 0, 0);
+    studio.add(m);
+  }
+  const bake = new THREE.PMREMGenerator(gl), { texture } = bake.fromScene(studio, .02);
+  bake.dispose();
+  return texture;
+}
 
 /* A material is a function that fills in a Surf: colour, own light, normal, colour of light passing through, and how rough,
    shaded, clear and solid it is. vP is the point on the object and vO its smooth normal. */
