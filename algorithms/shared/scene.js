@@ -118,30 +118,31 @@ struct Surf { vec3 col, glow, n, tint; float rough, ao, clear, solid; };${code}`
   const sheetGeo = cache(size => { const [w, d] = size.split(' '); return plate(w - GAP[0] * 2, d - GAP[1] * 2, SHEET.thick, SHEET.corner, SHEET.edge).translate(0, -SHEET.thick, 0); });
 
   /* ---- number faces: white glyphs, tinted by the block's ink ---- */
-  const digits = new Map, font = px => `700 ${px}px "Google Sans Flex", system-ui, sans-serif`;
-  function numberTex(v) {
-    if (digits.has(v)) return digits.get(v);
+  const digits = new Map, words = new Map, font = px => `700 ${px}px "Google Sans Flex", system-ui, sans-serif`;
+  const numberTex = v => textTex(digits, v, 384, 236), wordTex = v => textTex(words, v, 640, 189);       // words are printed on a sheet, all in one size
+  function textTex(made, v, wide, most) {
+    if (made.has(v)) return made.get(v);
     const c = document.createElement('canvas'), x = c.getContext('2d');
-    c.width = 384; c.height = 256;
+    c.width = wide; c.height = 256;
     const tex = new THREE.CanvasTexture(c);
     tex.anisotropy = gl.capabilities.getMaxAnisotropy();
     tex.draw = () => {
       const t = String(v).replace('-', '\u2212');
-      x.clearRect(0, 0, 384, 256);
-      x.font = font(236);
-      x.font = font(Math.min(236, 236 * 340 / x.measureText(t).width));
+      x.clearRect(0, 0, wide, 256);
+      x.font = font(most);
+      x.font = font(Math.min(most, most * (wide - 44) / x.measureText(t).width));
       x.fillStyle = '#fff'; x.textAlign = 'center';
       const zero = x.measureText('0');
-      x.fillText(t, 192, 128 + (zero.actualBoundingBoxAscent - zero.actualBoundingBoxDescent) / 2);
+      x.fillText(t, wide / 2, 128 + (zero.actualBoundingBoxAscent - zero.actualBoundingBoxDescent) / 2);
       tex.needsUpdate = true;
     };
     tex.draw();
-    digits.set(v, tex);
+    made.set(v, tex);
     return tex;
   }
-  document.fonts?.load(font(80), '0123456789').then(() => { digits.forEach(t => t.draw()); wake(); }).catch(() => {});
-  const faceGeo = new THREE.PlaneGeometry(.60, .40), lidGeo = new THREE.PlaneGeometry(.60, .40).rotateX(-Math.PI / 2);
-  const flatInk = v => new THREE.MeshBasicMaterial({ map: numberTex(v), transparent: true, depthWrite: false });
+  document.fonts?.load(font(80), '0123456789').then(() => { [...digits.values(), ...words.values()].forEach(t => t.draw()); wake(); }).catch(() => {});
+  const faceGeo = new THREE.PlaneGeometry(.60, .40), lidGeo = new THREE.PlaneGeometry(.60, .40).rotateX(-Math.PI / 2), wordGeo = new THREE.PlaneGeometry(1, .40).rotateX(-Math.PI / 2);
+  const flatInk = (v, tex = numberTex) => new THREE.MeshBasicMaterial({ map: tex(v), transparent: true, depthWrite: false });
   function mark(v, m) {                               // on the front of a block, and on top for the view from above
     const face = new THREE.Mesh(faceGeo, flatInk(v)), lid = new THREE.Mesh(lidGeo, flatInk(v));
     face.position.set(0, m.h - .255, m.d / 2 + .004); lid.position.y = m.h + .004;
@@ -207,10 +208,10 @@ struct Surf { vec3 col, glow, n, tint; float rough, ao, clear, solid; };${code}`
   ground.onBeforeRender = () => { const into = gl.getRenderTarget(); into ? size.value.set(into.width, into.height) : fullSize(size.value); };   // the backdrop is painted in screen space
   world.add(ground);
 
-  /* ---- a ruler: lines printed across the sheets, and numbers along the front ---- */
+  /* ---- a ruler: lines printed across the sheets, numbers along the front, and words ---- */
   const ruler = new THREE.Group(), rulerInk = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, opacity: .13 });
   function drawRuler() {
-    ruler.children.forEach(o => { if (o.geometry !== lidGeo) o.geometry.dispose(); if (o.material !== rulerInk) o.material.dispose(); });
+    ruler.children.forEach(o => { if (o.geometry !== lidGeo && o.geometry !== wordGeo) o.geometry.dispose(); if (o.material !== rulerInk) o.material.dispose(); });
     ruler.clear();
     const r = layout.ruler?.(tr);
     if (!r) return;
@@ -226,7 +227,7 @@ struct Surf { vec3 col, glow, n, tint; float rough, ao, clear, solid; };${code}`
     lines.renderOrder = -2;
     ruler.add(lines);
     for (const { x, v, at: [y, z] = r.at } of r.ticks) if (v !== undefined) {
-      const n = new THREE.Mesh(lidGeo, flatInk(v));
+      const n = typeof v === 'string' ? new THREE.Mesh(wordGeo, flatInk(v, wordTex)) : new THREE.Mesh(lidGeo, flatInk(v));
       n.position.set(x, y + .008, z); n.renderOrder = -2;
       n.material.color = rulerInk.color; n.material.opacity = .72;
       ruler.add(n);
@@ -360,7 +361,7 @@ struct Surf { vec3 col, glow, n, tint; float rough, ao, clear, solid; };${code}`
   const tags = new Map;
   function setTags(list, dur) {
     const seen = new Set;
-    for (const t of list.map(t => ({ end: 0, at: null, ...t }))) {
+    for (const t of list.map(t => ({ end: 0, at: null, left: false, ...t }))) {
       seen.add(t.name);
       let k = tags.get(t.name);
       if (!k) {
@@ -395,7 +396,7 @@ struct Surf { vec3 col, glow, n, tint; float rough, ao, clear, solid; };${code}`
       }
       k.p.copy(k.p0).lerp(pt, k.fresh || k.id === 'fence' ? 1 : ease(t));
       if (t < 1) busy = true;
-      const [x, y] = project(k.p), half = k.wide / 2 + 2, cx = clamp(x, half + 2, Math.max(half + 2, w - half - 2)), far = y + (k.side === 'up' ? -30 : 34);
+      const [x, y] = project(k.p), half = k.wide / 2 + 2, cx = clamp(k.left ? x - half + 10 : x, half + 2, Math.max(half + 2, w - half - 2)), far = y + (k.side === 'up' ? -30 : 34);
       if (k.at && (x < 4 || far < 0 || far > h - under)) { k.el.style.opacity = 0; k.fresh = true; return; }      // a sheet's name goes when its corner is out of sight
       let lift = 0;
       const box = l => k.side === 'up' ? y - 9 - l - 21 : y + 9 + l;
@@ -406,6 +407,7 @@ struct Surf { vec3 col, glow, n, tint; float rough, ao, clear, solid; };${code}`
       k.stem = k.fresh || calm.matches ? want : k.stem + (want - k.stem) * (1 - Math.exp(-dt * 14));
       if (Math.abs(want - k.stem) > .5) busy = true;
       k.el.style.setProperty('--stem', k.stem.toFixed(1) + 'px');
+      k.el.style.setProperty('--at', clamp(x - cx + k.wide / 2, 9, k.wide - 9).toFixed(1) + 'px');        // the stem stays on its place when the edge of the stage pushes the name aside
       k.el.style.transform = `translate(${(cx - k.wide / 2).toFixed(1)}px,${(k.side === 'up' ? y - k.stem - 21 : y + k.stem).toFixed(1)}px)`;
       if (k.fresh) { k.el.style.opacity = 1; k.fresh = false; }
       if (k.id === 'fence') k.el.style.opacity = cx + half > w - 132 && y - k.stem < 80 ? 0 : 1;      // not under the view buttons

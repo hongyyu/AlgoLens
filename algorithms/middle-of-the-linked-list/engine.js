@@ -34,7 +34,7 @@ const listing = kind => javaLines(kind === 'count' ? countJava : fastJava(kind =
 
 function trace(kind, { list }, record = true) {
   const tape = makeTape(record), { at, vars, snap } = tape, n = list.length, nodes = makeNodes(tape, list);
-  const board = { sheets: [{ cols: n + 1, print: [[n, NULL]] }] }, all = tape.open(IN, 0), head = nodes[0], end = [0, n], want = nodes[Math.floor(n / 2)];
+  const board = { sheets: [{ cols: n + 1, print: [[n, NULL, 0]] }] }, all = tape.open(IN, 0), head = nodes[0], end = [0, n], want = nodes[Math.floor(n / 2)];
   const SLOW = LESS, FAST = GREATER, BOTH = EQUAL, place = node => node ? nodes.indexOf(node) : n;
   const paint = lanes => nodes.forEach(({ id }, i) => { at[id].lane = lanes(i); });
   let walked = 0, middle = head;

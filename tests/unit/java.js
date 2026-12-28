@@ -43,23 +43,38 @@ export const LIST_NODE = `
         }
     }`;
 
-/* programs   { name: code }, each a class Solution as the page shows it
-   glue       the Java of a class Case, whose run(String) gives one input to Solution and returns the answer as JSON
+// For the glue of classes: Calls.run(object, "push 1,top,pop") makes these calls and returns the list of what each of them returned, null being nothing
+export const CALLS = `
+    class Calls {
+        static String run(Object it, String list) throws Exception {
+            java.util.List<Object> got = new java.util.ArrayList<>();
+            for (String call : list.split(",")) {
+                String[] part = call.split(" ");
+                got.add(part.length == 1 ? it.getClass().getMethod(part[0]).invoke(it) : it.getClass().getMethod(part[0], int.class).invoke(it, Integer.parseInt(part[1])));
+            }
+            return got.toString();
+        }
+    }`;
+export const callList = list => list.map(call => call.join(' ')).join();                    // [['push', 1], ['top']] as Calls.run reads it
+
+/* programs   { name: code }, each a class Solution or a class with a name of its own, as the page shows it
+   glue       the Java of a class Case, whose run(String) gives one input to that class and returns the answer as JSON
    cases      [[name, input]]
-   Every program gets a package of its own, so all of them compile and run in one go. */
+   Every program gets a package of its own, so all of them compile and run in one go. Its name ends in _, so it is never a word of the language. */
 export function runJava(programs, glue, cases) {
   const dir = mkdtempSync(join(tmpdir(), 'kiwiledge-java-'));
   try {
     const files = Object.entries(programs).flatMap(([name, code]) => {
-      mkdirSync(join(dir, name));
+      const pack = `${name}_`;
+      mkdirSync(join(dir, pack));
       return Object.entries({ Solution: code, Case: glue }).map(([type, text]) => {
-        writeFileSync(join(dir, name, `${type}.java`), `package ${name};\n${text}`);
-        return join(name, `${type}.java`);
+        writeFileSync(join(dir, pack, `${type}.java`), `package ${pack};\n${text}`);
+        return join(pack, `${type}.java`);
       });
     });
     writeFileSync(join(dir, 'Main.java'), MAIN);
     execFileSync('javac', ['-d', '.', 'Main.java', ...files], { cwd: dir, stdio: 'pipe' });
-    const input = cases.map(([name, text]) => `${name} ${text}\n`).join('');
+    const input = cases.map(([name, text]) => `${name}_ ${text}\n`).join('');
     return execFileSync('java', ['Main'], { cwd: dir, input, encoding: 'utf8', timeout: 60_000, maxBuffer: 1e8 }).trimEnd().split('\n').map(line => JSON.parse(line));
   } finally {
     rmSync(dir, { recursive: true, force: true });

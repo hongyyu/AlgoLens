@@ -43,7 +43,7 @@ const listing = kind => javaLines(kind === 'front' ? frontJava : turnJava(kind =
 function trace(kind, { list, left, right: to }, record = true) {
   const tape = makeTape(record), { at, vars, snap } = tape, n = list.length, NEW = LESS, CUR = GREATER, BAD = EQUAL;
   const [dummy, ...nodes] = makeNodes(tape, [0, ...list]), head = nodes[0];
-  const board = { sheets: [{ cols: n + 2, print: [[n + 1, NULL]] }] }, all = tape.open(IN, 0), part = { 0: [[CUR, left, to + 1]] };
+  const board = { sheets: [{ cols: n + 2, print: [[n + 1, NULL, 0]] }] }, all = tape.open(IN, 0), part = { 0: [[CUR, left, to + 1]] };
   let written = 0;
   const own = tagOn('dummy', dummy, 'down', IN), step = (lines, say, more) => snap(lines, say, { written, trays: part, ...more, tags: [...(more?.tags || []), ...(vars.dummy ? [own] : [])] });
   const seat = first => follow(first).list.forEach((node, i) => { at[node.id].col = i; });

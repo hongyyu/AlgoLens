@@ -43,7 +43,7 @@ const listing = kind => javaLines(kind === 'chains' ? chainsJava : collectJava(k
 
 function trace(kind, { list }, record = true) {
   const tape = makeTape(record), { at, vars, snap } = tape, n = list.length, nodes = makeNodes(tape, list), head = nodes[0], ODD = LESS, EVEN = GREATER, BAD = EQUAL;
-  const board = { sheets: [{ cols: n + 1, rows: 2, pitch: 1.1, print: [[n, NULL], [n, NULL, 1]] }] }, all = tape.open(IN, 0), end = [0, n, 1];
+  const board = { sheets: [{ cols: n + 1, rows: 2, pitch: 1.1, print: [[n, NULL, 0], [n, NULL, 1]] }] }, all = tape.open(IN, 0), end = [0, n, 1];
   const want = [...nodes.filter((_, i) => i % 2 === 0), ...nodes.filter((_, i) => i % 2)], ids = (...list) => list.filter(Boolean).map(node => node.id);
   let written = 0, placed = 0;
   const step = (lines, say, more) => snap(lines, say, { written, placed, ...more });
