@@ -1,10 +1,10 @@
-/* catalog.js, the list types.html is drawn from: nothing in it is missing, listed twice or left over. */
+/* types/catalog.js, the list types.html is drawn from: nothing in it is missing, listed twice or left over. */
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync } from 'node:fs';
 import test from 'node:test';
 import { file, load } from '../load.js';
 
-const { TYPES, PAGES, QUESTIONS } = load(['catalog.js'], 'TYPES, PAGES, QUESTIONS');
+const { TYPES, PAGES, QUESTIONS } = load(['types/catalog.js'], 'TYPES, PAGES, QUESTIONS');
 const types = Object.values(TYPES).flat(), listed = type => Object.values(type.questions).flat();
 const repeats = items => items.filter((item, i) => items.indexOf(item) !== i);
 

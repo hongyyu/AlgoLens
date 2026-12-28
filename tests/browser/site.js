@@ -7,7 +7,7 @@ import { test as base, expect } from '@playwright/test';
 import { file, load } from '../load.js';
 
 export { expect };
-export const { TYPES, PAGES, QUESTIONS } = load(['catalog.js'], 'TYPES, PAGES, QUESTIONS');
+export const { TYPES, PAGES, QUESTIONS } = load(['types/catalog.js'], 'TYPES, PAGES, QUESTIONS');
 
 const { version } = JSON.parse(await readFile(file('node_modules/three/package.json')));
 const THREE = `https://cdnjs.cloudflare.com/ajax/libs/three.js/${version}/three.min.js`;          // so the pages have to ask for the version that is tested

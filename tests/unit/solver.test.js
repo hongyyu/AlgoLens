@@ -1,9 +1,9 @@
-/* solver.js, the cube on the main page as numbers: turns that do what they do on a real cube, and a way back from any mix-up. */
+/* home/solver.js, the cube on the main page as numbers: turns that do what they do on a real cube, and a way back from any mix-up. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { load } from '../load.js';
 
-const { PLACES, SOLVED, turned, undo, axisOf, layerOf, quarters, solve, add, mix } = load(['solver.js'], 'PLACES, SOLVED, turned, undo, axisOf, layerOf, quarters, solve, add, mix');
+const { PLACES, SOLVED, turned, undo, axisOf, layerOf, quarters, solve, add, mix } = load(['home/solver.js'], 'PLACES, SOLVED, turned, undo, axisOf, layerOf, quarters, solve, add, mix');
 const TURNS = [...Array(18).keys()], after = (turns, state = SOLVED) => turns.reduce((state, turn) => turned(state, turn), state);
 const same = (a, b) => a.every((v, i) => v === b[i]);
 const finish = steps => { let step; do step = steps.next(); while (!step.done); return step.value; };

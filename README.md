@@ -1,4 +1,4 @@
-<img src="logo.webp" width="72" alt="">
+<img src="images/logo.webp" width="72" alt="">
 
 # Kiwiledge
 
@@ -67,13 +67,13 @@ npm test
 
 The Java is compiled and run, so those tests are skipped if you have no JDK.
 
-GitHub Actions runs all the tests on every pull request and every push to `main`. Each push to `main` also publishes the site.
+GitHub Actions runs all the tests on every pull request and every push to `main`. Each push to `main` also publishes the site, and a reload in the browser then shows what is new.
 
 ## Add to it
 
 ### Add a question
 
-The list of questions is in `catalog.js`, which has three parts:
+The list of questions is in `types/catalog.js`, which has three parts:
 
 | Part | What it has |
 | --- | --- |
@@ -85,19 +85,33 @@ Put the question's number in a type and its name in `QUESTIONS`.
 
 ### Add a visualizer
 
-1. Copy `algorithms/remove-element` to `algorithms/<name>` and turn it into the new visualizer. Its blocks stand in rows of cells, which fits arrays, heaps and tables. For a stack, start from `algorithms/valid-parentheses`, where they stand in a pile. For a linked list, start from `algorithms/reverse-linked-list`, and for a class that gets a series of calls, from `algorithms/implement-stack-using-queues`. For another kind of picture, such as a number line, start from `algorithms/merge-intervals`, which has a `layout.js` of its own. Keep the `theme.js` script, `theme` button, icon links and logo.
-2. Add it to `PAGES` in `catalog.js`. It then opens from every type that has its question.
+1. Copy `algorithms/remove-element` to `algorithms/<name>` and turn it into the new visualizer. Its blocks stand in rows of cells, which fits arrays, heaps and tables. For a stack, start from `algorithms/valid-parentheses`, where they stand in a pile. For a linked list, start from `algorithms/reverse-linked-list`, and for a class that gets a series of calls, from `algorithms/implement-stack-using-queues`. For another kind of picture, such as a number line, start from `algorithms/merge-intervals`, which has a `layout.js` of its own. Keep the `shared/theme.js` script, `theme` button, icon links and logo.
+2. Add it to `PAGES` in `types/catalog.js`. It then opens from every type that has its question.
 3. Run `npm run covers -- <name>`. It takes two pictures of the page, `cover.webp` for the light theme and `cover-dark.webp` for the dark one.
 4. Give it tests of its own, `tests/unit/<name>.test.js` and `tests/browser/<name>.spec.js`, like those of `remove-element`. They only say what is true on that page, because `tests/unit/board.js` and `tests/browser/visualizer.js` have what every page of this kind has to do. Playback, the 3D view and the way there from the algorithm types are already tested on every page in `PAGES`.
 
 ## How it is built
 
+### Folders
+
+| Folder | What it has |
+| --- | --- |
+| `home/` | The cube on the main page, and how that page looks. |
+| `types/` | The list of questions, and what draws it on the page of algorithm types. |
+| `algorithms/` | A folder for every visualizer, and `algorithms/shared/` with the code they share. |
+| `shared/` | What pages of every kind use. |
+| `images/` | The logo and the icons. |
+| `docs/` | The pictures in this README. |
+| `tests/` | The tests, and the script that takes the pictures of the visualizers. |
+
+`index.html` and `types.html` are not in a folder, because where they are is their address on the web. The tools look for `package.json` and `playwright.config.js` there too.
+
 ### Pages
 
 | Page | Files |
 | --- | --- |
-| Main page, `index.html` | `solver.js` solves the cube, with no drawing. `home.js` draws and moves it, and `home.css` is how the page looks. |
-| Algorithm types, `types.html` | `catalog.js` is the list and `types.js` draws it. Every type has its own link, such as `types.html#linked-list`. |
+| Main page, `index.html` | `home/solver.js` solves the cube, with no drawing. `home/home.js` draws and moves it, and `home/home.css` is how the page looks. |
+| Algorithm types, `types.html` | `types/catalog.js` is the list and `types/types.js` draws it. Every type has its own link, such as `types.html#linked-list`. |
 | Visualizers, `algorithms/<name>/` | `engine.js` runs the algorithm and records a snapshot after every step, with no drawing. `app.js` has the input, the tabs and the numbers beside the playback keys. `layout.js` says where the blocks and sheets of a snapshot stand in 3D, on pages that do not use the shared `board.js`. |
 
 ### Shared files
@@ -116,11 +130,11 @@ A change here shows on every page that uses the file:
 | `algorithms/shared/inputs.js` | The boxes to type in, the buttons that fill them, the slider and the tabs, for pages that use `board.js`. |
 | `algorithms/shared/frame.js` | The 3D stage, the playback pane and the code panel, for the same pages. |
 | `algorithms/shared/page.css` | The page around a visualizer's scene. |
-| `site.css` | The colours, buttons and sheets of the main page and the algorithm types. |
-| `theme.js` | The light and dark button and the saved choice. |
+| `shared/site.css` | The colours, buttons and sheets of the main page and the algorithm types. |
+| `shared/theme.js` | The light and dark button and the saved choice. |
 
 ### The cube
 
-The cube does not play its mixing turns backwards. `solver.js` gets the mixed cube and looks for a way back in four stages. Each stage gets one property of all the pieces right and then stops using the turns that would undo it. The way through a stage is found by breadth-first search from both ends, the mixed cube and the solved one, until they meet. That takes about 32 turns, and never more than 39 in 4,000 tries.
+The cube does not play its mixing turns backwards. `home/solver.js` gets the mixed cube and looks for a way back in four stages. Each stage gets one property of all the pieces right and then stops using the turns that would undo it. The way through a stage is found by breadth-first search from both ends, the mixed cube and the solved one, until they meet. That takes about 32 turns, and never more than 39 in 4,000 tries.
 
 The cube stays still at first if your system asks for less motion, or if the computer has no graphics chip.
