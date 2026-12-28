@@ -41,7 +41,7 @@ for (const [number, { folder }] of Object.entries(PAGES)) test.describe(QUESTION
       await version.click();
       await page.locator('#copy').click();
       const shown = await page.locator('#lines code').evaluateAll(lines => lines.map(line => { line = line.cloneNode(true); line.querySelector('u')?.remove(); return line.textContent.trimEnd(); }));
-      expect(shown).toContain('class Solution {');
+      expect(shown.join('\n')).toMatch(/^class \w+ \{$/m);
       await expect.poll(() => page.evaluate(() => navigator.clipboard.readText()), await version.innerText()).toBe(shown.join('\n'));
     }
     await expect(button(page, 'Copied')).toBeVisible();
@@ -61,7 +61,7 @@ for (const [number, { folder }] of Object.entries(PAGES)) test.describe(QUESTION
   });
 
   test('anything else in storage is ignored', async ({ page }) => {
-    const usual = await page.locator('#list').inputValue(), other = { kind: 'toString', values: [1], list: [[2, 1]], fill: 'x', base: '1', seed: null, speed: 3 };
+    const usual = await page.locator('#list').inputValue(), other = { kind: 'toString', values: [1], list: [[2, 1], [3]], fill: 'x', base: '1', seed: null, speed: 3 };
     for (const saved of ['', '{', 'null', '7', '[]', JSON.stringify(other)]) {
       await page.evaluate(saved => localStorage.setItem(KEEP, saved), saved);
       await page.reload();

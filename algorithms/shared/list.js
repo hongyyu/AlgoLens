@@ -23,7 +23,7 @@ function follow(node) {
 /* A list of n nodes whose last one points back to the node at place back: a row that runs into a ring. The ring is on a sheet
    with rows as deep as its columns are wide, pitch 1. Without a way back it is a row with null at its end. */
 function ring(n, back) {
-  if (back < 0) return { cols: n + 1, rows: 1, print: [[n, NULL]], seat: i => ({ col: i, row: 0 }) };
+  if (back < 0) return { cols: n + 1, rows: 1, print: [[n, NULL, 0]], seat: i => ({ col: i, row: 0 }) };
   const round = n - back, r = round > 1 ? 1.4 / 2 / Math.sin(Math.PI / round) : 0, turn = i => (i - back) / round * Math.PI * 2;
   return { cols: back + r * 2 + 1, rows: r * 2 + 1, print: [], seat: i => i < back ? { col: i, row: r } : { col: back + r - r * Math.cos(turn(i)), row: r - r * Math.sin(turn(i)) } };
 }

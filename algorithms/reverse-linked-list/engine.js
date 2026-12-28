@@ -31,7 +31,7 @@ const listing = kind => javaLines(KINDS[kind].calls ? callsJava(kind === 'left')
 
 function trace(kind, { list }, record = true) {
   const tape = makeTape(record), { at, vars, snap } = tape, n = list.length, nodes = makeNodes(tape, list, i => ({ col: i + 1 }));
-  const board = { sheets: [{ cols: n + 2, print: [[0, NULL], [n + 1, NULL]] }] }, all = tape.open(IN, 0), head = nodes[0];
+  const board = { sheets: [{ cols: n + 2, print: [[0, NULL, 0], [n + 1, NULL, 0]] }] }, all = tape.open(IN, 0), head = nodes[0];
   const NEW = LESS, CUR = GREATER, BAD = EQUAL;                 // blue is reversed, amber is at work, pink is what a mistake breaks
   const paint = (node, lane) => { at[node.id].lane = lane; };
   let turned = 0, open = 1, deep = 1;

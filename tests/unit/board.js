@@ -2,6 +2,21 @@
 import assert from 'node:assert/strict';
 import { fitsThePlayer } from './contract.js';
 
+// the numbers on a sheet in a step, row by row
+export const standing = (run, { at }, sheet) => at.map((place, id) => ({ ...place, v: place.text ?? run.blocks[id].marks[0] }))
+  .filter(place => !place.gone && place.sheet === sheet).sort((a, b) => a.row - b.row || a.col - b.col).map(place => place.v);
+
+/* For the pages of calls.js. At the end the last sheet has every answer, blue if it is the one in want and pink if not.
+   And the down arrow goes from call to call: only the first step of each has depth 1. */
+export function answersStand(run, want, { LANE }, about) {
+  const first = new Map(run.calls.filter(call => call.depth === 1).flatMap(({ start, end }) => Array.from({ length: end - start }, (_, i) => [start + i, !i])));
+  run.steps.forEach(({ depth, call }, i) => assert.deepEqual([depth, !!call], [first.get(i) === false ? 2 : 1, first.has(i)], `step ${i}, ${about}`));
+  const last = run.steps.at(-1), sheet = run.board.sheets.length - 1, calls = run.answer.flatMap((value, i) => value === undefined ? [] : i);
+  assert.deepEqual(standing(run, last, sheet), calls.map(i => run.answer[i]).map(value => typeof value !== 'number' ? String(value) : Number.isInteger(value) ? value : value.toFixed(2)), about);
+  const lanes = last.at.filter(place => !place.gone && place.sheet === sheet).sort((a, b) => a.col - b.col).map(({ lane }) => LANE[lane]);
+  assert.deepEqual(lanes, calls.map(i => run.answer[i] === want[i] ? 'less' : 'equal'), about);
+}
+
 export function fitsTheBoard(run, code, { layout, LANE }, about) {
   const DONE = LANE.indexOf('done');                   // the trays have a colour only for the lanes before it
   fitsThePlayer(run, code, LANE);

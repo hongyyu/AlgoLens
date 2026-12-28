@@ -6,6 +6,7 @@
      typed      [[{ id: text }, { id: how it is shown then }]]
      refused    [[id, text, why]]
      fills      { button: (values, n) => true if these are of the kind that the button promises }
+     size         (values) => how many items they have, if that is not simply all numbers or calls in the boxes
      least, most  the fewest and the most items the slider gives
      longest    values that make the longest sentences */
 import { button, expect, step, test, versions } from './site.js';
@@ -18,7 +19,7 @@ export const type = async (page, texts) => {
 const many = values => Object.values(values).filter(Array.isArray).flat().length;
 const shows = async (page, boxes) => { for (const [id, text] of Object.entries(boxes)) await expect(page.locator(`#${id}`)).toHaveValue(text); };
 
-export function visualizer(folder, { opens, tabs, mistakes = {}, ends, typed, refused, fills, least = 1, most, longest }) {
+export function visualizer(folder, { opens, tabs, mistakes = {}, ends, typed, refused, fills, size = many, least = 1, most, longest }) {
   test.beforeEach(({ page }) => page.goto(`algorithms/${folder}/index.html`));
 
   test('it opens on a step that shows the idea', async ({ page }) => {
@@ -29,6 +30,8 @@ export function visualizer(folder, { opens, tabs, mistakes = {}, ends, typed, re
     await expect(page.locator('#callName')).toHaveText(opens.heading);
     await expect(page.locator('.meter dd')).toHaveText(opens.meter);
     await expect(page.locator('#sizeOut')).toHaveText(await page.locator('#size').inputValue());
+    const ids = await page.locator('[id]').evaluateAll(all => all.map(({ id }) => id));
+    expect(ids.filter((id, i) => ids.indexOf(id) !== i), 'one id for two things').toEqual([]);
   });
 
   test('every tab says what its version makes of this input', async ({ page }) => {
@@ -97,7 +100,7 @@ export function visualizer(folder, { opens, tabs, mistakes = {}, ends, typed, re
         Object.assign(state, now);
         return { n, values, usable };
       })), [await page.locator('.fills [aria-pressed=true]').getAttribute('data-fill'), least, least + 1, Math.ceil(most / 2), most]);
-      expect(made.filter(({ n, values, usable }) => !usable || many(values) !== n || !promised(values, n)).slice(0, 3), name).toEqual([]);
+      expect(made.filter(({ n, values, usable }) => !usable || size(values) !== n || !promised(values, n)).slice(0, 3), name).toEqual([]);
     }
   });
 
@@ -127,7 +130,7 @@ export function visualizer(folder, { opens, tabs, mistakes = {}, ends, typed, re
     for (const n of [most, least, 5]) {
       await slider.fill(`${n}`);
       await expect(page.locator('#sizeOut')).toHaveText(`${n}`);
-      await expect.poll(async () => many(await page.evaluate(() => state))).toBe(n);
+      await expect.poll(async () => size(await page.evaluate(() => state))).toBe(n);
     }
     await expect(last).toHaveAttribute('aria-pressed', 'true');
   });

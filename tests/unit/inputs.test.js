@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { visualizer } from '../load.js';
 
-const { numbers, number } = visualizer('remove-element', 'numbers, number');           // any page that uses it has them
+const { numbers, number, matrix, calls, callText } = visualizer('remove-element', 'numbers, number, matrix, calls, callText');           // any page that uses it has them
 const list = numbers({ least: 1, most: 4, low: -5, high: 20 }), one = number({ low: 1, high: 9 });
 
 test('a list can be written in many ways', () => {
@@ -40,4 +40,40 @@ test('what was remembered is only used if it could have been typed', () => {
 test('what is shown can be read again', () => {
   for (const values of [[1], [-5, 20, 0]]) assert.deepEqual(list.read(list.show(values)).value, values);
   assert.equal(one.read(one.show(5)).value, 5);
+});
+
+test('a matrix can be written in many ways', () => {
+  const box = matrix({ most: 3, low: -5, high: 20 });
+  for (const text of ['[[1,2],[-3,4]]', ' [ [1, 2] , [-3, 4] ] ', 'matrix = [[1,2],[-3,4]]', '1 2; -3 4', '[1 2][-3 4]']) assert.deepEqual(box.read(text), { value: [[1, 2], [-3, 4]] }, text);
+  assert.deepEqual(box.read('[[7]]'), { value: [[7]] });
+  assert.deepEqual(box.read('1 2 3'), { value: [[1, 2, 3]] });
+  for (const rows of [[[1]], [[1, 2, 3]], [[1], [2], [3]], [[-5, 20], [0, 0]]]) assert.deepEqual(box.read(box.show(rows)).value, rows);
+});
+
+test('a matrix that cannot be used says why', () => {
+  const box = matrix({ most: 3, low: -5, high: 20 }), size = 'Type 1 to 3 rows with 1 to 3 numbers each, like [[1,2],[3,4]].';
+  for (const [text, why] of [['', size], ['[[]]', size], ['[[1,2,3,4]]', size], ['1;2;3;4', size], ['[[1,2],[3]]', 'Every row has to be equally long. Row 1 has 2, and row 2 has 1.'],
+    ['[[1,x]]', `"x" won't work. Use whole numbers from -5 to 20.`], ['[[21]]', `"21" won't work. Use whole numbers from -5 to 20.`]]) assert.deepEqual(box.read(text), { why }, text);
+  for (const bad of [[], [[]], [1], [[1], [1, 2]], [[1, 2, 3, 4]], [[1], [2], [3], [4]], [[21]], [['1']], '1', null, undefined]) assert.ok(!box.good(bad), JSON.stringify(bad));
+  assert.ok(box.good([[1, 2], [3, 4]]));
+});
+
+const some = calls({ least: 1, most: 4, names: { push: number({ low: -9, high: 99 }), pop: null, peekFirst: null }, long: { showAndPeek: 'peekFirst' } });
+
+test('calls can be written in many ways, and pasted from LeetCode', () => {
+  const value = [['push', 3], ['push', -4], ['pop']];
+  for (const text of ['push(3) push(-4) pop()', 'push 3, push -4, pop', 'PUSH(3);Push( -4 );pop();', 'push(3)push(-4)pop', '["MyStack","push","push","pop"] [[],[3],[-4],[]]', '["MyStack", "push", "push", "pop"]\n[[], [3], [-4], []]'])
+    assert.deepEqual(some.read(text), { value }, text);
+  assert.deepEqual(some.read('["Box","showAndPeek"],[[[1,2]],[]]'), { value: [['peekFirst']] }, 'the numbers of the constructor are left out, and a long name is a short one here');
+  assert.equal(callText(['push', 3]), 'push(3)');
+  assert.equal(some.show(value), 'push(3) push(-4) pop()');
+  assert.deepEqual(some.read(some.show(value)), { value });
+});
+
+test('calls that cannot be used say why', () => {
+  for (const [text, why] of [['', 'Type 1 to 4 calls. This list has 0.'], ['pop pop pop pop pop', 'Type 1 to 4 calls. This list has 5.'], ['poll()', '"poll" is not a call here. Use push, pop or peekFirst.'], ['pop(3)', '"3" is not a call here. Use push, pop or peekFirst.'],
+    ['push', 'push needs a number, like push(3).'], ['push pop', 'push needs a number, like push(3).'], ['push(x)', '"x" won\'t work. Use a whole number from -9 to 99.'], ['push(100)', '"100" won\'t work. Use a whole number from -9 to 99.'], ['constructor', '"constructor" is not a call here. Use push, pop or peekFirst.']])
+    assert.deepEqual(some.read(text), { why }, text);
+  for (const bad of [[], [['poll']], [['push']], [['push', 100]], [['push', '3']], [['pop', 3]], [['showAndPeek']], ['pop'], [[]], Array(5).fill(['pop']), 'pop', null, undefined]) assert.ok(!some.good(bad), JSON.stringify(bad));
+  assert.ok(some.good([['push', 3], ['pop'], ['peekFirst']]));
 });
