@@ -31,6 +31,29 @@ python3 -m http.server
 
 three.js and the fonts load from CDNs, so the pages need a connection. The pages follow your system's light or dark theme until you press the moon or sun button, and then remember what you chose.
 
+## Run the tests
+
+The site needs nothing installed, but its tests need [Node](https://nodejs.org) 22 or later. Set them up once:
+
+```sh
+npm ci
+npx playwright install chromium
+```
+
+Then run them all, which takes about half a minute:
+
+```sh
+npm test
+```
+
+| Command | What it tests |
+| --- | --- |
+| `npm run test:unit` | The algorithms, the Java shown beside them, where things stand in 3D, and the list on the home page. No browser, a few seconds. |
+| `npm run test:browser` | The pages in a real browser: home page, themes, playback, typed lists, the 3D view and screen sizes. |
+| `npx playwright test --ui` | The same, in a window where you can watch every step. |
+
+The Java is compiled and run, so those tests are skipped if you have no JDK. GitHub runs all of them on every pull request and every push to `main`, with `.github/workflows/test.yml`.
+
 ## Sort List
 
 Each block is a list node and each arc is its real `next` pointer. Every recursive call is a sheet one step lower than the call that made it, so the steps down are the call stack. A sheet is only a faint outline until its call runs, then it fills in, so the filled area is the work done.
@@ -86,7 +109,8 @@ To add a question, put its number in a type and its name in `QUESTIONS`.
 2. Put two pictures of it in its folder, `cover.webp` for the light theme and `cover-dark.webp` for the dark one.
 3. Add it to `PAGES` in `catalog.js`. It then opens from every type that has its question.
 4. Add it to the table above.
-5. Push to `main`. GitHub Actions publishes the site with `.github/workflows/pages.yml`.
+5. Give it tests of its own, `tests/unit/<name>.test.js` and `tests/browser/<name>.spec.js`. The ones of Merge Intervals show how. Playback, the 3D view and the home page are tested on every page in `PAGES` already.
+6. Push to `main`. GitHub Actions publishes the site with `.github/workflows/pages.yml`.
 
 A visualizer has three files of its own:
 
