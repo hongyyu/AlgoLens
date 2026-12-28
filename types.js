@@ -55,7 +55,7 @@ function show() {
   const open = openType();
   if (open) keep(open);
   root.classList.toggle('open', !!open);
-  document.title = `${open ? open.name : 'Algorithm types'}, AlgoLens`;
+  document.title = `${open ? open.name : 'Algorithm types'}, Kiwiledge`;
   document.querySelectorAll('article').forEach(a => { a.hidden = a.id !== `type-${open?.id}`; });
   document.querySelectorAll('nav a').forEach(a => { a.ariaCurrent = open && a === last ? 'page' : null; });
 }

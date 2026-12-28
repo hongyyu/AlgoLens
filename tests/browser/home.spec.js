@@ -7,8 +7,8 @@ const picture = page => page.locator('#room img');
 
 test('the button leads to the algorithm types', async ({ page }) => {
   await page.goto(HOME);
-  await expect(page).toHaveTitle('AlgoLens');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('AlgoLens');
+  await expect(page).toHaveTitle('Kiwiledge');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Kiwiledge');
   await wayIn(page).click();
   await expect(page).toHaveURL(/\/types\.html$/);
   await expect(page.getByRole('navigation', { name: 'Algorithm types' })).toBeVisible();

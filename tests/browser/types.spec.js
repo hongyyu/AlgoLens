@@ -25,7 +25,7 @@ test('a type opens on its questions, and nothing else is left on the page but th
   await page.goto('types.html');
   await sheet(page, 'Linked list').click();
   await expect(page).toHaveURL(/#linked-list$/);
-  await expect(page).toHaveTitle('Linked list, AlgoLens');
+  await expect(page).toHaveTitle('Linked list, Kiwiledge');
   await expect(heading(page)).toHaveText('Linked list');
   await expect(heading(page)).toBeFocused();           // so a screen reader starts reading there
   await expect(open(page)).toHaveCount(1);
@@ -99,7 +99,7 @@ test('Back returns to the list where it was left, with the same type in focus', 
   await expect(heading(page)).toHaveText(types.at(-1).name);
   await expect.poll(down).toBe(0);
   await page.goBack();
-  await expect(page).toHaveTitle('Algorithm types, AlgoLens');
+  await expect(page).toHaveTitle('Algorithm types, Kiwiledge');
   await expect(last).toBeFocused();
   expect(await down()).toBe(before);
   await expect(nav(page).locator('[aria-current]')).toHaveCount(0);
@@ -120,9 +120,9 @@ test('from an open type you can go to another one, back to it, to the list, and 
   await back(page).click();
   await expect(heading(page)).toHaveText(LIST);
   await expect(open(page)).toHaveCount(0);
-  await page.getByRole('link', { name: 'AlgoLens', exact: true }).click();
+  await page.getByRole('link', { name: 'Kiwiledge', exact: true }).click();
   await expect(page).toHaveURL(/\/index\.html$/);
-  await expect(heading(page)).toHaveText('AlgoLens');
+  await expect(heading(page)).toHaveText('Kiwiledge');
 });
 
 test('going on before a type has finished opening is fine', async ({ page }) => {
@@ -140,10 +140,10 @@ test('going on before a type has finished opening is fine', async ({ page }) => 
 test('every type has an address of its own, and an unknown one shows the list', async ({ page }) => {
   await page.goto('types.html#dynamic-programming');
   await expect(heading(page)).toHaveText('Dynamic programming');
-  await expect(page).toHaveTitle('Dynamic programming, AlgoLens');
+  await expect(page).toHaveTitle('Dynamic programming, Kiwiledge');
   await page.goto('types.html#knitting');
   await expect(heading(page)).toHaveText(LIST);
-  await expect(page).toHaveTitle('Algorithm types, AlgoLens');
+  await expect(page).toHaveTitle('Algorithm types, Kiwiledge');
 });
 
 test('a type glides open, but not for people who want less motion or whose swipe moved the page already', async ({ page }) => {
