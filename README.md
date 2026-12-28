@@ -109,9 +109,10 @@ A change here shows on every page that uses the file:
 | `algorithms/shared/scene.js` | Draws a snapshot with three.js and animates between them. |
 | `algorithms/shared/look.js` | Colours, light and materials of the scene, for both themes. The cube uses its light and colours too. |
 | `algorithms/shared/player.js` | Code panel, timeline, playback and remembering the last input. |
-| `algorithms/shared/board.js` | For blocks in rows of cells: records the steps, and says where the cells stand in 3D. |
+| `algorithms/shared/board.js` | For blocks in rows of cells, or in piles on them: records the steps, and says where everything stands in 3D. |
 | `algorithms/shared/list.js` | For linked lists on that board: real nodes with a `next` pointer, and lists that go round in a ring. |
 | `algorithms/shared/calls.js` | For classes on that board: a series of calls, and a sheet with what each of them returned. |
+| `algorithms/shared/expression.js` | For the calculators: reads an expression, says what is wrong with it, and works it out. |
 | `algorithms/shared/inputs.js` | The boxes to type in, the buttons that fill them, the slider and the tabs, for pages that use `board.js`. |
 | `algorithms/shared/frame.js` | The 3D stage, the playback pane and the code panel, for the same pages. |
 | `algorithms/shared/page.css` | The page around a visualizer's scene. |

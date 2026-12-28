@@ -3,7 +3,7 @@
 
 // a row of blocks that is served from the front, such as a queue: ids[0] is next
 function makeLine(tape, sheet, row = 0) {
-  const ids = [], seat = () => ids.forEach((id, col) => Object.assign(tape.at[id], { sheet, row, col }));
+  const ids = [], seat = () => ids.forEach((id, col) => Object.assign(tape.at[id], { sheet, row, col, level: 0 }));
   return { ids, seat, offer(id) { ids.push(id); seat(); }, poll() { const id = ids.shift(); seat(); return id; } };
 }
 
@@ -27,7 +27,7 @@ function makeSeries(tape, sheet, list, wants) {
     end() { tape.close(bar); bar = call = null; if (counted) done++; },
     want: () => wants[done],
     give(value, from, move = false) {
-      const right = value === wants[done], place = { sheet, col, row: 0, gone: false, lane: right ? LESS : EQUAL, text: undefined };
+      const right = value === wants[done], place = { sheet, col, row: 0, level: 0, gone: false, lane: right ? LESS : EQUAL, text: undefined };
       const id = from === undefined ? tape.add(short(value), place) : move ? from : tape.copy(from, short(value));
       Object.assign(tape.at[id], place);
       got[done] = value;

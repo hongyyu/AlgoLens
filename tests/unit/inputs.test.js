@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { visualizer } from '../load.js';
 
-const { numbers, number, matrix, calls, callText } = visualizer('remove-element', 'numbers, number, matrix, calls, callText');           // any page that uses it has them
+const { numbers, number, letters, word, matrix, calls, callText } = visualizer('remove-element', 'numbers, number, letters, word, matrix, calls, callText');           // any page that uses it has them
 const list = numbers({ least: 1, most: 4, low: -5, high: 20 }), one = number({ low: 1, high: 9 });
 
 test('a list can be written in many ways', () => {
@@ -76,4 +76,25 @@ test('calls that cannot be used say why', () => {
     assert.deepEqual(some.read(text), { why }, text);
   for (const bad of [[], [['poll']], [['push']], [['push', 100]], [['push', '3']], [['pop', 3]], [['showAndPeek']], ['pop'], [[]], Array(5).fill(['pop']), 'pop', null, undefined]) assert.ok(!some.good(bad), JSON.stringify(bad));
   assert.ok(some.good([['push', 3], ['pop'], ['peekFirst']]));
+});
+
+test('a text may only have the characters it is made for', () => {
+  const box = letters({ least: 1, most: 5, allowed: 'a-c()[\\]', what: 'a, b, c and brackets' });
+  for (const text of ['a(b)', ' a ( b ) ', '"a(b)"']) assert.deepEqual(box.read(text), { value: 'a(b)' }, text);
+  assert.deepEqual(box.read('[]'), { value: '[]' });
+  for (const [text, why] of [['', 'Type 1 to 5 characters. This has 0.'], ['aaaaaa', 'Type 1 to 5 characters. This has 6.'], ['ad', '"d" won\'t work. Use only a, b, c and brackets.'], ['A', '"A" won\'t work. Use only a, b, c and brackets.'], ['a-b', '"-" won\'t work. Use only a, b, c and brackets.']])
+    assert.deepEqual(box.read(text), { why }, text);
+  assert.ok(box.good('[a]') && !['', 'aaaaaa', 'd', 1, null, undefined, ['a']].some(box.good));
+  assert.equal(box.show('a(b)'), 'a(b)');
+});
+
+test('a name can be typed as the address of a website', () => {
+  const box = word({ most: 8 });
+  for (const text of ['leetcode', 'LeetCode.com', ' www.leetcode.com ', 'https://leetcode.com/problems/', '"leetcode.com"']) assert.deepEqual(box.read(text), { value: 'leetcode' }, text);
+  for (const text of ['', 'wikipedia', 'a-b', '.com']) assert.deepEqual(box.read(text), { why: `"${text}" won't work. Use a name of up to 8 letters, like news.` }, text);
+  assert.ok(box.good('news2') && !['', 'wikipedia', 'News', 'a b', 1, null].some(box.good));
+  const pages = calls({ most: 3, names: { visit: box, back: number({ low: 1, high: 9 }) } });
+  assert.deepEqual(pages.read('visit(google.com) back(2)'), { value: [['visit', 'google'], ['back', 2]] });
+  assert.deepEqual(pages.read('visit'), { why: 'visit needs a name, like visit(news).' });
+  assert.deepEqual(pages.read('back()'), { why: 'back needs a number, like back(3).' });
 });

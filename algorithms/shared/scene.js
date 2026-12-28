@@ -2,7 +2,8 @@
    next pointers, a ruler and a fence. The colours, light and materials are in look.js. A page's layout.js says where things stand:
      sheets(run)            [{ id, x, y, z, w, d, start, end, ... }], x, y, z being the back left corner of the top face
      blocks(run)            [{ w, d, h, marks }], marks being the numbers on it
-     place(run, step, id)   where that block is, { x, y, z, lane }, with w and marks if it grows, gone if it is used up, and pale to change colour by way of a pale one
+     place(run, step, id)   where that block is, { x, y, z, lane }, with w and marks if it grows, gone if it is used up,
+                            up if it stands on another block, and pale to change colour by way of a pale one
      focus(run, i)          { on, sheets or blocks }: the sheet with the outline, and what to follow when the whole scene is too small to read
      tags, trays, ruler, line, fence, edges, turn and close are there for the pages that need them
    setTrace(run) builds a run, show(step) moves everything to that step, dress(look) recolours it all. */
@@ -119,30 +120,31 @@ struct Surf { vec3 col, glow, n, tint; float rough, ao, clear, solid; };${code}`
 
   /* ---- number faces: white glyphs, tinted by the block's ink ---- */
   const digits = new Map, words = new Map, font = px => `700 ${px}px "Google Sans Flex", system-ui, sans-serif`;
-  const numberTex = v => textTex(digits, v, 384, 236), wordTex = v => textTex(words, v, 640, 189);       // words are printed on a sheet, all in one size
-  function textTex(made, v, wide, most) {
-    if (made.has(v)) return made.get(v);
+  const numberTex = v => textTex(digits, v, v, 384, /^[-+×÷]$/.test(v) ? 330 : 236, 340);
+  const wordTex = (v, room = 1) => textTex(words, `${v} ${room}`, v, 640 * room, 189, 640 * room - 90);       // words are printed on a sheet, all in one size unless one has too little room
+  function textTex(made, key, v, wide, most, room) {
+    if (made.has(key)) return made.get(key);
     const c = document.createElement('canvas'), x = c.getContext('2d');
     c.width = wide; c.height = 256;
     const tex = new THREE.CanvasTexture(c);
     tex.anisotropy = gl.capabilities.getMaxAnisotropy();
     tex.draw = () => {
-      const t = String(v).replace('-', '\u2212');
+      const t = String(v).replaceAll('-', '\u2212');
       x.clearRect(0, 0, wide, 256);
       x.font = font(most);
-      x.font = font(Math.min(most, most * (wide - 44) / x.measureText(t).width));
+      x.font = font(Math.min(most, most * room / x.measureText(t).width));
       x.fillStyle = '#fff'; x.textAlign = 'center';
-      const zero = x.measureText('0');
-      x.fillText(t, wide / 2, 128 + (zero.actualBoundingBoxAscent - zero.actualBoundingBoxDescent) / 2);
+      const mid = x.measureText(/\w/.test(t) ? '0' : t);      // words and numbers share a line to stand on, and a bracket or a sign has a middle of its own
+      x.fillText(t, wide / 2, 128 + (mid.actualBoundingBoxAscent - mid.actualBoundingBoxDescent) / 2);
       tex.needsUpdate = true;
     };
     tex.draw();
-    made.set(v, tex);
+    made.set(key, tex);
     return tex;
   }
   document.fonts?.load(font(80), '0123456789').then(() => { [...digits.values(), ...words.values()].forEach(t => t.draw()); wake(); }).catch(() => {});
   const faceGeo = new THREE.PlaneGeometry(.60, .40), lidGeo = new THREE.PlaneGeometry(.60, .40).rotateX(-Math.PI / 2), wordGeo = new THREE.PlaneGeometry(1, .40).rotateX(-Math.PI / 2);
-  const flatInk = (v, tex = numberTex) => new THREE.MeshBasicMaterial({ map: tex(v), transparent: true, depthWrite: false });
+  const flatInk = (v, map = numberTex(v)) => new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false });
   function mark(v, m) {                               // on the front of a block, and on top for the view from above
     const face = new THREE.Mesh(faceGeo, flatInk(v)), lid = new THREE.Mesh(lidGeo, flatInk(v));
     face.position.set(0, m.h - .255, m.d / 2 + .004); lid.position.y = m.h + .004;
@@ -226,8 +228,9 @@ struct Surf { vec3 col, glow, n, tint; float rough, ao, clear, solid; };${code}`
     g.setIndex(idx);
     lines.renderOrder = -2;
     ruler.add(lines);
-    for (const { x, v, at: [y, z] = r.at } of r.ticks) if (v !== undefined) {
-      const n = typeof v === 'string' ? new THREE.Mesh(wordGeo, flatInk(v, wordTex)) : new THREE.Mesh(lidGeo, flatInk(v));
+    for (const { x, v, room = 1, at: [y, z] = r.at } of r.ticks) if (v !== undefined) {
+      const n = typeof v === 'string' ? new THREE.Mesh(wordGeo, flatInk(v, wordTex(v, room))) : new THREE.Mesh(lidGeo, flatInk(v));
+      if (typeof v === 'string') n.scale.x = room;
       n.position.set(x, y + .008, z); n.renderOrder = -2;
       n.material.color = rulerInk.color; n.material.opacity = .72;
       ruler.add(n);
@@ -601,7 +604,7 @@ struct Surf { vec3 col, glow, n, tint; float rough, ao, clear, solid; };${code}`
       const p = layout.place(tr, st, id), on = (sheets.find(({ c }) => p.x > c.x && p.x < c.x + c.w && p.z > c.z && p.z < c.z + c.d) || sheets[0]).c;
       b.p0.copy(b.g.position); b.c0.copy(b.u.uBase.value); b.c1 = HUE[p.lane]; b.i0.copy(b.ink); b.i1 = INK[p.lane];
       b.p1.set(p.x, p.y, p.z);
-      b.w0 = b.w; b.w1 = p.w || b.w; b.text = p.marks; b.k0 = b.g.scale.x; b.gone = !!p.gone; b.stay = b.gone && !b.g.visible; b.pale = !!p.pale && !b.c0.equals(b.c1);
+      b.w0 = b.w; b.w1 = p.w || b.w; b.text = p.marks; b.k0 = b.g.scale.x; b.gone = !!p.gone; b.up = !!p.up; b.stay = b.gone && !b.g.visible; b.pale = !!p.pale && !b.c0.equals(b.c1);
       b.foot.uTint.value = HUE[p.lane];
       b.foot.uClip.value.set(on.x - p.x + GAP[0], on.x + on.w - p.x - GAP[0], on.z - p.z + GAP[1], on.z + on.d - p.z - GAP[1]);       // its light stops at the edge of the sheet
       const far = Math.hypot(b.p1.x - b.p0.x - (b.w1 - b.w0) / 2, b.p1.y - b.p0.y, b.p1.z - b.p0.z);      // measured at its left end, so a block that only grows stays down
@@ -665,7 +668,7 @@ struct Surf { vec3 col, glow, n, tint; float rough, ao, clear, solid; };${code}`
       b.u.uBase.value.lerpColors(b.c0, b.c1, e);
       if (b.pale && t < 1) b.u.uBase.value.lerp(HUE[IN], 1 - Math.abs(2 * e - 1));      // halfway between two strong colours is a muddy one
       b.ink.lerpColors(b.i0, b.i1, e); b.marks.forEach(m => { m.face.material.color.copy(b.ink); m.lid.material.color.copy(b.ink); });
-      b.foot.uOn.value = b.gone ? clamp(1 - t * 3) : t < 1 ? clamp(1 - rise * 6) * (b.hop ? ease(clamp(t * 3 - 2)) : 1) : 1;       // off while it is in the air
+      b.foot.uOn.value = b.up ? 0 : b.gone ? clamp(1 - t * 3) : t < 1 ? clamp(1 - rise * 6) * (b.hop ? ease(clamp(t * 3 - 2)) : 1) : 1;       // off while it is in the air
     }
     if (fence.on) fence.position.x = fence.x0 + (fence.x1 - fence.x0) * ease(along(fence));
     if (fence.children.length) fade(paneMat.uniforms.uOn, fence.on ? 1 : 0);
