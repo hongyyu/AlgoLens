@@ -1,6 +1,5 @@
 /* What types.html lists: every algorithm type and its questions. types.js draws the page from this file, so a type,
-   a question or a finished 3D page is added here and nowhere else.
-   The types, their order and their questions follow TimothyL's list: https://zhuanlan.zhihu.com/p/349940945 */
+   a question or a finished 3D page is added here and nowhere else. */
 
 // A type has the LeetCode numbers of its questions, in the order they are shown. A long type splits them into named groups.
 const TYPES = {
