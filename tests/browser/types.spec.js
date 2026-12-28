@@ -58,8 +58,8 @@ test('every type shows each of its questions once, in the order of the catalog, 
 test('names with signs in them get the address LeetCode uses', async ({ page }) => {
   await page.goto('types.html');
   for (const [name, address] of [
-    ['3Sum', '3sum'], ['Sqrt(x)', 'sqrtx'], ['01 Matrix', '01-matrix'], ['Design Tic-Tac-Toe', 'design-tic-tac-toe'],
-    ['Insert Delete GetRandom O(1)', 'insert-delete-getrandom-o1'], ['Two Sum II - Input Array Is Sorted', 'two-sum-ii-input-array-is-sorted'],
+    ['3Sum', '3sum'], ['Sqrt(x)', 'sqrtx'], ['01 Matrix', '01-matrix'], ['Time Based Key-Value Store', 'time-based-key-value-store'],
+    ['N-Queens II', 'n-queens-ii'], ['Two Sum II - Input Array Is Sorted', 'two-sum-ii-input-array-is-sorted'],
     ['Implement Trie (Prefix Tree)', 'implement-trie-prefix-tree'], ['Range Sum Query 2D - Immutable', 'range-sum-query-2d-immutable']
   ]) {
     await expect(page.locator('.rows a').filter({ has: page.getByText(name, { exact: true }) }).first()).toHaveAttribute('href', `https://leetcode.com/problems/${address}/`);

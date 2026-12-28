@@ -43,8 +43,8 @@ export const LIST_NODE = `
         }
     }`;
 
-/* For the glue of classes: Calls.run(object, "push 1,top,pop") makes these calls and returns the list of what each of them returned, null
-   being nothing. It ends at a call that throws something, with "error". */
+/* For the glue of classes: Calls.run(object, "push 1,top,put 1 5") makes these calls and returns the list of what each of them returned, null
+   being nothing. What a call gets is a text or whole numbers. It ends at a call that throws something, with "error". */
 export const CALLS = `
     class Calls {
         static String run(Object it, String list) throws Exception {
@@ -52,8 +52,11 @@ export const CALLS = `
             for (String call : list.split(",")) {
                 String[] part = call.split(" ");
                 try {
-                    Object value = part.length == 1 ? it.getClass().getMethod(part[0]).invoke(it)
-                        : part[1].matches("-?\\\\d+") ? it.getClass().getMethod(part[0], int.class).invoke(it, Integer.parseInt(part[1])) : it.getClass().getMethod(part[0], String.class).invoke(it, part[1]);
+                    boolean text = part.length == 2 && !part[1].matches("-?\\\\d+");
+                    Class<?>[] types = new Class<?>[part.length - 1];
+                    Object[] args = new Object[types.length];
+                    for (int i = 0; i < args.length; i++) { types[i] = text ? String.class : int.class; if (text) args[i] = part[i + 1]; else args[i] = Integer.parseInt(part[i + 1]); }
+                    Object value = it.getClass().getMethod(part[0], types).invoke(it, args);
                     got.add(value instanceof String ? "\\"" + value + "\\"" : value);
                 } catch (java.lang.reflect.InvocationTargetException error) {
                     got.add("\\"error\\"");
@@ -61,6 +64,18 @@ export const CALLS = `
                 }
             }
             return got.toString();
+        }
+    }`;
+/* A class Random for the glue, which comes before the one of java.util because it is in the same package. It gives the numbers that
+   rng(seed) in player.js gives, so the scene and the Java pick the same ones. */
+export const randomJava = seed => `
+    class Random {
+        private int seed = ${seed};
+        int nextInt(int n) {
+            seed += 0x6D2B79F5;
+            int t = (seed ^ seed >>> 15) * (1 | seed);
+            t = t + (t ^ t >>> 7) * (61 | t) ^ t;
+            return (int) (((t ^ t >>> 14) & 0xFFFFFFFFL) / 4294967296.0 * n);
         }
     }`;
 export const callList = list => list.map(call => call.join(' ')).join();                    // [['push', 1], ['top']] as Calls.run reads it

@@ -4,6 +4,8 @@
 import { button, expect, goTo, PAGES, QUESTIONS, step, test, versions } from './site.js';
 
 const SHARED = ['algorithms/sort-list', 'algorithms/merge-intervals', 'algorithms/remove-element'];
+// what stands in the boxes to type in, by the id of each box
+const typed = page => page.locator('#listForm input[type=text]').evaluateAll(boxes => Object.fromEntries(boxes.map(({ id, value }) => [id, value])));
 
 for (const [number, { folder }] of Object.entries(PAGES)) test.describe(QUESTIONS[number][0], () => {
   test.beforeEach(({ page }) => page.goto(`${folder}/index.html`));
@@ -41,7 +43,7 @@ for (const [number, { folder }] of Object.entries(PAGES)) test.describe(QUESTION
       await version.click();
       await page.locator('#copy').click();
       const shown = await page.locator('#lines code').evaluateAll(lines => lines.map(line => { line = line.cloneNode(true); line.querySelector('u')?.remove(); return line.textContent.trimEnd(); }));
-      expect(shown.join('\n')).toMatch(/^class \w+ \{$/m);
+      expect(shown.join('\n')).toMatch(/^class \w+( extends .+)? \{$/m);
       await expect.poll(() => page.evaluate(() => navigator.clipboard.readText()), await version.innerText()).toBe(shown.join('\n'));
     }
     await expect(button(page, 'Copied')).toBeVisible();
@@ -52,20 +54,20 @@ for (const [number, { folder }] of Object.entries(PAGES)) test.describe(QUESTION
     await versions(page).last().click();
     await page.locator('[data-fill]').first().click();
     await page.getByLabel('Speed').selectOption('4');
-    const list = await page.locator('#list').inputValue();
+    const now = await typed(page);
     await page.reload();
-    await expect(page.locator('#list')).toHaveValue(list);
+    await expect.poll(() => typed(page)).toEqual(now);
     await expect(versions(page).last()).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('[data-fill]').first()).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByLabel('Speed')).toHaveValue('4');
   });
 
   test('anything else in storage is ignored', async ({ page }) => {
-    const usual = await page.locator('#list').inputValue(), other = { kind: 'toString', values: [1], list: [[2, 1], [3]], fill: 'x', base: '1', seed: null, speed: 3 };
-    for (const saved of ['', '{', 'null', '7', '[]', JSON.stringify(other)]) {
+    const usual = await typed(page), other = { kind: 'toString', values: [1], list: [[2, 1], [3]], fill: 'x', base: '1', seed: null, speed: 3 };
+    for (const saved of ['', '{', 'null', '7', '[]', JSON.stringify(other), JSON.stringify(Object.fromEntries(Object.keys(usual).map(id => [id, {}])))]) {
       await page.evaluate(saved => localStorage.setItem(KEEP, saved), saved);
       await page.reload();
-      await expect(page.locator('#list'), saved).toHaveValue(usual);
+      await expect.poll(() => typed(page), saved).toEqual(usual);
       await expect(versions(page).first(), saved).toHaveAttribute('aria-pressed', 'true');
       await expect(page.getByLabel('Speed'), saved).toHaveValue('1');
     }
