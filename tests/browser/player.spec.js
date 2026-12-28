@@ -1,7 +1,85 @@
-/* Playback, the timeline, the code panel and what is remembered: algorithms/shared/player.js, on every visualizer in the catalog. */
+/* Playback, the timeline, the code panel and what is remembered: algorithms/shared/player.js.
+   All of it is the same code on every visualizer, so three pages stand for the others: the two with a layout of their own, and one
+   that uses board.js, inputs.js and frame.js. What a page brings itself, its words, code, values and settings, is tested on every one. */
 import { button, expect, goTo, PAGES, QUESTIONS, step, test, versions } from './site.js';
 
+const SHARED = ['algorithms/sort-list', 'algorithms/merge-intervals', 'algorithms/remove-element'];
+
 for (const [number, { folder }] of Object.entries(PAGES)) test.describe(QUESTIONS[number][0], () => {
+  test.beforeEach(({ page }) => page.goto(`${folder}/index.html`));
+
+  test.describe('with less motion', () => {
+    test.use({ contextOptions: { reducedMotion: 'reduce' } });         // then the code panel jumps to a line instead of gliding there
+
+    test('every step of every version shows its words, its line and its values', async ({ page }) => {
+      for (const version of await versions(page).all()) {
+        await version.click();
+        const wrong = await page.evaluate(() => {
+          const panel = document.getElementById('lines'), words = document.createElement('p'), marks = kind => [...panel.querySelectorAll(kind)].map(li => li.dataset.k).sort().join();
+          return run.steps.flatMap((s, i) => {
+            go(i);
+            words.innerHTML = s.say;
+            const [now, ...near] = s.lines, line = panel.querySelector('.now').getBoundingClientRect(), view = panel.getBoundingClientRect();
+            const checks = {
+              words: document.getElementById('say').textContent === words.textContent,
+              fit: document.querySelector('#say span').offsetHeight <= document.getElementById('say').clientHeight + 2,
+              line: marks('.now') === now && marks('.near') === near.sort().join(),
+              values: [...panel.querySelectorAll('u')].map(u => u.textContent).sort().join() === Object.values(s.vars).sort().join(),
+              'in view': line.top >= view.top && line.bottom <= view.bottom
+            };
+            return Object.keys(checks).filter(name => !checks[name]).map(name => `${name} of step ${i}`);
+          });
+        });
+        expect(wrong, await version.innerText()).toEqual([]);
+      }
+    });
+  });
+
+  test('Copy code copies the Java exactly as it is shown', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    for (const version of await versions(page).all()) {
+      await version.click();
+      await page.locator('#copy').click();
+      const shown = await page.locator('#lines code').evaluateAll(lines => lines.map(line => { line = line.cloneNode(true); line.querySelector('u')?.remove(); return line.textContent.trimEnd(); }));
+      expect(shown).toContain('class Solution {');
+      await expect.poll(() => page.evaluate(() => navigator.clipboard.readText()), await version.innerText()).toBe(shown.join('\n'));
+    }
+    await expect(button(page, 'Copied')).toBeVisible();
+    await expect(button(page, 'Copy code')).toBeVisible();             // ready for the next time
+  });
+
+  test('the list, the version and the speed are still there on the next visit', async ({ page }) => {
+    await versions(page).last().click();
+    await page.locator('[data-fill]').first().click();
+    await page.getByLabel('Speed').selectOption('4');
+    const list = await page.locator('#list').inputValue();
+    await page.reload();
+    await expect(page.locator('#list')).toHaveValue(list);
+    await expect(versions(page).last()).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('[data-fill]').first()).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByLabel('Speed')).toHaveValue('4');
+  });
+
+  test('anything else in storage is ignored', async ({ page }) => {
+    const usual = await page.locator('#list').inputValue(), other = { kind: 'toString', values: [1], list: [[2, 1]], fill: 'x', base: '1', seed: null, speed: 3 };
+    for (const saved of ['', '{', 'null', '7', '[]', JSON.stringify(other)]) {
+      await page.evaluate(saved => localStorage.setItem(KEEP, saved), saved);
+      await page.reload();
+      await expect(page.locator('#list'), saved).toHaveValue(usual);
+      await expect(versions(page).first(), saved).toHaveAttribute('aria-pressed', 'true');
+      await expect(page.getByLabel('Speed'), saved).toHaveValue('1');
+    }
+  });
+
+  test('it has the name of its question, and the name of the site leads home', async ({ page }) => {
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(QUESTIONS[number][0]);
+    await page.getByRole('link', { name: 'Kiwiledge' }).click();
+    await expect(page).toHaveURL(/\/index\.html$/);
+    await expect(page.getByRole('link', { name: 'Choose an algorithm type' })).toBeVisible();
+  });
+});
+
+for (const folder of SHARED) test.describe(`${folder}, for all pages`, () => {
   let last;                                            // the number of the last step
 
   test.beforeEach(async ({ page }) => {
@@ -131,73 +209,10 @@ for (const [number, { folder }] of Object.entries(PAGES)) test.describe(QUESTION
     expect(new Set(bars.map(([, , top]) => top)).size).toBe(new Set(calls.map(([, , depth]) => depth)).size);
   });
 
-  test.describe('with less motion', () => {
-    test.use({ contextOptions: { reducedMotion: 'reduce' } });         // then the code panel jumps to a line instead of gliding there
-
-    test('every step of every version shows its words, its line and its values', async ({ page }) => {
-      for (const version of await versions(page).all()) {
-        await version.click();
-        const wrong = await page.evaluate(() => {
-          const panel = document.getElementById('lines'), words = document.createElement('p'), marks = kind => [...panel.querySelectorAll(kind)].map(li => li.dataset.k).sort().join();
-          return run.steps.flatMap((s, i) => {
-            go(i);
-            words.innerHTML = s.say;
-            const [now, ...near] = s.lines, line = panel.querySelector('.now').getBoundingClientRect(), view = panel.getBoundingClientRect();
-            const checks = {
-              words: document.getElementById('say').textContent === words.textContent,
-              fit: document.querySelector('#say span').offsetHeight <= document.getElementById('say').clientHeight + 2,
-              line: marks('.now') === now && marks('.near') === near.sort().join(),
-              values: [...panel.querySelectorAll('u')].map(u => u.textContent).sort().join() === Object.values(s.vars).sort().join(),
-              'in view': line.top >= view.top && line.bottom <= view.bottom
-            };
-            return Object.keys(checks).filter(name => !checks[name]).map(name => `${name} of step ${i}`);
-          });
-        });
-        expect(wrong, await version.innerText()).toEqual([]);
-      }
-    });
-  });
-
-  test('Copy code copies the Java exactly as it is shown', async ({ page, context }) => {
-    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-    for (const version of await versions(page).all()) {
-      await version.click();
-      await page.locator('#copy').click();
-      const shown = await page.locator('#lines code').evaluateAll(lines => lines.map(line => { line = line.cloneNode(true); line.querySelector('u')?.remove(); return line.textContent.trimEnd(); }));
-      expect(shown).toContain('class Solution {');
-      await expect.poll(() => page.evaluate(() => navigator.clipboard.readText()), await version.innerText()).toBe(shown.join('\n'));
-    }
-    await expect(button(page, 'Copied')).toBeVisible();
-    await expect(button(page, 'Copy code')).toBeVisible();             // ready for the next time
-  });
-
   test('Copy code says so when the browser does not allow it', async ({ page }) => {
     await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('not allowed')); });
     await button(page, 'Copy code').click();
     await expect(button(page, 'Copy blocked')).toBeVisible();
-  });
-
-  test('the list, the version and the speed are still there on the next visit', async ({ page }) => {
-    await versions(page).last().click();
-    await page.locator('[data-fill]').first().click();
-    await page.getByLabel('Speed').selectOption('4');
-    const list = await page.locator('#list').inputValue();
-    await page.reload();
-    await expect(page.locator('#list')).toHaveValue(list);
-    await expect(versions(page).last()).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('[data-fill]').first()).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.getByLabel('Speed')).toHaveValue('4');
-  });
-
-  test('anything else in storage is ignored', async ({ page }) => {
-    const usual = await page.locator('#list').inputValue(), other = { kind: 'toString', values: [1], list: [[2, 1]], fill: 'x', base: '1', seed: null, speed: 3 };
-    for (const saved of ['', '{', 'null', '7', '[]', JSON.stringify(other)]) {
-      await page.evaluate(saved => localStorage.setItem(KEEP, saved), saved);
-      await page.reload();
-      await expect(page.locator('#list'), saved).toHaveValue(usual);
-      await expect(versions(page).first(), saved).toHaveAttribute('aria-pressed', 'true');
-      await expect(page.getByLabel('Speed'), saved).toHaveValue('1');
-    }
   });
 
   test('it works with storage turned off', async ({ page }) => {
@@ -212,11 +227,5 @@ for (const [number, { folder }] of Object.entries(PAGES)) test.describe(QUESTION
   test('without three.js it says there is no 3D view, and the rest works', async ({ page }) => {
     await expect(page.locator('#no3d')).toHaveText('three.js did not load, so there is no 3D view. The code and steps still work.');
     await expect(page.locator('#views')).toBeHidden();
-  });
-
-  test('the name at the top leads home', async ({ page }) => {
-    await page.getByRole('link', { name: 'Kiwiledge' }).click();
-    await expect(page).toHaveURL(/\/index\.html$/);
-    await expect(page.getByRole('link', { name: 'Choose an algorithm type' })).toBeVisible();
   });
 });
