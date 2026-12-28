@@ -3,9 +3,10 @@
    An engine's run is { kind, steps, calls, blocks, board }, and board is
      sheets   [{ name, cols, rows, pitch, start, index }], back to front, each one step lower than the one behind it. pitch is how deep
               a row is, start the step the sheet fills in, index prints 0, 1, 2 along its front, and print has words that stand in
-              cells of it, [[col, text, row]], or along its front if there is no row
+              cells of it, [[col, text, row, room]], or along its front if there is no row. room is how many cells wide a word can be
      fence    how high the clear pane across all sheets is, on pages that have one
-   In a step, at[id] is where a block is: { sheet, col, row, lane, gone, text }, text being a new number on it. The rest is up to the step:
+   In a step, at[id] is where a block is: { sheet, col, row, level, lane, gone, text }, level being how high it stands in a pile, and text a new
+   number on it. The rest is up to the step:
      trays    { sheet: [[lane, from, to, row, last]] }, tinted places from one column up to another, in one row, in all from row to last,
               or in every row if there is no row
      tags     { name, side, lane } with the id of a block or a cell [sheet, col, row]
@@ -50,14 +51,25 @@ function makeTape(record = true) {
   return tape;
 }
 
-const CELL = { side: .4, back: .3, front: .3, index: .5, pitch: 1.1 };
+// a pile of blocks, such as a stack: the last of ids is on top
+function makePile(tape, sheet, col = 0, row = 0) {
+  const ids = [], seat = () => ids.forEach((id, level) => Object.assign(tape.at[id], { sheet, col, row, level }));
+  return {
+    ids, get top() { return ids.at(-1); }, pop: () => ids.pop(),
+    push(id, level = ids.length) { ids.splice(level, 0, id); seat(); return id; },             // with a level, it goes in between
+    take(id) { ids.splice(ids.indexOf(id), 1); seat(); return id; }                            // out of the middle, and what stood on it comes down
+  };
+}
+
+const CELL = { side: .4, back: .3, front: .3, index: .5, pitch: 1.1, level: .51 };
 function plan(run) {                                  // where every sheet is, worked out once for a run
   let z = 0;
   return run.plan ||= run.board.sheets.map((sheet, id) => {
     const { cols, rows = 1, pitch = CELL.pitch, index, print = [] } = sheet, y = -id * DROP, at = z, foot = index || print.some(([, , row]) => row === undefined);
+    const levels = Math.max(0, ...run.steps.flatMap(s => s.at.map(place => place.sheet === id && !place.gone && place.level || 0))) + 1;       // its highest pile
     const d = CELL.back + rows * pitch + (foot ? CELL.index : CELL.front), front = at + CELL.back + rows * pitch + .16;
     z += d;
-    return { ...sheet, rows, foot, front, print, y, z: at, d, w: cols + CELL.side * 2, x: col => CELL.side + col + .5, row: row => at + CELL.back + pitch * (row + .5), deep: pitch };
+    return { ...sheet, rows, levels, foot, front, print, y, z: at, d, w: cols + CELL.side * 2, x: col => CELL.side + col + .5, row: row => at + CELL.back + pitch * (row + .5), deep: pitch };
   });
 }
 const cellAt = (run, [sheet, col, row = 0], side) => {
@@ -67,13 +79,13 @@ const cellAt = (run, [sheet, col, row = 0], side) => {
 
 const layout = {
   turn: [.14, .26], close: 17,
-  sheets: run => plan(run).map(({ y, z, w, d, start = 0, trays = 6 }, id) => ({
-    id, level: id, tone: id, x: 0, y, z, w, d, high: Math.max(.5, ...run.blocks.map(b => b.h)) + (run.steps[0]?.next ? .8 : .4), start, end: run.steps.length, hold: .4, zoneStart: 0, trays
+  sheets: run => plan(run).map(({ y, z, w, d, start = 0, trays = 6, levels }, id) => ({
+    id, level: id, tone: id, x: 0, y, z, w, d, high: Math.max(.5, ...run.blocks.map(b => b.h)) + (levels - 1) * CELL.level + (run.steps[0]?.next ? .8 : .4), start, end: run.steps.length, hold: .4, zoneStart: 0, trays
   })),
   blocks: run => run.blocks.map(({ marks, h }) => ({ w: BLOCK.wide, d: BLOCK.wide, h, marks })),
   place(run, s, id) {
-    const { sheet, col, row, lane, gone, text } = s.at[id], on = plan(run)[sheet];
-    return { x: on.x(col), y: on.y, z: on.row(row), lane, pale: lane > IN && lane < DONE, gone, marks: [text ?? run.blocks[id].marks[0]] };
+    const { sheet, col, row, level = 0, lane, gone, text } = s.at[id], on = plan(run)[sheet];
+    return { x: on.x(col), y: on.y + level * CELL.level, z: on.row(row), up: level > 0, lane, pale: lane > IN && lane < DONE, gone, marks: [text ?? run.blocks[id].marks[0]] };
   },
   trays: (run, s) => Object.fromEntries(Object.entries(s.trays).map(([id, trays]) => {
     const on = plan(run)[id], edge = z => z - on.z;
@@ -84,7 +96,7 @@ const layout = {
   fence: run => run.board.fence ? plan(run).map(({ y, z, d }) => [y + .02, y + run.board.fence, z + .14, z + d - .14]) : [],
   ruler(run) {
     const sheets = plan(run), on = sheets.find(s => s.index), places = on ? Array.from({ length: on.cols }, (_, v) => ({ x: on.x(v), v })) : [];
-    const words = sheets.flatMap(s => s.print.map(([col, v, row]) => ({ x: s.x(col), v, at: [s.y, row !== undefined ? s.row(row) : s.front - (typeof v === 'string' ? .06 : 0)] })));
+    const words = sheets.flatMap(s => s.print.map(([col, v, row, room]) => ({ x: s.x(col), v, room, at: [s.y, row !== undefined ? s.row(row) : s.front - (typeof v === 'string' ? .06 : 0)] })));
     return { ticks: [...places, ...words], lines: [], at: on && [on.y, on.front] };
   },
   tags: (run, s) => [

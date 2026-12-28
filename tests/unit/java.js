@@ -43,14 +43,22 @@ export const LIST_NODE = `
         }
     }`;
 
-// For the glue of classes: Calls.run(object, "push 1,top,pop") makes these calls and returns the list of what each of them returned, null being nothing
+/* For the glue of classes: Calls.run(object, "push 1,top,pop") makes these calls and returns the list of what each of them returned, null
+   being nothing. It ends at a call that throws something, with "error". */
 export const CALLS = `
     class Calls {
         static String run(Object it, String list) throws Exception {
             java.util.List<Object> got = new java.util.ArrayList<>();
             for (String call : list.split(",")) {
                 String[] part = call.split(" ");
-                got.add(part.length == 1 ? it.getClass().getMethod(part[0]).invoke(it) : it.getClass().getMethod(part[0], int.class).invoke(it, Integer.parseInt(part[1])));
+                try {
+                    Object value = part.length == 1 ? it.getClass().getMethod(part[0]).invoke(it)
+                        : part[1].matches("-?\\\\d+") ? it.getClass().getMethod(part[0], int.class).invoke(it, Integer.parseInt(part[1])) : it.getClass().getMethod(part[0], String.class).invoke(it, part[1]);
+                    got.add(value instanceof String ? "\\"" + value + "\\"" : value);
+                } catch (java.lang.reflect.InvocationTargetException error) {
+                    got.add("\\"error\\"");
+                    break;
+                }
             }
             return got.toString();
         }

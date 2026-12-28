@@ -2,19 +2,32 @@
 import assert from 'node:assert/strict';
 import { fitsThePlayer } from './contract.js';
 
-// the numbers on a sheet in a step, row by row
+// the numbers on a sheet in a step, row by row, and those of a pile from the bottom to the top
 export const standing = (run, { at }, sheet) => at.map((place, id) => ({ ...place, v: place.text ?? run.blocks[id].marks[0] }))
-  .filter(place => !place.gone && place.sheet === sheet).sort((a, b) => a.row - b.row || a.col - b.col).map(place => place.v);
+  .filter(place => !place.gone && place.sheet === sheet).sort((a, b) => a.row - b.row || a.col - b.col || (a.level || 0) - (b.level || 0)).map(place => place.v);
 
-/* For the pages of calls.js. At the end the last sheet has every answer, blue if it is the one in want and pink if not.
-   And the down arrow goes from call to call: only the first step of each has depth 1. */
-export function answersStand(run, want, { LANE }, about) {
+// for the pages whose down arrow goes from bar to bar of the timeline: only the first step of each has depth 1
+export function barByBar(run, about) {
   const first = new Map(run.calls.filter(call => call.depth === 1).flatMap(({ start, end }) => Array.from({ length: end - start }, (_, i) => [start + i, !i])));
-  run.steps.forEach(({ depth, call }, i) => assert.deepEqual([depth, !!call], [first.get(i) === false ? 2 : 1, first.has(i)], `step ${i}, ${about}`));
+  run.steps.forEach(({ depth }, i) => assert.equal(depth, first.get(i) === false ? 2 : 1, `the depth of step ${i}, ${about}`));
+  return first;
+}
+
+/* For the pages of calls.js, where every bar is a call. At the end the last sheet has every answer, blue if it is the one in want and
+   pink if not. */
+export function answersStand(run, want, { LANE }, about) {
+  const inside = barByBar(run, about);
+  run.steps.forEach(({ call }, i) => assert.equal(!!call, inside.has(i), `the call of step ${i}, ${about}`));
   const last = run.steps.at(-1), sheet = run.board.sheets.length - 1, calls = run.answer.flatMap((value, i) => value === undefined ? [] : i);
   assert.deepEqual(standing(run, last, sheet), calls.map(i => run.answer[i]).map(value => typeof value !== 'number' ? String(value) : Number.isInteger(value) ? value : value.toFixed(2)), about);
   const lanes = last.at.filter(place => !place.gone && place.sheet === sheet).sort((a, b) => a.col - b.col).map(({ lane }) => LANE[lane]);
   assert.deepEqual(lanes, calls.map(i => run.answer[i] === want[i] ? 'less' : 'equal'), about);
+}
+
+// for the pages with one number as the answer: in the end it stands on the first sheet, blue if it is right and pink if it is not
+export function answerStands(run, { LANE }, about) {
+  const lanes = run.steps.at(-1).at.flatMap((place, id) => !place.gone && place.sheet === 0 && (place.text ?? run.blocks[id].marks[0]) === run.answer ? LANE[place.lane] : []);
+  assert.ok(lanes.includes(run.right ? 'less' : 'equal'), `the answer is ${lanes.join() || 'not there'}, ${about}`);
 }
 
 export function fitsTheBoard(run, code, { layout, LANE }, about) {
@@ -27,12 +40,16 @@ export function fitsTheBoard(run, code, { layout, LANE }, about) {
     const where = `step ${i}, ${about}`, places = blocks.map((_, id) => layout.place(run, step, id)), seen = places.filter(place => !place.gone);
     assert.equal(step.i, i);
     assert.equal(step.at.length, blocks.length, `a block has no place at ${where}`);
-    for (const { x, y, z, lane, marks } of places) {
-      const sheet = sheets.find(sheet => sheet.y === y);
+    places.forEach(({ x, z, lane, marks }, id) => {
+      const sheet = sheets[step.at[id].sheet];
       assert.ok(x - .37 > sheet.x && x + .37 < sheet.x + sheet.w && z - .37 > sheet.z && z + .37 < sheet.z + sheet.d, `a block sticks out of its sheet at ${where}`);
       assert.ok(LANE[lane] && marks[0] !== undefined, where);
+    });
+    const here = step.at.filter(place => !place.gone);
+    for (const { sheet, col, row, level } of here) {
+      assert.ok(sheets[sheet].start <= i, `a block stands on a sheet that is not there yet at ${where}`);
+      if (level) assert.ok(here.some(b => b.sheet === sheet && b.col === col && b.row === row && (b.level || 0) === level - 1), `a block in a pile stands on nothing at ${where}`);
     }
-    for (const place of seen) assert.ok(sheets.find(sheet => sheet.y === place.y).start <= i, `a block stands on a sheet that is not there yet at ${where}`);
     seen.forEach((a, k) => { for (const b of seen.slice(k + 1)) assert.ok(a.y !== b.y || Math.abs(a.x - b.x) > .75 || Math.abs(a.z - b.z) > .75, `two blocks in one place at ${where}`); });
     const tags = layout.tags(run, step), names = tags.map(tag => tag.name);
     assert.equal(new Set(names).size, names.length, `two tags have the same name at ${where}: ${names}`);

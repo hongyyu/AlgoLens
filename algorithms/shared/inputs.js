@@ -1,7 +1,7 @@
 /* The input and the tabs of a visualizer, for pages with one or more boxes to type in. A page's app.js calls page() with
      keep       the name its settings are remembered under
      start      the kind and the values it opens with, one value for every box, by the id of the box
-     boxes      { id: numbers(...), number(...), matrix(...) or calls(...) }: how the text of a box is read
+     boxes      { id: numbers(...), number(...), letters(...), matrix(...) or calls(...) }: how the text of a box is read
      settle     what has to hold between the boxes: changes the new values so that they fit, or returns { box, why } if they cannot
      fills      { name: (pick, n, state) => values }, one for every data-fill button. pick(a, b) is a whole number from a to b
      size       how many items the values have, for the slider
@@ -25,9 +25,33 @@ const numbers = ({ least = 1, most, low, high, sorted = false }) => ({
   }
 });
 const number = ({ low, high }) => ({
+  what: 'a number', like: 3,                          // for a call that needs one
   show: String,
   good: v => Number.isInteger(v) && v >= low && v <= high,
   read: text => /^\s*-?\d+\s*$/.test(text) && +text >= low && +text <= high ? { value: +text + 0 } : { why: `"${text.trim()}" won't work. Use a whole number from ${low} to ${high}.` }
+});
+
+// a name of small letters and numbers, such as that of a website: www.leetcode.com is leetcode
+const word = ({ most }) => {
+  const good = v => typeof v === 'string' && RegExp(`^[a-z0-9]{1,${most}}$`).test(v);
+  return {
+    what: 'a name', like: 'news', show: v => v, good,
+    read(text) {
+      const value = text.replace(/["'\s]/g, '').toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\..*/, '');
+      return good(value) ? { value } : { why: `"${text.trim()}" won't work. Use a name of up to ${most} letters, like news.` };
+    }
+  };
+};
+
+// a text with certain characters only. allowed is what a regular expression has between [ and ], and what says it in words
+const letters = ({ least = 1, most, allowed, what }) => ({
+  show: v => v,
+  good: v => typeof v === 'string' && v.length >= least && v.length <= most && !RegExp(`[^${allowed}]`).test(v),
+  read(text) {
+    const value = text.replace(/["'\s]/g, ''), [bad] = value.match(RegExp(`[^${allowed}]`)) || [];
+    if (bad) return { why: `"${bad}" won't work. Use only ${what}.` };
+    return value.length < least || value.length > most ? { why: `Type ${least} to ${most} characters. This has ${value.length}.` } : { value };
+  }
 });
 
 // rows of numbers that are all equally long: [[1,2,3],[4,5,6]], or 1 2 3; 4 5 6
@@ -65,7 +89,7 @@ const calls = ({ least = 1, most, names, long = {} }) => {
         const name = find(bits[i]), needs = names[name];
         if (!name) return { why: `"${bits[i]}" is not a call here. Use ${known.slice(0, -1).join(', ')} or ${known.at(-1)}.` };
         if (!needs) { value.push([name]); continue; }
-        if (bits[i + 1] === undefined || find(bits[i + 1])) return { why: `${name} needs a number, like ${name}(3).` };
+        if (bits[i + 1] === undefined || find(bits[i + 1])) return { why: `${name} needs ${needs.what}, like ${callText([name, needs.like])}.` };
         const { value: arg, why } = needs.read(bits[++i]);
         if (why) return { why };
         value.push([name, arg]);
