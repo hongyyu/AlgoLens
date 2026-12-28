@@ -85,7 +85,18 @@ Put the question's number in a type and its name in `QUESTIONS`.
 
 ### Add a visualizer
 
-1. Copy `algorithms/remove-element` to `algorithms/<name>` and turn it into the new visualizer. Its blocks stand in rows of cells, which fits arrays, heaps and tables. For a hash map, start from `algorithms/two-sum`, and for a stack, from `algorithms/valid-parentheses`, where they stand in a pile. For a linked list, start from `algorithms/reverse-linked-list`, and for a class that gets a series of calls, from `algorithms/implement-stack-using-queues`. For another kind of picture, such as a number line, start from `algorithms/merge-intervals`, which has a `layout.js` of its own. Keep the `shared/theme.js` script, `theme` button, icon links and logo.
+1. Copy the folder of a visualizer like yours to `algorithms/<name>`, and turn it into the new one. Keep the `shared/theme.js` script, `theme` button, icon links and logo.
+
+   | For | Start from |
+   | --- | --- |
+   | An array or a table, with blocks in rows of cells | `algorithms/remove-element` |
+   | A hash map | `algorithms/two-sum` |
+   | A heap, drawn as a tree | `algorithms/k-closest-points-to-origin` |
+   | A stack, with blocks in a pile | `algorithms/valid-parentheses` |
+   | A linked list | `algorithms/reverse-linked-list` |
+   | A class that gets a series of calls | `algorithms/implement-stack-using-queues` |
+   | Another kind of picture, such as a number line | `algorithms/merge-intervals`, which has a `layout.js` of its own |
+
 2. Add it to `PAGES` in `types/catalog.js`. It then opens from every type that has its question.
 3. Run `npm run covers -- <name>`. It takes two pictures of the page, `cover.webp` for the light theme and `cover-dark.webp` for the dark one.
 4. Give it tests of its own, `tests/unit/<name>.test.js` and `tests/browser/<name>.spec.js`, like those of `remove-element`. They only say what is true on that page, because `tests/unit/board.js` and `tests/browser/visualizer.js` have what every page of this kind has to do. Playback, the 3D view and the way there from the algorithm types are already tested on every page in `PAGES`.
@@ -124,6 +135,7 @@ A change here shows on every page that uses the file:
 | `algorithms/shared/look.js` | Colours, light and materials of the scene, for both themes. The cube uses its light and colours too. |
 | `algorithms/shared/player.js` | Code panel, timeline, playback and remembering the last input. |
 | `algorithms/shared/board.js` | For blocks in rows of cells, in piles, or as the keys and values of a hash map: records the steps, and says where everything stands in 3D. |
+| `algorithms/shared/heap.js` | For heaps on that board: a binary heap that keeps its items in the order of Java's `PriorityQueue`, drawn as a tree. |
 | `algorithms/shared/list.js` | For linked lists on that board: real nodes with a `next` pointer, and lists that go round in a ring. |
 | `algorithms/shared/calls.js` | For classes on that board: a series of calls, and a sheet with what each of them returned. |
 | `algorithms/shared/expression.js` | For the calculators: reads an expression, says what is wrong with it, and works it out. |
