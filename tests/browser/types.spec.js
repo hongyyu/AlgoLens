@@ -2,6 +2,8 @@
 import { expect, PAGES, QUESTIONS, test, TYPES } from './site.js';
 
 const types = Object.values(TYPES).flat(), listed = type => Object.values(type.questions).flat();
+const few = type => listed(type).length <= 8;           // a short type has large cards above its list, and a long one small cards in its groups
+const groups = type => Array.isArray(type.questions) ? [type.questions] : Object.values(type.questions);
 const nav = page => page.getByRole('navigation', { name: 'Algorithm types' });
 const sheet = (page, name) => nav(page).getByRole('link').filter({ has: page.getByText(name, { exact: true }) });
 const heading = page => page.getByRole('heading', { level: 1 });
@@ -34,19 +36,19 @@ test('a type opens on its questions, and nothing else is left on the page but th
   await expect(nav(page).locator('[aria-current=page]')).toHaveText(/^Linked list/);
 });
 
-test('every type shows its questions in the order of the catalog, with the right level and link', async ({ page }) => {
+test('every type shows each of its questions once, in the order of the catalog, with the right level and link', async ({ page }) => {
   for (const type of types) {
     await page.goto('types.html');
     await sheet(page, type.name).click();
     await expect(heading(page)).toHaveText(type.name);
-    const rows = await open(page).locator('.rows a').evaluateAll(rows => rows.map(row => ({
+    const rows = await open(page).locator(':is(.minis, .rows) a').evaluateAll(rows => rows.map(row => ({
       n: Number(row.querySelector('small').textContent), name: row.querySelector('b').textContent, level: row.querySelector('span').textContent,
       badge: !!row.querySelector('i'), lock: !!row.querySelector('svg'), href: row.getAttribute('href')
     })));
-    expect(rows.map(row => row.n)).toEqual(listed(type));
+    expect(rows.map(row => row.n)).toEqual(few(type) ? listed(type) : groups(type).flatMap(group => [...group.filter(n => PAGES[n]), ...group.filter(n => !PAGES[n])]));      // small cards come before the rest of their group
     for (const { n, href, ...shown } of rows) {
       const [name, level, premium] = QUESTIONS[n];
-      expect({ n, ...shown }).toEqual({ n, name, level, badge: n in PAGES, lock: !!premium && !(n in PAGES) });
+      expect({ n, ...shown }).toEqual({ n, name, level, badge: n in PAGES && few(type), lock: !!premium && !(n in PAGES) });
       if (n in PAGES) expect(href).toBe(`${PAGES[n].folder}/index.html`);
       else expect(href).toMatch(/^https:\/\/leetcode\.com\/problems\/[a-z0-9]+(-[a-z0-9]+)*\/$/);
     }
@@ -67,22 +69,40 @@ test('names with signs in them get the address LeetCode uses', async ({ page }) 
 test('the line above the questions explains only the signs that are used', async ({ page }) => {
   await page.goto('types.html');
   for (const type of types) {
-    const pages = listed(type).some(n => PAGES[n]), premium = listed(type).some(n => QUESTIONS[n][2]);
+    const pages = listed(type).filter(n => PAGES[n]).length, premium = listed(type).some(n => QUESTIONS[n][2] && !PAGES[n]);
+    const words = pages === listed(type).length ? 'Every question opens here, in 3D.' : `Questions open on LeetCode.${!pages ? '' : few(type) ? ' 3D opens here.' : ' The ones with a picture open here, in 3D.'}`;
     const key = page.locator('article').filter({ has: page.getByRole('heading', { name: type.name, exact: true, includeHidden: true }) }).locator('.key');
-    await expect(key).toHaveText(`Questions open on LeetCode.${pages ? ' 3D opens here.' : ''}${premium ? ' LeetCode Premium needs LeetCode Premium.' : ''}`);      // the lock has its name inside it
+    await expect(key).toHaveText(`${words}${premium ? ' LeetCode Premium needs LeetCode Premium.' : ''}`);      // the lock has its name inside it
   }
 });
 
-test('every question with a 3D page has a card in each of its types, in the order of the catalog', async ({ page }) => {
+test('every question with a 3D page has its picture in each of its types, large with a description or small', async ({ page }) => {
   await page.goto('types.html');
-  const shown = await page.locator('article').evaluateAll(articles => articles.map(article => [...article.querySelectorAll('.cards li')].map(card => ({
-    name: card.querySelector('h2').textContent, about: card.querySelector('p').textContent, href: card.querySelector('a').getAttribute('href'),
+  const shown = await page.locator('article').evaluateAll(articles => articles.map(article => [...article.querySelectorAll('.cards li, .minis li')].map(card => ({
+    name: card.querySelector('h2, b').textContent, about: card.querySelector('p')?.textContent, href: card.querySelector('a').getAttribute('href'),
     picture: card.querySelector('img').alt, src: card.querySelector('img').getAttribute('src'), dark: card.querySelector('source').getAttribute('srcset')
   }))));
   expect(shown).toEqual(types.map(type => listed(type).filter(n => PAGES[n]).map(n => {
     const { folder, about, picture } = PAGES[n];
-    return { name: QUESTIONS[n][0], about, href: `${folder}/index.html`, picture, src: `${folder}/cover.webp`, dark: `${folder}/cover-dark.webp` };
+    return { name: QUESTIONS[n][0], about: few(type) ? about : undefined, href: `${folder}/index.html`, picture, src: `${folder}/cover.webp`, dark: `${folder}/cover-dark.webp` };
   })));
+});
+
+test('small cards stand side by side, two on a phone and three on a wide screen', async ({ page }) => {
+  await page.route('**/catalog.js', async route => {   // as if every question of this long type had a 3D page
+    const response = await route.fetch();
+    await route.fulfill({ response, body: `${await response.text()}\nObject.values(TYPES).flat().find(type => type.name === 'Dynamic programming').questions.forEach(n => { PAGES[n] = PAGES[148]; });` });
+  });
+  for (const [width, across] of [[320, 2], [390, 2], [768, 3], [1280, 3]]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('types.html#dynamic-programming');
+    const cards = await open(page).locator('.minis li').evaluateAll(cards => cards.map(card => { const { x, y } = card.getBoundingClientRect(); return [x, y]; }));
+    expect(cards).toHaveLength(39);
+    expect(cards.filter(([, y]) => y === cards[0][1]), `at ${width}`).toHaveLength(across);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  }
+  await expect(open(page).locator('.key')).toHaveText('Every question opens here, in 3D.');
+  await expect(open(page).locator('.rows')).toHaveCount(0);
 });
 
 test('a question with a 3D page opens it, from its card and from its row', async ({ page }) => {
