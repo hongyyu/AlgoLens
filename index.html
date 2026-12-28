@@ -7,21 +7,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Every algorithm type had its address here before it moved to types.html, so index.html#linked-list still works. -->
 <script>{ const move = () => { if (location.hash.length > 1) location.replace('types.html' + location.hash); }; move(); addEventListener('hashchange', move); }</script>
-<script src="theme.js"></script>
-<link rel="icon" href="favicon.png" type="image/png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="shared/theme.js"></script>
+<link rel="icon" href="images/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="images/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:ROND,wght@100,400..800&display=swap">
-<link rel="stylesheet" href="site.css">
-<link rel="stylesheet" href="home.css">
+<link rel="stylesheet" href="shared/site.css">
+<link rel="stylesheet" href="home/home.css">
 </head>
 <body>
 <!-- The cube stands behind everything else, in the space that #room keeps free. home.js draws it. -->
 <div id="stage" role="img" aria-label="A cube of coloured acrylic that mixes itself up and solves itself."></div>
 <button class="theme" type="button" hidden></button>
 <main>
-  <h1 class="logo"><img src="logo.webp" width="64" height="64" alt="">Kiwiledge</h1>
+  <h1 class="logo"><img src="images/logo.webp" width="64" height="64" alt="">Kiwiledge</h1>
   <p class="lead">Step through algorithms in 3D while the code runs beside them.</p>
   <a class="go" href="types.html">Choose an algorithm type</a>
 </main>
@@ -30,7 +30,7 @@
 <footer>© 2026 Hongyu Li</footer>
 <script id="three" defer src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.159.0/three.min.js"></script>
 <script src="algorithms/shared/look.js"></script>
-<script src="solver.js"></script>
-<script src="home.js"></script>
+<script src="home/solver.js"></script>
+<script src="home/home.js"></script>
 </body>
 </html>

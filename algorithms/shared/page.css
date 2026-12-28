@@ -1,5 +1,5 @@
 /* Rounded cards on a cool grey page. On wide screens the playback controls are a pane of frosted glass over the scene.
-   Every colour has a light and a dark value, and look.js does the same for the 3D scene; ../../theme.js decides which. */
+   Every colour has a light and a dark value, and look.js does the same for the 3D scene; ../../shared/theme.js decides which. */
 :root{color-scheme:light dark;
 --page:light-dark(#dde4f1,#0b0d14);--card:light-dark(#f7f9fe,#191c28);--sea:light-dark(#e9edf5,#12141d);
 --ink:light-dark(#1a1f3d,#eef1ff);--onInk:light-dark(#ffffff,#1a1f3d);--inkOn:light-dark(#2b3a7a,#ffffff);--soft:light-dark(#525b80,#b3bbda);--rule:light-dark(#2b3a7a1a,#ffffff17);--focus:light-dark(#2b6cff,#8fb0ff);
