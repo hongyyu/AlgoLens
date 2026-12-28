@@ -10,10 +10,11 @@ export function load(paths, names) {
   return vm.runInThisContext(`({ ${names} })`);
 }
 
-/* A visualizer without its page: everything but app.js, in the order the page has it.
+/* A visualizer without its page: the scripts its index.html names, in that order, but for three.js, app.js and frame.js, which needs a page.
    While these scripts load, all they want from a page is to add listeners, so a stand-in that ignores them is enough. */
 export function visualizer(folder, names) {
   const idle = { addEventListener() {} };
   Object.assign(globalThis, idle, { document: { ...idle, getElementById: () => idle }, matchMedia: () => ({ matches: false }) });
-  return load(['shared/look.js', 'shared/scene.js', 'shared/player.js', `${folder}/engine.js`, `${folder}/layout.js`].map(path => `algorithms/${path}`), names);
+  const page = readFileSync(file(`algorithms/${folder}/index.html`), 'utf8'), scripts = [...page.matchAll(/<script[^>]* src="([^":]+)"/g)].map(([, path]) => path);
+  return load(scripts.filter(path => !/theme\.js|frame\.js|app\.js/.test(path)).map(path => new URL(path, `file:///algorithms/${folder}/`).pathname.slice(1)), names);
 }

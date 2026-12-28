@@ -33,7 +33,8 @@ h1{margin:0;font-size:28px;line-height:1.05;font-weight:700;letter-spacing:-.03e
 #listForm{flex:1 1 230px;max-width:520px;display:flex;align-items:center;gap:8px;height:44px;padding:0 16px;border-radius:14px;background:var(--well);font-size:14px}
 #listForm:focus-within{box-shadow:inset 0 0 0 2px var(--ink)}
 #listForm label{flex:none;color:var(--soft)}
-#list{flex:1;height:100%;border:0;background:none;padding:0;outline:0}
+#listForm input{flex:1 1 auto;height:100%;border:0;background:none;padding:0;outline:0;field-sizing:content}
+#listForm input.short{flex:0 0 5ch}       /* for one number, such as k */
 .fills{display:flex;gap:2px;padding:4px;border-radius:14px;background:var(--well);overflow-x:auto;scrollbar-width:none}
 .fills button{flex:none;height:36px;padding:0 14px;border:0;border-radius:10px;background:none;font-size:14px;font-weight:550;transition:background-color .15s,box-shadow .15s}
 .fills button[aria-pressed=true]{background:var(--raise);box-shadow:var(--lift)}
@@ -64,7 +65,12 @@ h1{margin:0;font-size:28px;line-height:1.05;font-weight:700;letter-spacing:-.03e
 @media(max-width:700px){.brand:has(.long)~#listForm{flex-basis:100%}}
 @media(max-width:480px){h1.long{font-size:24px}.brand:has(.long)~.size span{position:absolute;opacity:0;pointer-events:none}}
 @media(max-width:352px){h1.long{font-size:20px}}
-@media(pointer:coarse){#list,.speed select{font-size:16px!important}}       /* smaller than this and iPhones zoom in when it is tapped */
+/* a title longer than that is smaller and gets two lines, or three */
+h1.longer{max-width:250px;font-size:20px;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+@media(max-width:560px){.brand:has(.longer){flex:1 1 120px}.brand:has(.longer)~.size{flex:0 1 auto}}
+@media(max-width:370px){.brand:has(.long){flex:1 1 120px}.brand:has(.long)~.size{flex:0 1 auto}}       /* so the theme button keeps its place in the first row */
+@media(max-width:352px){h1.longer{font-size:18px}}
+@media(pointer:coarse){#listForm input,.speed select{font-size:16px!important}}       /* smaller than this and iPhones zoom in when it is tapped */
 
 /* ---------- Algorithm tabs ---------- */
 #tabs{grid-area:tabs;container:tabs/inline-size;display:flex;gap:12px;overflow-x:auto;scrollbar-width:none}
@@ -124,7 +130,7 @@ h1{margin:0;font-size:28px;line-height:1.05;font-weight:700;letter-spacing:-.03e
 #flame{position:relative;height:56px;cursor:ew-resize;touch-action:none;border-radius:12px;background:var(--dip);overflow:hidden}
 #flame:has(:focus-visible){outline:3px solid var(--focus);outline-offset:2px}
 #bars i{position:absolute;min-width:1px;border-radius:4px;background:light-dark(#a9b6d6,#66719a);box-shadow:inset 0 0 0 1px light-dark(#f7f9ff,#1b1f2e)}
-#bars i.less{background:var(--lessB)}#bars i.greater{background:var(--greaterB)}
+#bars i.less{background:var(--lessB)}#bars i.equal{background:var(--equalB)}#bars i.greater{background:var(--greaterB)}#bars i.done{background:light-dark(#fff,#e9eefb);box-shadow:inset 0 0 0 1px light-dark(#a9b6d6,#1b1f2e)}
 #ahead{position:absolute;inset:0 0 0 auto;background:light-dark(#f1f4fbb8,#1b1f2eb8);pointer-events:none}
 #needle{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--ink);pointer-events:none}
 #needle::before{content:"";position:absolute;left:-4px;top:0;width:10px;height:10px;border-radius:50%;background:inherit}

@@ -69,6 +69,16 @@ const TYPES = {
 const PAGES = {
   148: { folder: 'algorithms/sort-list', about: 'Quick sort and merge sort on a linked list, five versions to compare. Every recursive call sits one step lower than the call that made it. LeetCode 148, in Java.',
     picture: 'A linked list of numbered acrylic blocks being quick sorted on sheets that step down. Calls that have run are filled in and calls still to come are faint.' },
+  27: { folder: 'algorithms/remove-element', about: 'Two ways to take a value out of an array without a second one: copy what stays to the front, or fill each hole from the end. A common mistake shows why the number that fills a hole has to be checked too. LeetCode 27, in Java.',
+    picture: 'An array of numbered acrylic blocks. The first three are blue because they stay, a pink one has to go, and the rest have not been checked.' },
+  179: { folder: 'algorithms/largest-number', about: 'Numbers put in the order that spells the largest one. A second sheet joins each pair both ways, so you can see which order wins, and why comparing them as numbers or as text goes wrong. LeetCode 179, in Java.',
+    picture: 'A row of numbered acrylic blocks with an amber one taken out. On the sheet in front, it stands before and after the number it is compared with.' },
+  75: { folder: 'algorithms/sort-colors', about: 'Red, white and blue sorted in one pass with three pointers, next to counting sort. A common mistake shows what happens when i skips the number that a swap brings back. LeetCode 75, in Java.',
+    picture: 'An array of pink, white and blue acrylic blocks. The front is sorted already, and so is the back.' },
+  215: { folder: 'algorithms/kth-largest-element-in-an-array', about: 'Quickselect splits the array around a pivot and goes on in one part only, and a heap of k numbers is drawn as the tree it is. A common mistake puts the largest number on top. LeetCode 215, in Java.',
+    picture: 'An array of acrylic blocks being split around a pivot: blue blocks are smaller, pink ones are equal and amber ones are larger.' },
+  4: { folder: 'algorithms/median-of-two-sorted-arrays', about: 'Two sorted arrays slide under a clear pane until everything on its left is smaller than everything on its right. Compare that with merging them up to the middle. LeetCode 4, in Java.',
+    picture: 'Two rows of acrylic blocks with a clear pane across both. Blue blocks are left of it, amber ones are right of it, and a pink pair shows that the cut is not right yet.' },
   56: { folder: 'algorithms/merge-intervals', about: 'Overlapping intervals merged on a number line. A clear pane marks where the block ends, so you can see whether the next interval reaches it. Compare the solution with three common mistakes. LeetCode 56, in Java.',
     picture: 'Intervals as acrylic bars on a number line. An amber bar crosses the clear pane that marks the end of the blue block on the sheet in front.' },
 };

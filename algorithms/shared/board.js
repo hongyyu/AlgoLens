@@ -1,0 +1,89 @@
+/* For visualizers whose blocks stand in cells: arrays, stacks, heaps, tables. It has the tape an engine records its steps on,
+   and the layout that says where those cells are in 3D, so a page that uses it needs no layout.js.
+   An engine's run is { kind, steps, calls, blocks, board }, and board is
+     sheets   [{ name, cols, rows, pitch, start, index }], back to front, each one step lower than the one behind it. pitch is how deep
+              a row is, start the step the sheet fills in, and index prints 0, 1, 2 along its front
+     fence    how high the clear pane across all sheets is, on pages that have one
+   In a step, at[id] is where a block is: { sheet, col, row, lane, gone, text }, text being a new number on it. The rest is up to the step:
+     trays    { sheet: [[lane, from, to, row]] }, tinted places from one column up to another, or for all rows if there is no row
+     tags     { name, side, lane } with the id of a block or a cell [sheet, col, row]
+     line     the column the pane stands before
+     edges    [[id, id]], lines between blocks on the sheet, as in a tree
+     ids, on  the blocks to follow when the scene is too small to read, and the sheet with the outline */
+const w = (lane, word) => `<b class="${LANE[lane]}">${word}</b>`;
+const count = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`;
+const javaLines = text => text.split('\n').map(line => { const [text, key] = line.split('§'); return { text, key }; });     // §name marks a line that steps can point at
+
+function makeTape(record = true) {
+  const at = [], blocks = [], steps = [], calls = [], vars = {};
+  let now = 0;
+  const tape = {
+    at, blocks, steps, calls, vars,
+    get now() { return now; },
+    // a block that joins later was there all along, but unseen
+    add(mark, place, h = .5) {
+      for (const s of steps) if (s.at.length === at.length) s.at.push({ sheet: 0, col: 0, row: 0, lane: IN, ...place, gone: true });
+      at.push({ sheet: 0, col: 0, row: 0, lane: IN, gone: false, ...place });
+      return blocks.push({ marks: [mark], h }) - 1;
+    },
+    // a second block for a value that is written somewhere else: until now it was hidden inside the one it is copied from
+    copy(from, mark = blocks[from].marks[0]) {
+      for (const s of steps) s.at.push({ ...s.at[from], gone: true });
+      return tape.add(mark, at[from], blocks[from].h);
+    },
+    snap(lines, say, more = {}) {
+      if (record) steps.push({ lines, say, depth: 1, on: 0, ids: null, tags: [], trays: {}, edges: [], line: null, bad: false, ...more, i: now, vars: { ...vars }, at: at.map(place => ({ ...place })) });
+      now++;
+    },
+    // a bar of the timeline, from the next step until close()
+    open(lane, depth) { const call = { start: now, end: now, depth, lane }; calls.push(call); return call; },
+    close(call) { call.end = now; }
+  };
+  return tape;
+}
+
+const CELL = { side: .4, back: .3, front: .3, index: .5, pitch: 1.1 };
+function plan(run) {                                  // where every sheet is, worked out once for a run
+  let z = 0;
+  return run.plan ||= run.board.sheets.map((sheet, id) => {
+    const { cols, rows = 1, pitch = CELL.pitch, index } = sheet, y = -id * DROP, at = z, d = CELL.back + rows * pitch + (index ? CELL.index : CELL.front);
+    z += d;
+    return { ...sheet, rows, y, z: at, d, w: cols + CELL.side * 2, x: col => CELL.side + col + .5, row: row => at + CELL.back + pitch * (row + .5), deep: pitch };
+  });
+}
+const cellAt = (run, [sheet, col, row = 0], side) => {
+  const s = plan(run)[sheet];
+  return side === 'up' ? [s.x(col), s.y + .5, s.row(row)] : [s.x(col), s.y, s.index ? s.z + s.d - .06 : s.row(row) + .42];
+};
+
+const layout = {
+  turn: [.14, .26], close: 17,
+  sheets: run => plan(run).map(({ y, z, w, d, start = 0, trays = 6 }, id) => ({
+    id, level: id, tone: id, x: 0, y, z, w, d, high: Math.max(.5, ...run.blocks.map(b => b.h)) + .4, start, end: run.steps.length, hold: .4, zoneStart: 0, trays
+  })),
+  blocks: run => run.blocks.map(({ marks, h }) => ({ w: BLOCK.wide, d: BLOCK.wide, h, marks })),
+  place(run, s, id) {
+    const { sheet, col, row, lane, gone, text } = s.at[id], on = plan(run)[sheet];
+    return { x: on.x(col), y: on.y, z: on.row(row), lane, pale: lane > IN && lane < DONE, gone, marks: [text ?? run.blocks[id].marks[0]] };
+  },
+  trays: (run, s) => Object.fromEntries(Object.entries(s.trays).map(([id, trays]) => {
+    const on = plan(run)[id], edge = z => z - on.z;
+    // one with no width is turned inside out, so nothing of it shows until it opens
+    return [id, trays.map(([lane, from, to, row]) => [lane, CELL.side + from + (from === to ? .2 : 0), CELL.side + to - (from === to ? .2 : 0), row === undefined ? edge(on.row(0)) - on.deep / 2 : edge(on.row(row)) - on.deep / 2, edge(on.row(row ?? on.rows - 1)) + on.deep / 2])];
+  })),
+  line: (run, s) => s.line === null ? null : CELL.side + s.line,
+  fence: run => run.board.fence ? plan(run).map(({ y, z, d }) => [y + .02, y + run.board.fence, z + .14, z + d - .14]) : [],
+  ruler(run) {
+    const on = plan(run).find(s => s.index);
+    return on && { ticks: Array.from({ length: on.cols }, (_, v) => ({ x: on.x(v), v })), lines: [], at: [on.y, on.row(on.rows - 1) + on.deep / 2 + .16] };
+  },
+  tags: (run, s) => [
+    ...s.tags.map(({ cell, ...tag }) => {
+      const id = cell && tag.side === 'up' ? s.at.findIndex(({ sheet, col, row, gone }) => !gone && sheet === cell[0] && col === cell[1] && row === (cell[2] || 0)) : -1;      // over the block that stands there
+      return id >= 0 ? { tier: 0, ...tag, id } : cell ? { tier: 0, ...tag, at: cellAt(run, cell, tag.side) } : { tier: 0, ...tag };
+    }),
+    ...plan(run).flatMap(({ name, start = 0, y, z, d }, id) => name && s.i >= start ? { name, at: [CELL.side, y, id ? z + d - .1 : z + .1], side: id ? 'down' : 'up', lane: IN, tier: 2 } : [])
+  ],
+  edges: (run, s) => s.edges,
+  focus: (run, i) => { const { on, ids } = run.steps[i]; return ids?.length ? { on, blocks: ids } : { on, sheets: plan(run).flatMap(({ start = 0 }, id) => i >= start ? id : []) }; }
+};

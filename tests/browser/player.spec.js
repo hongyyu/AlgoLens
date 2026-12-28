@@ -89,7 +89,7 @@ for (const [number, { folder }] of Object.entries(PAGES)) test.describe(QUESTION
         await goTo(page, 0);
         await button(page, 'Play').click();
         await page.clock.runFor(1150);                 // the first step comes at once, and at 1× the next one .95 seconds later
-        await expect(step(page), `at ${speed}×`).toHaveValue(`${steps}`);
+        await expect(step(page), `at ${speed}×`).toHaveValue(`${Math.min(steps, last)}`);       // a short run is over sooner
       }
     });
   });
@@ -145,6 +145,7 @@ for (const [number, { folder }] of Object.entries(PAGES)) test.describe(QUESTION
             const [now, ...near] = s.lines, line = panel.querySelector('.now').getBoundingClientRect(), view = panel.getBoundingClientRect();
             const checks = {
               words: document.getElementById('say').textContent === words.textContent,
+              fit: document.querySelector('#say span').offsetHeight <= document.getElementById('say').clientHeight + 2,
               line: marks('.now') === now && marks('.near') === near.sort().join(),
               values: [...panel.querySelectorAll('u')].map(u => u.textContent).sort().join() === Object.values(s.vars).sort().join(),
               'in view': line.top >= view.top && line.bottom <= view.bottom

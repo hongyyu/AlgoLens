@@ -17,7 +17,7 @@ const rng = seed => () => {                       // same seed, same numbers
   return ((t ^ t >>> 14) >>> 0) / 4294967296;
 };
 const esc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const tint = (t, words) => esc(t).replace(/(\/\/.*)|\b(import|class|private|public|final|return|new|if|else|while|for|int|null)\b|\b([A-Za-z]\w*)\b/g,
+const tint = (t, words) => esc(t).replace(/(\/\/.*)|\b(import|class|private|public|final|return|new|if|else|while|for|int|null|void|boolean|double|break|true|false)\b|\b([A-Za-z]\w*)\b/g,
   (m, note, key, id) => note ? `<em${/Mistake/.test(m) ? ' class="equal"' : ''}>${m}</em>` : key ? `<s>${m}</s>` : Object.hasOwn(words, id) ? `<span class="${words[id]}">${m}</span>` : m);
 
 function drawCode() {
