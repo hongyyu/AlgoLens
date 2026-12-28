@@ -137,7 +137,7 @@ function trace(kind, list, record = true) {
   delete vars.loop; delete vars.gap;
   const answer = merged.map(r => [r.s, r.e]), want = kind === 'sweep' ? answer : trace('sweep', list, false).answer, right = answer.join() === want.join(), lost = holes();
   vars.ret = answer.length < 6 ? `[${merged.map(name).join(',')}]` : s(answer.length, 'block');
-  snap(['ret'], right ? kind === 'sweep' ? `Done: ${s(n, 'interval')} became ${s(answer.length, 'block')}.` : 'Right by luck: this input never sets off the mistake.'
+  snap(['ret'], right ? kind === 'sweep' ? `Done: ${s(n, 'interval')} became ${s(answer.length, 'block')}.` : `Right by luck: ${steps.some(step => step.bad) ? 'the other intervals cover what the mistake lost' : 'this input never sets off the mistake'}.`
     : `Wrong answer${answer.length === want.length ? '' : `: ${s(answer.length, 'block')} instead of ${want.length}`}. ${lost.some(([a, b]) => a < b) ? `The ${w(LOST, 'pink')} parts are missing.` : lost.length ? `${w(LOST, 'Pink')} marks what went wrong.` : 'One block is in the list twice.'}`,
     { on: 1, end: true, bad: !right });
   all.end = count;
