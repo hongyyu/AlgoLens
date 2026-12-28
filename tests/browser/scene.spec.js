@@ -6,6 +6,7 @@ test.use({ three: true, viewport: { width: 1000, height: 640 } });
 test.describe.configure({ timeout: 90_000 });
 
 const SORT = 'algorithms/sort-list/index.html', MERGE = 'algorithms/merge-intervals/index.html', HEAP = 'algorithms/kth-largest-element-in-an-array/index.html', PAIRS = 'algorithms/largest-number/index.html';
+const REVERSE = 'algorithms/reverse-linked-list/index.html', CYCLE = 'algorithms/linked-list-cycle/index.html';
 const canvas = page => page.locator('#stage canvas');
 const ready = page => expect(page.locator('#views')).toBeVisible({ timeout: 30_000 });
 const show = async (page, url) => {
@@ -136,9 +137,27 @@ test('the lines of a tree are in the picture, and are gone with it', async ({ pa
   expect(await differ(page, '', 'layout.edges = () => []; scene.show(step, 0);')).toBe(0);
 });
 
+test('two nodes that point at each other have an arc each, and one that points at itself has a loop', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const link = (id, to) => `run.steps[step].next[${id}] = ${to}; scene.show(step, 0);`;
+  const seen = async (id, to) => expect(await differ(page, link(id, to), link(id, -1)), `the link of ${id}`).toBeGreaterThan(SOME);
+  await show(page, REVERSE);
+  await versions(page).filter({ hasText: 'Old link left in' }).click();
+  await page.keyboard.press('End');
+  expect(await page.evaluate(() => run.steps[step].next)).toEqual([1, 0, 1, 2, 3]);
+  await seen(0, 1);
+  await page.evaluate(link(0, 1));
+  await seen(1, 0);
+  await show(page, CYCLE);
+  await page.locator('#pos').fill('7');                // the last node
+  await page.locator('#pos').press('Enter');
+  expect(await page.evaluate(() => run.steps[step].next.at(-1))).toBe(7);
+  await seen(7, 7);
+});
+
 test('a step looks the same whichever step was shown before it', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'dark' });           // after dark, places on a sheet have an outline that shines
-  for (const url of [PAIRS, MERGE]) {
+  for (const url of [PAIRS, MERGE, REVERSE]) {
     await show(page, url);
     const fresh = 'scene.setTrace(run, true); scene.show(step, 0);';
     for (const [from, to] of await page.evaluate(() => [[step, step + 1], [step + 1, step], [run.steps.length - 1, 1]])) {

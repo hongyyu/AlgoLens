@@ -85,7 +85,7 @@ Put the question's number in a type and its name in `QUESTIONS`.
 
 ### Add a visualizer
 
-1. Copy `algorithms/remove-element` to `algorithms/<name>` and turn it into the new visualizer. Its blocks stand in rows of cells, which fits arrays, stacks, heaps and tables. For another kind of picture, such as a number line, start from `algorithms/merge-intervals`, which has a `layout.js` of its own. Keep the `theme.js` script, `theme` button, icon links and logo.
+1. Copy `algorithms/remove-element` to `algorithms/<name>` and turn it into the new visualizer. Its blocks stand in rows of cells, which fits arrays, stacks, heaps and tables. For a linked list, start from `algorithms/reverse-linked-list`. For another kind of picture, such as a number line, start from `algorithms/merge-intervals`, which has a `layout.js` of its own. Keep the `theme.js` script, `theme` button, icon links and logo.
 2. Add it to `PAGES` in `catalog.js`. It then opens from every type that has its question.
 3. Run `npm run covers -- <name>`. It takes two pictures of the page, `cover.webp` for the light theme and `cover-dark.webp` for the dark one.
 4. Give it tests of its own, `tests/unit/<name>.test.js` and `tests/browser/<name>.spec.js`, like those of `remove-element`. They only say what is true on that page, because `tests/unit/board.js` and `tests/browser/visualizer.js` have what every page of this kind has to do. Playback, the 3D view and the way there from the algorithm types are already tested on every page in `PAGES`.
@@ -110,6 +110,7 @@ A change here shows on every page that uses the file:
 | `algorithms/shared/look.js` | Colours, light and materials of the scene, for both themes. The cube uses its light and colours too. |
 | `algorithms/shared/player.js` | Code panel, timeline, playback and remembering the last input. |
 | `algorithms/shared/board.js` | For blocks in rows of cells: records the steps, and says where the cells stand in 3D. |
+| `algorithms/shared/list.js` | For linked lists on that board: real nodes with a `next` pointer, and lists that go round in a ring. |
 | `algorithms/shared/inputs.js` | The boxes to type in, the buttons that fill them, the slider and the tabs, for pages that use `board.js`. |
 | `algorithms/shared/frame.js` | The 3D stage, the playback pane and the code panel, for the same pages. |
 | `algorithms/shared/page.css` | The page around a visualizer's scene. |

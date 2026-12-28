@@ -73,17 +73,26 @@ test('the line above the questions explains only the signs that are used', async
   }
 });
 
+test('every question with a 3D page has a card in each of its types, in the order of the catalog', async ({ page }) => {
+  await page.goto('types.html');
+  const shown = await page.locator('article').evaluateAll(articles => articles.map(article => [...article.querySelectorAll('.cards li')].map(card => ({
+    name: card.querySelector('h2').textContent, about: card.querySelector('p').textContent, href: card.querySelector('a').getAttribute('href'),
+    picture: card.querySelector('img').alt, src: card.querySelector('img').getAttribute('src'), dark: card.querySelector('source').getAttribute('srcset')
+  }))));
+  expect(shown).toEqual(types.map(type => listed(type).filter(n => PAGES[n]).map(n => {
+    const { folder, about, picture } = PAGES[n];
+    return { name: QUESTIONS[n][0], about, href: `${folder}/index.html`, picture, src: `${folder}/cover.webp`, dark: `${folder}/cover-dark.webp` };
+  })));
+});
+
 test('a question with a 3D page opens it, from its card and from its row', async ({ page }) => {
-  for (const [n, { folder, about, picture }] of Object.entries(PAGES)) {
-    const [name] = QUESTIONS[n], type = types.find(type => listed(type).includes(Number(n)));
-    for (const place of ['.cards', '.rows']) {
-      await page.goto('types.html');
-      await sheet(page, type.name).click();
-      await expect(open(page).locator('.cards li').filter({ hasText: about }).getByRole('img', { name: picture })).toHaveJSProperty('complete', true);
-      await open(page).locator(place).getByRole('link', { name }).click();
-      await expect(page).toHaveURL(new RegExp(`${folder}/index\\.html$`));
-      await expect(heading(page)).toHaveText(name);
-    }
+  for (const place of ['.cards', '.rows']) {
+    await page.goto('types.html');
+    await sheet(page, 'Sorting').click();
+    await expect.poll(() => open(page).locator('.cards img').first().evaluate(img => img.complete && img.naturalWidth)).toBeGreaterThan(0);
+    await open(page).locator(place).getByRole('link', { name: 'Sort List' }).click();
+    await expect(page).toHaveURL(/algorithms\/sort-list\/index\.html$/);
+    await expect(heading(page)).toHaveText('Sort List');
   }
 });
 

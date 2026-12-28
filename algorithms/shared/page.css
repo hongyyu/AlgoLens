@@ -34,7 +34,7 @@ h1{margin:0;font-size:28px;line-height:1.05;font-weight:700;letter-spacing:-.03e
 #listForm:focus-within{box-shadow:inset 0 0 0 2px var(--ink)}
 #listForm label{flex:none;color:var(--soft)}
 #listForm input{flex:1 1 auto;height:100%;border:0;background:none;padding:0;outline:0;field-sizing:content}
-#listForm input.short{flex:0 0 5ch}       /* for one number, such as k */
+#listForm input.short{flex:0 0 3.5ch}       /* for one number, such as k */
 .fills{display:flex;gap:2px;padding:4px;border-radius:14px;background:var(--well);overflow-x:auto;scrollbar-width:none}
 .fills button{flex:none;height:36px;padding:0 14px;border:0;border-radius:10px;background:none;font-size:14px;font-weight:550;transition:background-color .15s,box-shadow .15s}
 .fills button[aria-pressed=true]{background:var(--raise);box-shadow:var(--lift)}

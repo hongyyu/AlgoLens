@@ -26,6 +26,12 @@ export function fitsTheBoard(run, code, { layout, LANE }, about) {
       assert.ok(trays.length <= sheets[id].trays, `too many trays at ${where}`);
       for (const [lane, x0, x1, z0, z1] of trays) assert.ok([x0, x1, z0, z1].every(Number.isFinite) && (x0 < x1 || Math.abs(x0 - x1 - .4) < 1e-9) && z0 < z1 && lane < DONE, `a tray at ${where}`);
     }
+    if (run.steps[0].next) {                                                             // a linked list: every link goes from a node that is there to another
+      assert.ok(blocks.length <= 32, 'the scene has 32 arcs');
+      assert.equal(step.next.length, blocks.length, where);
+      step.next.forEach((to, id) => { if (to >= 0) assert.ok(places[to] && !places[to].gone && !places[id].gone, `a link from or to nothing at ${where}`); });
+      for (const id of step.stale) assert.ok(step.next[id] >= 0, `a link that is not there is left over at ${where}`);
+    }
     assert.ok(step.edges.length <= 64);
     for (const id of step.edges.flat()) assert.ok(places[id] && !places[id].gone, `an edge to nothing at ${where}`);
     const { blocks: follow, sheets: whole } = layout.focus(run, i);
