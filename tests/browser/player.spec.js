@@ -215,6 +215,7 @@ for (const [number, { folder }] of Object.entries(PAGES)) test.describe(QUESTION
 
   test('the name at the top leads home', async ({ page }) => {
     await page.getByRole('link', { name: 'AlgoLens' }).click();
-    await expect(page.getByRole('navigation', { name: 'Algorithm types' })).toBeVisible();
+    await expect(page).toHaveURL(/\/index\.html$/);
+    await expect(page.getByRole('link', { name: 'Choose an algorithm type' })).toBeVisible();
   });
 });

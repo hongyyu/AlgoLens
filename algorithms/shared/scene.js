@@ -19,8 +19,8 @@ function makeScene(stage, tagBox, wake, look, detail = 2) {
   const MOST = 32, GAP = [.07, .1];
   const HUE = look.block.map(hex), INK = look.ink.map(hex), PART = look.part.map(c => hex(c || '#fff')), RIM = look.edge.map(hex);   // shared by what they colour, see dress()
 
-  const gl = new THREE.WebGLRenderer({ antialias: true }), raw = gl.getContext(), chip = raw.getExtension('WEBGL_debug_renderer_info');
-  if (/swiftshader|llvmpipe|basic render|software/i.test(raw.getParameter(chip ? chip.UNMASKED_RENDERER_WEBGL : raw.RENDERER))) detail = 0;   // drawn by the processor, as on many remote desktops
+  const gl = new THREE.WebGLRenderer({ antialias: true });
+  if (noChip(gl)) detail = 0;
   const fine = detail > 1 && gl.capabilities.isWebGL2;
   const [SEEK, TAPS, TURN, EDGE] = [[5, 7, 4, 2], [10, 14, 9, 4], [16, 30, 9, 4]][fine ? 2 : Math.min(detail, 1)];   // shadow samples, then steps round a corner and over an edge
   gl.setPixelRatio(Math.min(devicePixelRatio || 1, 2) * (detail ? 1 : .6));
@@ -39,27 +39,12 @@ function makeScene(stage, tagBox, wake, look, detail = 2) {
   sun.shadow.mapSize.set(2048, 2048);
   world.add(sky, sun, sun.target);
   const lamp = { uLR: { value: V() }, uLU: { value: V() }, uLL: { value: sunDir }, uPen: { value: new THREE.Vector4(1, .01, 1, look.dim) } };
-  {
-    const studio = new THREE.Scene(), ball = new THREE.SphereGeometry(40, 32, 16), at = ball.attributes.position, up = hex(look.dome[0]), down = hex(look.dome[1]), shade = [];
-    for (let i = 0; i < at.count; i++) shade.push(...up.clone().lerp(down, clamp(.5 - at.getY(i) / 40)).toArray());
-    ball.setAttribute('color', new THREE.Float32BufferAttribute(shade, 3));
-    studio.add(new THREE.Mesh(ball, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
-    for (const [power, wide, tall, place] of look.panels) {
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(wide, tall), new THREE.MeshBasicMaterial({ color: hex('#fff').multiplyScalar(power), side: THREE.DoubleSide }));
-      m.position.set(...place); m.lookAt(0, 0, 0);
-      studio.add(m);
-    }
-    const bake = new THREE.PMREMGenerator(gl);
-    world.environment = bake.fromScene(studio, .02).texture;
-    bake.dispose();
-  }
+  world.environment = bakeStudio(gl, look);
 
   /* ---- skins: three.js materials whose colour, gloss and glow come from a surf() in look.js ---- */
   // these replace lines inside three.js r159's own shaders, so check them again when three.js is updated
   const tone = { uFace: { value: hex('#fff') }, uRing: { value: hex('#fff') }, uBehind: { value: hex('#fff') }, uRim: { value: 0 }, uGlow: { value: 1 } };
-  const softly = (text, normal) => text
-    .replace('#include <shadowmap_pars_fragment>', `#define SEEK ${SEEK}\n#define TAPS ${TAPS}\n` + THREE.ShaderChunk.shadowmap_pars_fragment.replace('float getShadow(', SOFT + 'float getShadow('))
-    .replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace(/getShadow\( directionalShadowMap\[ i \][^;]*?\) : 1\.0;/, `mix(1., softShadow(directionalShadowMap[ i ], vDirectionalShadowCoord[ i ], ${normal}), uPen.w) : 1.0;`));
+  const softly = (text, normal) => soften(text, normal, SEEK, TAPS);
   const THROUGH = fine
     ? THREE.ShaderChunk.transmission_fragment.replace('material.attenuationColor = attenuationColor;', 'material.attenuationColor = sf.tint; material.diffuseColor = mix(vec3(1.), sf.tint, .3); material.transmission = sf.clear * smoothstep(.05, .35, normal.z);')
     : 'totalDiffuse = mix(totalDiffuse, sf.tint * mix(vec3(1.), sf.tint, .3) * uBehind, sf.clear * smoothstep(.05, .35, normal.z));';

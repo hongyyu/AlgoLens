@@ -1,7 +1,7 @@
-/* The light and dark button and the saved choice: theme.js, on the home page and on the visualizers. */
+/* The light and dark button and the saved choice: theme.js, on the main page, the page of types and the visualizers. */
 import { button, expect, test } from './site.js';
 
-const HOME = 'index.html', VISUALIZER = 'algorithms/sort-list/index.html';
+const HOME = 'index.html', TYPE = 'types.html#sorting', VISUALIZER = 'algorithms/sort-list/index.html';
 const saved = page => page.evaluate(() => localStorage.getItem('algolens-theme'));
 
 /* Is the page itself dark? Read from its background, which is what people see. */
@@ -10,7 +10,7 @@ const expectDark = (page, dark) => expect.poll(() => page.evaluate(() => {
   return r + g + b < 200 && theme.dark;
 }), dark ? 'the page is dark' : 'the page is light').toBe(dark);
 
-for (const url of [HOME, VISUALIZER]) test.describe(url, () => {
+for (const url of [HOME, TYPE, VISUALIZER]) test.describe(url, () => {
   test('it follows the system until the button is pressed', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'light' });
     await page.goto(url);
@@ -87,8 +87,8 @@ test('a page that comes back with Back looks up the choice again', async ({ page
 });
 
 test('pictures change with the theme, whether the system or the button sets it', async ({ page }) => {
-  await page.goto(HOME);
-  const picture = page.locator('.hero picture img'), source = () => picture.evaluate(img => img.currentSrc.split('/').pop());
+  await page.goto(TYPE);
+  const picture = page.locator('article:visible picture img').first(), source = () => picture.evaluate(img => img.currentSrc.split('/').pop());
   await expect.poll(source).toBe('cover.webp');
   await button(page, 'Switch to dark').click();
   await expect.poll(source).toBe('cover-dark.webp');

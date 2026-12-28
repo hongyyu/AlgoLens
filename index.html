@@ -5,38 +5,32 @@
 <title>AlgoLens</title>
 <meta name="description" content="Step through algorithms in 3D while the code runs beside them, and find LeetCode questions by algorithm type.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Every algorithm type had its address here before it moved to types.html, so index.html#linked-list still works. -->
+<script>{ const move = () => { if (location.hash.length > 1) location.replace('types.html' + location.hash); }; move(); addEventListener('hashchange', move); }</script>
 <script src="theme.js"></script>
-<script src="catalog.js"></script>
-<script src="home.js"></script>
 <link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:ROND,wght@100,400..800&display=swap">
 <link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="home.css">
 </head>
 <body>
-<div class="wrap">
-  <button class="theme" type="button" hidden></button>
-  <!-- The top of the home page. While a type is open, only the small link back is shown. -->
-  <header>
-    <div class="hero">
-      <div class="words">
-        <h1 class="logo"><img src="logo.webp" width="64" height="64" alt="">AlgoLens</h1>
-        <p class="lead">Step through algorithms in 3D while the code runs beside them.</p>
-        <p>Choose an algorithm type to find its questions.</p>
-      </div>
-      <picture>
-        <source data-dark srcset="algorithms/sort-list/cover-dark.webp" media="(prefers-color-scheme: dark)">
-        <img src="algorithms/sort-list/cover.webp" width="1650" height="1089" alt="">
-      </picture>
-    </div>
-    <a class="home" href="#"><img src="logo.webp" width="28" height="28" alt="">AlgoLens</a>
-  </header>
-  <!-- home.js fills this from catalog.js: a sheet for every type, then the questions of each. -->
-  <main><noscript>The list of questions needs JavaScript.</noscript></main>
-  <script>drawHome();</script>
-  <footer>© 2026 Hongyu Li</footer>
-</div>
+<!-- The cube stands behind everything else, in the space that #room keeps free. home.js draws it. -->
+<div id="stage" role="img" aria-label="A cube of coloured acrylic that mixes itself up and solves itself."></div>
+<button class="theme" type="button" hidden></button>
+<main>
+  <h1 class="logo"><img src="logo.webp" width="64" height="64" alt="">AlgoLens</h1>
+  <p class="lead">Step through algorithms in 3D while the code runs beside them.</p>
+  <a class="go" href="types.html">Choose an algorithm type</a>
+</main>
+<div id="room"></div>
+<button id="pause" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg></button>
+<footer>© 2026 Hongyu Li</footer>
+<script id="three" defer src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.159.0/three.min.js"></script>
+<script src="algorithms/shared/look.js"></script>
+<script src="solver.js"></script>
+<script src="home.js"></script>
 </body>
 </html>

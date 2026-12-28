@@ -6,7 +6,7 @@ const open = async (page, url) => { await page.goto(url); await page.evaluate(()
 
 for (const [width, height] of [[320, 568], [390, 844], [768, 1024], [1000, 700], [1920, 1080]]) test(`nothing sticks out at ${width} × ${height}`, async ({ page }) => {
   await page.setViewportSize({ width, height });
-  for (const url of ['index.html', 'index.html#depth-first-search', ...VISUALIZERS]) {
+  for (const url of ['index.html', 'types.html', 'types.html#depth-first-search', ...VISUALIZERS]) {
     await open(page, url);
     const outside = await page.evaluate(() => [...document.querySelectorAll('a, button, input, select, h1, h2, #say, #lines')]
       .filter(part => part.checkVisibility() && !part.closest('.sr, #tabs, .fills'))      // on a phone the last two scroll sideways by themselves
@@ -14,6 +14,16 @@ for (const [width, height] of [[320, 568], [390, 844], [768, 1024], [1000, 700],
       .map(part => part.outerHTML.slice(0, 90)));
     expect(outside, url).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), url).toBeLessThanOrEqual(0);
+  }
+});
+
+test('the main page fits the window, with the way in on it', async ({ page }) => {
+  for (const [width, height] of [[320, 568], [390, 664], [844, 390], [1000, 600], [1920, 1080]]) {
+    await page.setViewportSize({ width, height });
+    await open(page, 'index.html');
+    expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight), `${width} × ${height}`).toBeLessThanOrEqual(0);
+    const { y, height: tall } = await page.getByRole('link', { name: 'Choose an algorithm type' }).boundingBox();
+    expect(y > 0 && y + tall < height, `${width} × ${height}`).toBe(true);
   }
 });
 

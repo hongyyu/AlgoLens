@@ -10,9 +10,15 @@ Step through algorithms in 3D while the code runs beside them.
 
 ## Find a question
 
-The home page lists 14 algorithm types, with the most common in interviews first. Choose one to see its questions. A question with a 3D page opens it, and the rest open on LeetCode. Every type has its own link, such as `index.html#linked-list`.
+The button on the main page opens a list of 14 algorithm types, with the most common in interviews first. Choose one to see its questions. A question with a 3D page opens it, and the rest open on LeetCode. Every type has its own link, such as `types.html#linked-list`. Links from before, such as `index.html#linked-list`, still work.
 
 The types and their questions follow [TimothyL's list on Zhihu](https://zhuanlan.zhihu.com/p/349940945).
+
+## The cube
+
+The main page has a cube that mixes itself up and solves itself. It does not play the turns backwards: `solver.js` gets the mixed cube and looks for a way back, in four stages. Each stage gets one property of all the pieces right and then stops using the turns that would undo it. The way through a stage is found by breadth-first search from both ends, the mixed cube and the solved one, until they meet. That takes about 32 turns, and never more than 39 in 4,000 tries.
+
+Drag to turn the cube. The button in the corner pauses it. It stays still at first if your system asks for less motion, or if the computer has no graphics chip.
 
 ## 3D pages
 
@@ -48,8 +54,8 @@ npm test
 
 | Command | What it tests |
 | --- | --- |
-| `npm run test:unit` | The algorithms, the Java shown beside them, where things stand in 3D, and the list on the home page. No browser, a few seconds. |
-| `npm run test:browser` | The pages in a real browser: home page, themes, playback, typed lists, the 3D view and screen sizes. |
+| `npm run test:unit` | The algorithms, the Java shown beside them, where things stand in 3D, the list of questions, and the way the cube is solved. No browser, a few seconds. |
+| `npm run test:browser` | The pages in a real browser: the cube, the algorithm types, themes, playback, typed lists, the 3D view and screen sizes. |
 | `npx playwright test --ui` | The same, in a window where you can watch every step. |
 
 The Java is compiled and run, so those tests are skipped if you have no JDK. GitHub runs all of them on every pull request and every push to `main`, with `.github/workflows/test.yml`.
@@ -93,7 +99,7 @@ The controls are the same as in Sort List, except that the down arrow skips to t
 
 ## Change the list
 
-The home page is drawn from `catalog.js`, which has three parts:
+The page of algorithm types is drawn from `catalog.js`, which has three parts:
 
 | Part | What it has |
 | --- | --- |
@@ -109,7 +115,7 @@ To add a question, put its number in a type and its name in `QUESTIONS`.
 2. Put two pictures of it in its folder, `cover.webp` for the light theme and `cover-dark.webp` for the dark one.
 3. Add it to `PAGES` in `catalog.js`. It then opens from every type that has its question.
 4. Add it to the table above.
-5. Give it tests of its own, `tests/unit/<name>.test.js` and `tests/browser/<name>.spec.js`. The ones of Merge Intervals show how. Playback, the 3D view and the home page are tested on every page in `PAGES` already.
+5. Give it tests of its own, `tests/unit/<name>.test.js` and `tests/browser/<name>.spec.js`. The ones of Merge Intervals show how. Playback, the 3D view and the way there from the algorithm types are tested on every page in `PAGES` already.
 6. Push to `main`. GitHub Actions publishes the site with `.github/workflows/pages.yml`.
 
 A visualizer has three files of its own:
@@ -125,9 +131,16 @@ Everything else is shared, so every page looks and works the same. A change here
 | File | Job |
 | --- | --- |
 | `algorithms/shared/scene.js` | Draws a snapshot with three.js and animates between them. |
-| `algorithms/shared/look.js` | Colours, light and materials of the scene, for the light and the dark theme. |
+| `algorithms/shared/look.js` | Colours, light and materials of the scene, for the light and the dark theme. The cube on the main page uses its light and colours too. |
 | `algorithms/shared/player.js` | Code panel, timeline, playback and remembering the last input. |
 | `algorithms/shared/page.css` | The page around the scene. |
 | `theme.js` | The light and dark button and the saved choice. |
 
-The home page has three files: `catalog.js` is the list, `home.js` draws it and `site.css` is how it looks.
+## The other two pages
+
+| Page | Files |
+| --- | --- |
+| Main page, `index.html` | `solver.js` finds the way back for the cube, with no drawing. `home.js` draws the cube and moves it, and `home.css` is how the page looks. |
+| Algorithm types, `types.html` | `catalog.js` is the list and `types.js` draws it. |
+
+`site.css` has the colours, the buttons and the sheets of both.
