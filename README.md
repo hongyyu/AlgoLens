@@ -6,9 +6,9 @@ Step through algorithms in 3D while the code runs beside them.
 
 **[Open the live site](https://hongyyu.github.io/AlgoLens/)**
 
-![The Sort List visualizer: a linked list of frosted acrylic blocks being partitioned on a floating sheet, with the Java line that is running highlighted on the right](docs/sort-list.webp)
+![A visualizer: a linked list of frosted acrylic blocks being partitioned on a floating sheet, with the Java line that is running highlighted on the right](docs/sort-list.webp)
 
-**Use the site:** [What is here](#what-is-here) · [Sort List](#sort-list) · [Merge Intervals](#merge-intervals) · [Controls](#controls)
+**Use the site:** [What is here](#what-is-here) · [Controls](#controls)
 
 **Work on it:** [Run it](#run-it) · [Run the tests](#run-the-tests) · [Add to it](#add-to-it) · [How it is built](#how-it-is-built)
 
@@ -18,47 +18,15 @@ Step through algorithms in 3D while the code runs beside them.
 - **[A list of questions](https://hongyyu.github.io/AlgoLens/types.html).** 248 LeetCode questions in 14 algorithm types, with the most common in interviews first. A question with a visualizer opens it, and the rest open on LeetCode.
 - **A cube that solves itself.** It is on the main page. Drag to turn it, or pause it with the button in the corner.
 
-| Visualizer | What it shows | Listed under |
-| --- | --- | --- |
-| [Sort List](https://hongyyu.github.io/AlgoLens/algorithms/sort-list/) | Quick sort and merge sort on a linked list (LeetCode 148) | Sorting, Linked list |
-| [Merge Intervals](https://hongyyu.github.io/AlgoLens/algorithms/merge-intervals/) | Sorting and merging overlapping intervals, and three common mistakes (LeetCode 56) | Sorting, Sweep line |
-
-## Sort List
-
-Each block is a list node and each arc is its real `next` pointer. Every recursive call is a sheet one step lower than the call that made it, so the steps down are the call stack. A sheet is only a faint outline until its call runs, then it fills in, so the filled area is the work done.
-
-Compare five versions on the same list:
-
-- **Quick sort:** random pivot with a three-way split, first node as the pivot, and a two-way split
-- **Merge sort:** top-down and bottom-up
-
-To see quick sort go wrong, pick **Sorted** with **First-node pivot**, or **Repeats** with **Two-way split**.
-
-You can type your own list of 2 to 32 whole numbers.
-
-## Merge Intervals
-
-![The Merge Intervals visualizer: bars on a number line, a clear blue pane at the end of the current block, and an amber bar that starts just before it](docs/merge-intervals.webp)
-
-Each bar is an interval on a number line, and each row is one entry of `intervals`. The sheet in front is `merged`. The clear pane is `last[1]`, the end of the current block, so `cur[0] > last[1]` is something you can see: does the amber bar start past the pane?
-
-Compare the solution with three common mistakes. Each one opens at the first step that goes wrong, and pink marks what it loses:
-
-- **No sort:** intervals that come late are lost
-- **No Math.max:** a short interval inside a long one makes the block shrink
-- **>= for >:** intervals that only touch are split
-
-You can type your own list of 1 to 12 intervals from 0 to 10000, in LeetCode's format. The number line is to scale unless that would hide a small gap.
-
 ## Controls
 
-Both visualizers use the same controls:
+Every visualizer uses the same controls:
 
 | Control | Action |
 | --- | --- |
 | Space | Play or pause |
 | Left and right arrows | Step back or forward |
-| Down arrow | Sort List: step over the next recursive call. Merge Intervals: skip to the next interval. |
+| Down arrow | Skip ahead, such as over a recursive call |
 | Home and End | Jump to the start or the result |
 | Drag, scroll or pinch | Turn and zoom the scene |
 | Timeline | Drag to scrub |
@@ -120,8 +88,7 @@ Put the question's number in a type and its name in `QUESTIONS`.
 1. Copy `algorithms/merge-intervals`, the shorter of the two, to `algorithms/<name>` and turn it into the new visualizer. Keep its `theme.js` script, `theme` button, icon links and logo.
 2. Put two pictures of it in its folder, `cover.webp` for the light theme and `cover-dark.webp` for the dark one.
 3. Add it to `PAGES` in `catalog.js`. It then opens from every type that has its question.
-4. Add it to the table in [What is here](#what-is-here).
-5. Give it tests of its own, `tests/unit/<name>.test.js` and `tests/browser/<name>.spec.js`, like those of Merge Intervals. Playback, the 3D view and the way there from the algorithm types are already tested on every page in `PAGES`.
+4. Give it tests of its own, `tests/unit/<name>.test.js` and `tests/browser/<name>.spec.js`, like those of `merge-intervals`. Playback, the 3D view and the way there from the algorithm types are already tested on every page in `PAGES`.
 
 ## How it is built
 
