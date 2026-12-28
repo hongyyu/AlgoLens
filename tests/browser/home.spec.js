@@ -1,0 +1,185 @@
+/* The home page: every type in catalog.js, the questions of each, and going from one to the other. home.js draws it. */
+import { expect, PAGES, QUESTIONS, test, TYPES } from './site.js';
+
+const types = Object.values(TYPES).flat(), listed = type => Object.values(type.questions).flat();
+const nav = page => page.getByRole('navigation', { name: 'Algorithm types' });
+const sheet = (page, name) => nav(page).getByRole('link').filter({ has: page.getByText(name, { exact: true }) });
+const heading = page => page.getByRole('heading', { level: 1 });
+const open = page => page.locator('article:visible');
+
+test('it lists every type under its heading, with how many questions it has', async ({ page }) => {
+  await page.goto('index.html');
+  await expect(heading(page)).toHaveText('AlgoLens');
+  await expect(nav(page).getByRole('heading')).toHaveText(Object.keys(TYPES));
+  await expect(nav(page).locator('b')).toHaveText(types.map(type => type.name));
+  await expect(nav(page).locator('small')).toHaveText(types.map(type => {
+    const pages = listed(type).filter(n => PAGES[n]).length;
+    return `${pages ? `${pages} in 3D ` : ''}${listed(type).length} questions`;
+  }));
+  await expect(open(page)).toHaveCount(0);
+});
+
+test('a type opens on its questions, and nothing else is left on the page but the way to the others', async ({ page }) => {
+  await page.goto('index.html');
+  await sheet(page, 'Linked list').click();
+  await expect(page).toHaveURL(/#linked-list$/);
+  await expect(page).toHaveTitle('Linked list, AlgoLens');
+  await expect(heading(page)).toHaveText('Linked list');
+  await expect(heading(page)).toBeFocused();           // so a screen reader starts reading there
+  await expect(open(page)).toHaveCount(1);
+  await expect(open(page).locator('section h2')).toHaveText(['Basics', 'Advanced']);
+  await expect(page.locator('.hero')).toBeHidden();
+  await expect(nav(page).locator('[aria-current=page]')).toHaveText(/^Linked list/);
+});
+
+test('every type shows its questions in the order of the catalog, with the right level and link', async ({ page }) => {
+  for (const type of types) {
+    await page.goto('index.html');
+    await sheet(page, type.name).click();
+    await expect(heading(page)).toHaveText(type.name);
+    const rows = await open(page).locator('.rows a').evaluateAll(rows => rows.map(row => ({
+      n: Number(row.querySelector('small').textContent), name: row.querySelector('b').textContent, level: row.querySelector('span').textContent,
+      badge: !!row.querySelector('i'), lock: !!row.querySelector('svg'), href: row.getAttribute('href')
+    })));
+    expect(rows.map(row => row.n)).toEqual(listed(type));
+    for (const { n, href, ...shown } of rows) {
+      const [name, level, premium] = QUESTIONS[n];
+      expect({ n, ...shown }).toEqual({ n, name, level, badge: n in PAGES, lock: !!premium && !(n in PAGES) });
+      if (n in PAGES) expect(href).toBe(`${PAGES[n].folder}/index.html`);
+      else expect(href).toMatch(/^https:\/\/leetcode\.com\/problems\/[a-z0-9]+(-[a-z0-9]+)*\/$/);
+    }
+  }
+});
+
+test('names with signs in them get the address LeetCode uses', async ({ page }) => {
+  await page.goto('index.html');
+  for (const [name, address] of [
+    ['3Sum', '3sum'], ['Sqrt(x)', 'sqrtx'], ['01 Matrix', '01-matrix'], ['Design Tic-Tac-Toe', 'design-tic-tac-toe'],
+    ['Insert Delete GetRandom O(1)', 'insert-delete-getrandom-o1'], ['Two Sum II - Input Array Is Sorted', 'two-sum-ii-input-array-is-sorted'],
+    ['Implement Trie (Prefix Tree)', 'implement-trie-prefix-tree'], ['Range Sum Query 2D - Immutable', 'range-sum-query-2d-immutable']
+  ]) {
+    await expect(page.locator('.rows a').filter({ has: page.getByText(name, { exact: true }) }).first()).toHaveAttribute('href', `https://leetcode.com/problems/${address}/`);
+  }
+});
+
+test('the line above the questions explains only the signs that are used', async ({ page }) => {
+  await page.goto('index.html');
+  for (const type of types) {
+    const pages = listed(type).some(n => PAGES[n]), premium = listed(type).some(n => QUESTIONS[n][2]);
+    const key = page.locator('article').filter({ has: page.getByRole('heading', { name: type.name, exact: true, includeHidden: true }) }).locator('.key');
+    await expect(key).toHaveText(`Questions open on LeetCode.${pages ? ' 3D opens here.' : ''}${premium ? ' LeetCode Premium needs LeetCode Premium.' : ''}`);      // the lock has its name inside it
+  }
+});
+
+test('a question with a 3D page opens it, from its card and from its row', async ({ page }) => {
+  for (const [n, { folder, about, picture }] of Object.entries(PAGES)) {
+    const [name] = QUESTIONS[n], type = types.find(type => listed(type).includes(Number(n)));
+    for (const place of ['.cards', '.rows']) {
+      await page.goto('index.html');
+      await sheet(page, type.name).click();
+      await expect(open(page).locator('.cards li').filter({ hasText: about }).getByRole('img', { name: picture })).toHaveJSProperty('complete', true);
+      await open(page).locator(place).getByRole('link', { name }).click();
+      await expect(page).toHaveURL(new RegExp(`${folder}/index\\.html$`));
+      await expect(heading(page)).toHaveText(name);
+    }
+  }
+});
+
+test('Back returns to the list where it was left, with the same type in focus', async ({ page }) => {
+  await page.setViewportSize({ width: 1000, height: 500 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });                // or the change from one to the other is in the way of the next click
+  await page.goto('index.html');
+  const last = sheet(page, types.at(-1).name), down = () => page.evaluate(() => scrollY);
+  await last.scrollIntoViewIfNeeded();
+  const before = await down();
+  expect(before).toBeGreaterThan(100);
+  await last.click();
+  await expect(heading(page)).toHaveText(types.at(-1).name);
+  await expect.poll(down).toBe(0);
+  await page.goBack();
+  await expect(page).toHaveTitle('AlgoLens');
+  await expect(last).toBeFocused();
+  expect(await down()).toBe(before);
+  await expect(nav(page).locator('[aria-current]')).toHaveCount(0);
+  await last.click();                                  // the same after a tour of other types
+  await sheet(page, 'Trie').click();
+  await expect(heading(page)).toHaveText('Trie');
+  await page.getByRole('link', { name: 'AlgoLens', exact: true }).click();
+  await expect.poll(down).toBe(before);
+  await expect(sheet(page, 'Trie')).toBeFocused();
+});
+
+test('from an open type you can go to another one, back to it, and home', async ({ page }) => {
+  await page.goto('index.html#sorting');
+  await sheet(page, 'Trie').click();
+  await expect(heading(page)).toHaveText('Trie');
+  await page.goBack();
+  await expect(heading(page)).toHaveText('Sorting');
+  await page.getByRole('link', { name: 'AlgoLens', exact: true }).click();
+  await expect(heading(page)).toHaveText('AlgoLens');
+  await expect(open(page)).toHaveCount(0);
+});
+
+test('going on before a type has finished opening is fine', async ({ page }) => {
+  await page.goto('index.html');
+  await page.evaluate(async () => {
+    for (const id of ['sorting', 'trie', 'treemap']) {
+      location.hash = id;
+      await new Promise(next => addEventListener('hashchange', next, { once: true }));
+    }
+  });
+  await expect(heading(page)).toHaveText('TreeMap');
+  await expect(open(page)).toHaveCount(1);
+});
+
+test('every type has an address of its own, and an unknown one shows the list', async ({ page }) => {
+  await page.goto('index.html#dynamic-programming');
+  await expect(heading(page)).toHaveText('Dynamic programming');
+  await expect(page).toHaveTitle('Dynamic programming, AlgoLens');
+  await page.goto('index.html#knitting');
+  await expect(heading(page)).toHaveText('AlgoLens');
+  await expect(page).toHaveTitle('AlgoLens');
+});
+
+test('a type glides open, but not for people who want less motion or whose swipe moved the page already', async ({ page }) => {
+  await page.addInitScript(() => {
+    const start = document.startViewTransition;
+    window.glides = 0;
+    document.startViewTransition = function (turn) { window.glides++; window.sheet = document.querySelector('nav .last b').textContent; return start.call(this, turn); };
+    addEventListener('popstate', e => { if (window.swipe) Object.defineProperty(e, 'hasUAVisualTransition', { value: true }); });
+  });
+  const go = async (name, glides) => {
+    await page.evaluate(name => { location.hash = name.toLowerCase(); }, name);
+    await expect(heading(page)).toHaveText(name);
+    expect(await page.evaluate(() => window.glides), name).toBe(glides);
+  };
+  await page.goto('index.html');
+  await go('Sorting', 1);
+  expect(await page.evaluate(() => window.sheet)).toBe('Sorting');     // it is the sheet of this type that glides
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await go('Trie', 1);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.evaluate(() => { window.swipe = true; });
+  await go('TreeMap', 1);
+  await page.evaluate(() => { window.swipe = false; });
+  await go('Trie', 2);
+});
+
+test('a number that QUESTIONS does not have is reported and left out', async ({ page, problems }) => {
+  await page.route('**/catalog.js', async route => {
+    const response = await route.fetch();
+    await route.fulfill({ response, body: `${await response.text()}\nObject.values(TYPES).flat().find(type => type.name === 'Trie').questions.push(99999);` });
+  });
+  await page.goto('index.html#trie');
+  await expect(open(page).locator('.rows a')).toHaveCount(listed(types.find(type => type.name === 'Trie')).length);
+  expect(new Set(problems.splice(0))).toEqual(new Set(['catalog.js: 99999 is in a type but not in QUESTIONS']));
+});
+
+test.describe('without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('the home page says what it needs', async ({ page }) => {
+    await page.goto('index.html');
+    expect(await page.locator('main').evaluate(main => main.innerText)).toBe('The list of questions needs JavaScript.');
+  });
+});
