@@ -1,13 +1,18 @@
-/* The page of algorithm types: every type in catalog.js, the questions of each, and going from one to the other. types.js draws it. */
+/* The page of algorithm types: every type in catalog.js, a card for each of its questions, and going from one type to the other. types.js draws it. */
 import { expect, PAGES, QUESTIONS, test, TYPES } from './site.js';
 
 const types = Object.values(TYPES).flat(), listed = type => Object.values(type.questions).flat();
-const few = type => listed(type).length <= 8;           // a short type has large cards above its lists, and a long one small cards below the list of each group
-const groups = type => Array.isArray(type.questions) ? [type.questions] : Object.values(type.questions);
+const groups = type => Object.entries(Array.isArray(type.questions) ? { '': type.questions } : type.questions);
 const nav = page => page.getByRole('navigation', { name: 'Algorithm types' });
 const sheet = (page, name) => nav(page).getByRole('link').filter({ has: page.getByText(name, { exact: true }) });
 const heading = page => page.getByRole('heading', { level: 1 });
 const open = page => page.locator('article:visible');
+const cardOf = (page, name) => open(page).locator('.cards li').filter({ has: page.getByText(name, { exact: true }) });
+// the page as it is with this line at the end of the catalog
+const withCatalog = (page, line) => page.route('**/catalog.js', async route => {
+  const response = await route.fetch();
+  await route.fulfill({ response, body: `${await response.text()}\n${line}` });
+});
 const LIST = 'Choose an algorithm type', back = page => page.getByRole('link', { name: 'All types' });
 
 test('it lists every type under its heading, with how many questions it has', async ({ page }) => {
@@ -36,22 +41,35 @@ test('a type opens on its questions, and nothing else is left on the page but th
   await expect(nav(page).locator('[aria-current=page]')).toHaveText(/^Linked list/);
 });
 
-test('every type lists all its questions in their groups, with a 3D page or without, with the right level and link', async ({ page }) => {
-  for (const type of types) {
-    await page.goto('types.html');
-    await sheet(page, type.name).click();
-    await expect(heading(page)).toHaveText(type.name);
-    const lists = await open(page).locator('section').evaluateAll(sections => sections.map(section => [...section.querySelectorAll('.rows a')].map(row => ({
-      n: Number(row.querySelector('small').textContent), name: row.querySelector('b').textContent, level: row.querySelector('span').textContent,
-      badge: !!row.querySelector('i'), lock: !!row.querySelector('svg'), href: row.getAttribute('href')
-    }))));
-    expect(lists.map(rows => rows.map(row => row.n))).toEqual(groups(type));
-    for (const { n, href, ...shown } of lists.flat()) {
-      const [name, level, premium] = QUESTIONS[n];
-      expect({ n, ...shown }).toEqual({ n, name, level, badge: n in PAGES, lock: !!premium && !(n in PAGES) });
-      if (n in PAGES) expect(href).toBe(`${PAGES[n].folder}/index.html`);
-      else expect(href).toMatch(/^https:\/\/leetcode\.com\/problems\/[a-z0-9]+(-[a-z0-9]+)*\/$/);
-    }
+test('every type has the same page: its groups, with one card for each question, those with a picture first', async ({ page }) => {
+  await page.goto('types.html');
+  const shown = await page.locator('article').evaluateAll(articles => {
+    const parts = whole => [...whole.children].map(part => part.className || part.localName);
+    return articles.map(article => ({
+      parts: parts(article), groups: [...article.querySelectorAll('section')].map(group => ({
+        parts: parts(group), title: group.querySelector('h2')?.textContent ?? '', cards: [...group.querySelectorAll('li')].map(card => Number(card.textContent.match(/LeetCode (\d+)$/)[1]))
+      }))
+    }));
+  });
+  expect(shown).toEqual(types.map(type => ({
+    parts: ['h1', 'lead', 'key', ...groups(type).map(() => 'section')], groups: groups(type).map(([title, group]) => ({
+      parts: title ? ['h2', 'cards'] : ['cards'], title, cards: [...group.filter(n => PAGES[n]), ...group.filter(n => !PAGES[n])]
+    }))
+  })));
+});
+
+test('every card has the name and level of its question and leads to it on LeetCode, and one with a 3D page has its picture and opens it', async ({ page }) => {
+  await page.goto('types.html');
+  const cards = await page.locator('.cards li').evaluateAll(cards => cards.map(card => {
+    const link = card.querySelector(':scope > a'), label = card.querySelector('p > :last-child'), img = card.querySelector('img');
+    return { n: Number(label.lastChild.textContent.replace('LeetCode ', '')), name: link.textContent, level: card.querySelector('span').textContent, lock: !!label.querySelector('svg'), about: link.title, opens: link.getAttribute('href'),
+      leetcode: label.getAttribute('href'), picture: img?.alt, src: img?.getAttribute('src'), dark: card.querySelector('source')?.getAttribute('srcset') };
+  }));
+  for (const { n, opens, leetcode, ...shown } of cards) {
+    const [name, level, premium] = QUESTIONS[n], { folder, about = '', picture } = PAGES[n] ?? {};
+    expect({ n, ...shown }).toEqual({ n, name, level, lock: !!premium, about, picture, src: folder && `${folder}/cover.webp`, dark: folder && `${folder}/cover-dark.webp` });
+    if (folder) expect([opens, leetcode]).toEqual([`${folder}/index.html`, `https://leetcode.com/problems/${folder.split('/').pop()}/`]);        // a folder has the name that LeetCode uses
+    else expect([opens, leetcode]).toEqual([expect.stringMatching(/^https:\/\/leetcode\.com\/problems\/[a-z0-9]+(-[a-z0-9]+)*\/$/), null]);
   }
 });
 
@@ -62,60 +80,75 @@ test('names with signs in them get the address LeetCode uses', async ({ page }) 
     ['N-Queens II', 'n-queens-ii'], ['Two Sum II - Input Array Is Sorted', 'two-sum-ii-input-array-is-sorted'],
     ['Implement Trie (Prefix Tree)', 'implement-trie-prefix-tree'], ['Range Sum Query 2D - Immutable', 'range-sum-query-2d-immutable']
   ]) {
-    await expect(page.locator('.rows a').filter({ has: page.getByText(name, { exact: true }) }).first()).toHaveAttribute('href', `https://leetcode.com/problems/${address}/`);
+    const here = Object.keys(PAGES).some(n => QUESTIONS[n][0] === name);                 // the folder of a visualizer has the same name
+    await expect(page.locator('article a').filter({ has: page.getByText(name, { exact: true }) }).first()).toHaveAttribute('href', here ? `algorithms/${address}/index.html` : `https://leetcode.com/problems/${address}/`);
   }
 });
 
 test('the line above the questions explains only the signs that are used', async ({ page }) => {
   await page.goto('types.html');
   for (const type of types) {
-    const pages = listed(type).filter(n => PAGES[n]).length, premium = listed(type).some(n => QUESTIONS[n][2] && !PAGES[n]);
-    const words = pages === listed(type).length ? 'Every question opens here, in 3D.' : `Questions open on LeetCode.${pages ? ' 3D opens here.' : ''}`;
+    const pages = listed(type).filter(n => PAGES[n]).length, premium = listed(type).some(n => QUESTIONS[n][2]);
+    const words = pages === listed(type).length ? 'Every question opens here, in 3D.' : `Questions open on LeetCode.${pages ? ' The ones with a picture open here, in 3D.' : ''}`;
     const key = page.locator('article').filter({ has: page.getByRole('heading', { name: type.name, exact: true, includeHidden: true }) }).locator('.key');
     await expect(key).toHaveText(`${words}${premium ? ' LeetCode Premium needs LeetCode Premium.' : ''}`);      // the lock has its name inside it
   }
 });
 
-test('every question with a 3D page has its picture in each of its types, large with a description or small', async ({ page }) => {
-  await page.goto('types.html');
-  const shown = await page.locator('article').evaluateAll(articles => articles.map(article => [...article.querySelectorAll('.cards li, .minis li')].map(card => ({
-    name: card.querySelector('h2, b').textContent, about: card.querySelector('p')?.textContent, href: card.querySelector('a').getAttribute('href'),
-    picture: card.querySelector('img').alt, src: card.querySelector('img').getAttribute('src'), dark: card.querySelector('source').getAttribute('srcset')
-  }))));
-  expect(shown).toEqual(types.map(type => listed(type).filter(n => PAGES[n]).map(n => {
-    const { folder, about, picture } = PAGES[n];
-    return { name: QUESTIONS[n][0], about: few(type) ? about : undefined, href: `${folder}/index.html`, picture, src: `${folder}/cover.webp`, dark: `${folder}/cover-dark.webp` };
-  })));
-});
-
-test('small cards stand side by side below the list, two on a phone and three on a wide screen', async ({ page }) => {
-  await page.route('**/catalog.js', async route => {   // as if every question of this long type had a 3D page
-    const response = await route.fetch();
-    await route.fulfill({ response, body: `${await response.text()}\nObject.values(TYPES).flat().find(type => type.name === 'Dynamic programming').questions.forEach(n => { PAGES[n] = PAGES[148]; });` });
+for (const [kind, line] of [['with', 'for (const n in QUESTIONS) PAGES[n] = PAGES[148];'], ['without', 'for (const n in PAGES) delete PAGES[n];']]) {
+  test(`cards ${kind} pictures stand side by side, two on a phone and three on a wide screen, and all is inside them`, async ({ page }) => {
+    await withCatalog(page, line);
+    for (const [width, across, below] of [[320, 1, false], [390, 2, true], [768, 3, false], [1280, 3, false]]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto('types.html#heap-stack-queue-hash-map');      // it has the longest name and the longest number with a lock
+      await page.evaluate(() => document.fonts.ready);
+      const cards = await open(page).locator('.cards li').evaluateAll(cards => cards.map(card => {
+        const box = card.getBoundingClientRect(), [level, link] = [...card.querySelector('p').children].map(part => part.getBoundingClientRect()), name = card.querySelector('b');
+        return { x: box.x, below: link.top >= level.bottom - 1, inside: link.right < box.right - 4 && link.bottom < box.bottom && (link.top >= level.bottom - 1 || level.right < link.left) && name.scrollWidth <= name.clientWidth };
+      }));
+      expect(cards).toHaveLength(41);
+      expect(new Set(cards.map(card => card.x)).size, `side by side at ${width}`).toBe(across);
+      expect(cards.filter(card => !card.inside), `sticks out at ${width}`).toEqual([]);
+      expect(new Set(cards.map(card => card.below)), `the link stands below the level at ${width}, on every card or on none`).toEqual(new Set([below]));
+    }
   });
-  for (const [width, across] of [[320, 2], [390, 2], [768, 3], [1280, 3]]) {
-    await page.setViewportSize({ width, height: 800 });
-    await page.goto('types.html#dynamic-programming');
-    const cards = await open(page).locator('.minis li').evaluateAll(cards => cards.map(card => { const { x, y } = card.getBoundingClientRect(); return [x, y]; }));
-    expect(cards).toHaveLength(39);
-    expect(cards.filter(([, y]) => y === cards[0][1]), `at ${width}`).toHaveLength(across);
-    const list = await open(page).locator('.rows').boundingBox();
-    expect(list.y + list.height, `at ${width}`).toBeLessThan(cards[0][1]);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
-  }
-  await expect(open(page).locator('.key')).toHaveText('Every question opens here, in 3D.');
-  await expect(open(page).locator('.rows a')).toHaveCount(39);         // the list stays, however many questions have a 3D page
+}
+
+test('next to cards without a picture, one with a picture is as tall as two of them', async ({ page }) => {
+  await withCatalog(page, 'for (const n in PAGES) if (n != 148) delete PAGES[n]; PAGES[1268] = PAGES[148];');
+  await page.goto('types.html#trie');
+  const [tall, ...others] = await open(page).locator('.cards li').evaluateAll(cards => cards.map(card => { const { x, y, bottom } = card.getBoundingClientRect(); return { x, y, bottom }; }));
+  expect(new Set(others.map(card => card.y))).toEqual(new Set([tall.y, others[2].y]));           // two rows of two beside it
+  expect(others.every(card => card.x > tall.x)).toBe(true);
+  expect(others.at(-1).bottom).toBeCloseTo(tall.bottom, 0);
 });
 
-test('a question with a 3D page opens it, from its card and from its row', async ({ page }) => {
-  for (const place of ['.cards', '.rows']) {
-    await page.goto('types.html');
-    await sheet(page, 'Sorting').click();
-    await expect.poll(() => open(page).locator('.cards img').first().evaluate(img => img.complete && img.naturalWidth)).toBeGreaterThan(0);
-    await open(page).locator(place).getByRole('link', { name: 'Sort List' }).click();
-    await expect(page).toHaveURL(/algorithms\/sort-list\/index\.html$/);
+test('a card opens its 3D page wherever it is clicked, but for its link, which opens LeetCode', async ({ page }) => {
+  await page.route('https://leetcode.com/**', route => route.fulfill({ contentType: 'text/html', body: '<title>LeetCode</title>' }));
+  const card = cardOf(page, 'Sort List');
+  for (const place of ['img', 'b', 'span']) {
+    await page.goto('types.html#sorting');
+    await expect.poll(() => card.locator('img').evaluate(img => img.complete && img.naturalWidth)).toBeGreaterThan(0);
+    const { x, y, width, height } = await card.locator(place).boundingBox();
+    await page.mouse.click(x + width / 2, y + height / 2);
+    await expect(page, place).toHaveURL(/algorithms\/sort-list\/index\.html$/);
     await expect(heading(page)).toHaveText('Sort List');
   }
+  await page.goto('types.html#sorting');
+  await card.getByRole('link', { name: 'LeetCode 148' }).click();
+  await expect(page).toHaveURL('https://leetcode.com/problems/sort-list/');
+});
+
+test('without a 3D page the whole card opens LeetCode, and it is a single link', async ({ page }) => {
+  await page.route('https://leetcode.com/**', route => route.fulfill({ contentType: 'text/html', body: '<title>LeetCode</title>' }));
+  await withCatalog(page, 'delete PAGES[148];');
+  await page.goto('types.html#sorting');
+  const card = cardOf(page, 'Sort List');
+  await expect(card.getByRole('link')).toHaveCount(1);
+  await expect(card.locator('img')).toHaveCount(0);
+  const { x, y, width, height } = await card.getByText('LeetCode 148').boundingBox();
+  await page.mouse.click(x + width / 2, y + height / 2);
+  await expect(page).toHaveURL('https://leetcode.com/problems/sort-list/');
 });
 
 test('Back returns to the list where it was left, with the same type in focus', async ({ page }) => {
@@ -202,12 +235,9 @@ test('a type glides open, but not for people who want less motion or whose swipe
 });
 
 test('a number that QUESTIONS does not have is reported and left out', async ({ page, problems }) => {
-  await page.route('**/catalog.js', async route => {
-    const response = await route.fetch();
-    await route.fulfill({ response, body: `${await response.text()}\nObject.values(TYPES).flat().find(type => type.name === 'Trie').questions.push(99999);` });
-  });
+  await withCatalog(page, "Object.values(TYPES).flat().find(type => type.name === 'Trie').questions.push(99999);");
   await page.goto('types.html#trie');
-  await expect(open(page).locator('.rows a')).toHaveCount(listed(types.find(type => type.name === 'Trie')).length);
+  await expect(open(page).locator('.cards li')).toHaveCount(listed(types.find(type => type.name === 'Trie')).length);
   expect(new Set(problems.splice(0))).toEqual(new Set(['catalog.js: 99999 is in a type but not in QUESTIONS']));
 });
 

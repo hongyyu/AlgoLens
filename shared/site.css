@@ -79,46 +79,30 @@ article .lead{margin-top:-8px}
 article svg{width:15px;height:15px;fill:var(--soft)}
 .key svg{vertical-align:-2px}
 
-/* the 3D pages of a type */
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:20px 16px}
-.cards li{position:relative;padding:8px 8px 20px;transition:translate .25s cubic-bezier(.2,.8,.2,1)}
+/* a group of questions. Each has the same card, a sheet like the ones of the types, with a picture if it has a 3D page */
+article section{display:grid;gap:12px}
+article section+section{margin-top:12px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(clamp(140px,40%,210px),1fr));gap:20px 12px}   /* two side by side on a phone, and three on a wide screen */
+.cards li{container-type:inline-size;position:relative;display:flex;flex-direction:column;padding:8px 8px 12px;transition:translate .25s cubic-bezier(.2,.8,.2,1)}
+@media(min-width:560px){.cards li:has(picture){grid-row:span 2}}   /* as tall as two cards without one, so they fit together */
 .cards img{display:block;width:100%;height:auto;aspect-ratio:2;object-fit:cover;object-position:50% 20%;border-radius:14px}
-.cards h2{margin:14px 12px 4px}
-.cards h2 a{text-decoration:none}
-.cards h2 a::after{content:"";position:absolute;inset:0;border-radius:20px}   /* the whole card opens it */
-.cards h2 a:focus-visible{outline:0}
-.cards h2 a:focus-visible::after{outline:3px solid var(--focus);outline-offset:4px}
-.cards p{margin:0 12px;font-size:14px;color:var(--soft)}
-.cards li:only-child{grid-column:1/-1}
-@media(min-width:640px){.cards li:only-child{display:grid;grid-template:1fr 1fr/minmax(0,1fr) minmax(0,1fr);column-gap:8px;padding-bottom:8px}.cards :only-child>picture{grid-row:1/3}.cards :only-child>h2{align-self:end;margin-top:0}}
-
-/* a group of questions */
-article section{padding:18px 12px 14px}
-article section h2{margin:0 12px 8px}
-.minis{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px}
-@media(min-width:560px){.minis{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}}
-.minis a{display:grid;grid-template:auto 1fr auto/auto 1fr;gap:0 8px;height:100%;padding:6px 6px 10px;border-radius:16px;text-decoration:none}
-.minis picture{grid-column:1/3}
-.minis img{display:block;width:100%;height:auto;aspect-ratio:2;object-fit:cover;object-position:50% 20%;border-radius:12px}
-.minis b{grid-column:1/3;margin:8px 6px 2px;font-size:15px;line-height:1.3;font-weight:600}
-.minis :is(small,span){font-size:13px;font-variant-numeric:tabular-nums}
-.minis small{margin-left:6px;color:var(--soft)}
-.minis span{font-weight:550}
-.rows+.minis{margin-top:12px}
-.rows{columns:2;column-gap:12px}
-.rows li{break-inside:avoid}
-.rows a{display:flex;align-items:center;gap:10px;min-height:42px;padding:6px 12px;border-radius:12px;line-height:1.3;text-decoration:none}
-.rows small{flex:none;width:4ch;font-size:13px;color:var(--soft);font-variant-numeric:tabular-nums}
-.rows b{flex:1;font-weight:500}
-.rows :is(i,svg,span){flex:none}
-.rows span{width:54px;font-size:13px;font-weight:550}
+.cards li>a{flex:1;padding:10px 8px 8px;line-height:1.3;text-decoration:none}
+.cards li>a::after{content:"";position:absolute;inset:0;border-radius:20px}   /* the whole card opens it, but for the link to LeetCode */
+.cards li>a:focus-visible{outline:0}
+.cards li>a:focus-visible::after{outline:3px solid var(--focus);outline-offset:4px}
+.cards b{display:block;font-weight:600;overflow-wrap:break-word}
+.cards p{display:flex;align-items:center;justify-content:space-between;gap:4px 6px;padding-left:8px;font-size:13px}
+.cards span{font-weight:550}
 .easy{color:var(--easy)}.medium{color:var(--medium)}.hard{color:var(--hard)}
-@media(max-width:699px){.rows{columns:1}}
-@media(max-width:359px){article section{padding:18px 4px 14px}.rows b{hyphens:auto;overflow-wrap:anywhere}}
+.cards :is(p a,small){display:flex;align-items:center;gap:4px;min-height:28px;padding:0 9px;border-radius:99px;background:var(--dip);font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap;text-decoration:none}
+.cards svg{fill:currentColor}
+.cards p a{position:relative}
+.cards p a::before{content:"";position:absolute;inset:-6px -8px -12px}   /* easier to hit with a finger */
+@container(max-width:190px){.cards p{flex-direction:column;align-items:start}.cards :is(p a,small){margin-left:-8px}}   /* a narrow card has the link below the level */
 
-:is(.rows,.minis,.open nav) a:focus-visible{outline-offset:-3px}
-@media(hover:hover){:is(.rows,.minis) a:hover,.open nav a:not([aria-current]):hover{background:var(--dip)}}
-@media(hover:hover) and (prefers-reduced-motion:no-preference){html:not(.open) nav a:hover,.cards li:has(a:hover){translate:0 -5px}}
+.open nav a:focus-visible{outline-offset:-3px}
+@media(hover:hover){.cards p a:hover,.cards a:hover~p small{background:var(--ink);color:var(--onInk)}.open nav a:not([aria-current]):hover{background:var(--dip)}}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){html:not(.open) nav a:hover,.cards li:has(>a:hover){translate:0 -5px}}
 
 /* a type opens: the page fades over, and on a wide screen its sheet glides to its place in the list */
 @media(min-width:1000px){nav .last{view-transition-name:last}}
