@@ -1,5 +1,5 @@
 /* The input, the tabs and the numbers of Sort List: algorithms/sort-list/app.js. */
-import { button, expect, goTo, step, test, versions } from './site.js';
+import { button, expect, goTo, idea, step, test, versions } from './site.js';
 
 const START = [7, 2, 9, 4, 4, 8, 1, 6, 4, 3], ascending = (a, b) => a - b;
 const show = values => `[${values.join(', ')}]`;
@@ -9,9 +9,10 @@ const type = async (page, text) => { await list(page).fill(text); await list(pag
 
 test.beforeEach(({ page }) => page.goto('algorithms/sort-list/index.html'));
 
-test('it opens part-way through the first split, so the idea shows at once', async ({ page }) => {
+test('it opens with its own list, and its picture is part-way through the first split', async ({ page }) => {
   await expect(list(page)).toHaveValue(show(START));
   await expect(button(page, 'Random pivot 23 visits, 4 deep')).toHaveAttribute('aria-pressed', 'true');
+  await idea(page);
   await expect(page.locator('#say')).toHaveText('8 > 4, so 8 joins greater.');
   await expect(page.locator('#lines .now code')).toHaveText('greater.next = head;');
   await expect(page.locator('#callName')).toHaveText(`quickSort(${show(START)})`);
@@ -92,6 +93,7 @@ test('a typed list is used, however it is written', async ({ page }) => {
 });
 
 test('leaving the input uses the list too, and the same list again changes nothing', async ({ page }) => {
+  await idea(page);
   await list(page).fill('7,2,9,4,4,8,1,6,4,3');
   await list(page).blur();
   await expect(page.locator('#say')).toHaveText('8 > 4, so 8 joins greater.');

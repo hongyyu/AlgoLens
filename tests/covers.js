@@ -1,5 +1,5 @@
 /* Takes the two pictures of a visualizer, cover.webp and cover-dark.webp, from the page itself: npm run covers -- remove-element
-   They show the step the page opens on, or the one after a colon: npm run covers -- remove-element:12
+   They show the step that midway in its app.js picks, or the one after a colon: npm run covers -- remove-element:12
    They have the best look, even when they are taken on a computer without a graphics chip. */
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -28,7 +28,7 @@ export async function cover(browser, name, at, dark) {
     noChip = () => false;
     detail = 2;
     await mount();
-    if (at) go(at, 0);
+    go(at ?? midway(run), 0);
     scene.shelf(60);                                  // a card shows the upper part of the picture, so that is where the scene goes
     for (let i = 0; i < 4; i++) scene.update(.25);    // with less motion everything is in its place at once
     const from = document.querySelector('#stage canvas:last-of-type'), to = Object.assign(document.createElement('canvas'), { width: 1100, height: 726 });

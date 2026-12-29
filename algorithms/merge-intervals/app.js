@@ -5,7 +5,7 @@ const state = { kind: 'sweep', list: [[9, 11], [1, 5], [16, 19], [2, 4], [5, 7],
 const show = list => `[${list.map(([s, e]) => `[${s},${e}]`).join(',')}]`;
 const words = () => ({ last: 'less', cur: 'greater' });
 const makeRun = () => trace(state.kind, state.list);
-const midway = t => {                                 // open where the idea shows: at the first thing a mistake gets wrong, or as an interval meets the second block
+const midway = t => {                                 // where the idea shows: the first thing a mistake gets wrong, or an interval that meets the second block
   const bad = t.steps.findIndex(s => s.bad), checks = t.steps.flatMap((s, i) => s.lines[0] === 'gap' ? i : []);
   if (bad >= 0) return bad;
   return checks.find(i => t.steps[i].merged.length > 1 && t.steps[i + 1].lines[0] === 'grow') ?? checks[Math.floor(checks.length / 2)] ?? 0;
@@ -82,7 +82,7 @@ document.querySelectorAll('[data-kind]').forEach(b => b.addEventListener('click'
   if (b.dataset.kind === state.kind) return;
   state.kind = b.dataset.kind;
   const on = playing;
-  build({ code: true, at: on ? 0 : 'midway' });
+  build({ code: true });
   b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   setPlaying(on);
 }));

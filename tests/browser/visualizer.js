@@ -1,5 +1,5 @@
 /* The tests of a page that uses algorithms/shared/inputs.js. Its own spec only says what is true on that page:
-     opens      what it shows first: { boxes: { id: text }, say, line, heading, meter }
+     opens      the input it opens with, and what it shows at the step on its picture: { boxes: { id: text }, say, line, heading, meter }
      tabs       { version: what its tab says }, in order
      mistakes   { version: what it says at the first step that goes wrong }
      ends       { version: what it says at the last step }
@@ -9,7 +9,7 @@
      size         (values) => how many items they have, if that is not simply all numbers or calls in the boxes
      least, most  the fewest and the most items the slider gives
      longest    values that make the longest sentences */
-import { button, expect, step, test, versions } from './site.js';
+import { button, expect, idea, step, test, versions } from './site.js';
 
 export const tab = (page, name) => versions(page).filter({ has: page.getByText(name, { exact: true }) });
 export const type = async (page, texts) => {
@@ -23,9 +23,10 @@ const shows = async (page, boxes) => { for (const [id, text] of Object.entries(b
 export function visualizer(folder, { opens, tabs, mistakes = {}, ends, typed, refused, fills, size = many, least = 1, most, longest }) {
   test.beforeEach(({ page }) => page.goto(`algorithms/${folder}/index.html`));
 
-  test('it opens on a step that shows the idea', async ({ page }) => {
+  test('it opens with its own input, and its picture is of a step that shows the idea', async ({ page }) => {
     await shows(page, opens.boxes);
     await expect(versions(page).first()).toHaveAttribute('aria-pressed', 'true');
+    await idea(page);
     await expect(page.locator('#say')).toHaveText(opens.say);
     await expect(page.locator('#lines .now')).toContainText(opens.line);
     await expect(page.locator('#callName')).toHaveText(opens.heading);
@@ -40,10 +41,11 @@ export function visualizer(folder, { opens, tabs, mistakes = {}, ends, typed, re
     await expect(versions(page).locator('small')).toHaveText(Object.values(tabs));
   });
 
-  if (Object.keys(mistakes).length) test('a mistake opens at the first step that goes wrong', async ({ page }) => {
+  if (Object.keys(mistakes).length) test('the step that shows a mistake is the first one that goes wrong', async ({ page }) => {
     for (const [name, say] of Object.entries(mistakes)) {
       await tab(page, name).click();
       await expect(tab(page, name)).toHaveAttribute('aria-pressed', 'true');
+      await idea(page);
       await expect(page.locator('#say')).toHaveText(say);
       await expect(page.locator('#say .equal').first()).toBeVisible();                 // the word that says what is wrong is pink
       await expect(page.locator('#lines em.equal')).toHaveText(/^\/\/ Mistake: /);      // and so is the comment that explains it

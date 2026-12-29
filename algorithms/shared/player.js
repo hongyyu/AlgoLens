@@ -5,7 +5,7 @@
      fillIn()         shows the run in the page's tabs and input
      readout(step)    the heading of the code panel, and the numbers beside the playback keys
      words()          the names in the code that have a colour
-     midway(run)      the step to open on, so the first view shows the idea
+     midway(run)      the step that shows the idea, for the picture that tests/covers.js takes; the page itself opens on the first one
      unpack(saved)    checks what was remembered and puts it in state
    Its last line calls start(). */
 let run = null, step = 0, playing = false, wait = 0, scene = null, lines = new Map, notes = new Map, lineHtml = new Map;
@@ -39,13 +39,13 @@ function drawFlame() {
   $('scrub').max = N - 1;
 }
 
-function build({ code = false, at = 0, quick = false } = {}) {
+function build({ code = false, quick = false } = {}) {
   run = makeRun();
   if (code) drawCode();
   drawFlame();
   fillIn();
   scene?.setTrace(run, quick);
-  go(at === 'midway' ? midway(run) : at, quick ? 0 : .45);
+  go(0, quick ? 0 : .45);
   save();
 }
 
@@ -139,7 +139,7 @@ function save() { try { localStorage.setItem(KEEP, JSON.stringify(state)); } cat
 function boot() {
   try { unpack(JSON.parse(localStorage.getItem(KEEP))); } catch { /* nothing saved */ }
   $('speed').value = state.speed;
-  build({ code: true, at: 'midway' });
+  build({ code: true });
 }
 
 /* ---- the 3D view joins when three.js arrives; the code and steps work without it ---- */

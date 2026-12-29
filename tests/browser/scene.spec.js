@@ -1,6 +1,6 @@
 /* The 3D view: algorithms/shared/scene.js and look.js, and the end of player.js that puts the scene on the page.
    The browser of these tests draws with the processor, so a scene takes a second or two to appear and a small window saves time. */
-import { button, expect, goTo, PAGES, QUESTIONS, step, test, versions } from './site.js';
+import { button, expect, goTo, idea, PAGES, QUESTIONS, step, test, versions } from './site.js';
 
 test.use({ three: true, viewport: { width: 1000, height: 640 } });
 test.describe.configure({ timeout: 90_000 });
@@ -13,16 +13,18 @@ const show = async (page, url) => {
   await page.goto(url);
   await page.evaluate(() => document.fonts.ready);     // the numbers on the blocks are drawn again when their font arrives
   await ready(page);
+  await idea(page);                                    // on the first step nothing has a colour yet
 };
 const camera = page => page.evaluate(() => scene.camera());
 // lets every movement finish, and the camera take its last hair's breadth
 const settle = page => page.evaluate(() => { for (let i = 0; i < 60 && scene.update(.25); i++); scene.update(.25); });
 
-/* look() is there for the tests: it lets every movement finish and gives the pixels of a small copy of the picture.
+/* look() is there for the tests: it lets every movement finish, like settle(), and gives the pixels of a small copy of the picture.
    It draws and reads in one go, because a canvas forgets its picture once the browser has shown it. */
 test.beforeEach(({ page }) => page.addInitScript(() => {
   window.look = () => {
     for (let i = 0; i < 60 && scene.update(.25); i++);
+    scene.update(.25);
     const copy = Object.assign(document.createElement('canvas'), { width: 400, height: 300 }).getContext('2d');
     copy.drawImage(document.querySelector('#stage canvas'), 0, 0, 400, 300);
     return copy.getImageData(0, 0, 400, 300).data;
@@ -78,6 +80,7 @@ test('the current interval is amber, the last block blue, and what a mistake los
   expect(Math.min(less, greater)).toBeGreaterThan(SOME);
   expect(equal).toBe(0);
   await versions(page).filter({ hasText: 'No sort' }).click();
+  await idea(page);
   await button(page, 'Next step').click();
   await expect(page.locator('#say')).toHaveText(/is lost/);
   expect((await picture(page)).equal).toBeGreaterThan(SOME);
@@ -129,11 +132,13 @@ test('the lines of a tree are in the picture, and are gone with it', async ({ pa
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await show(page, HEAP);
   await versions(page).filter({ hasText: 'Min-heap' }).click();
+  await idea(page);
   expect(await page.evaluate(() => run.steps[step].edges.length)).toBeGreaterThan(1);
   await page.evaluate(() => { window.lines = layout.edges; });
   expect(await differ(page, '', 'layout.edges = () => []; scene.show(step, 0);')).toBeGreaterThan(SOME);
   expect(await differ(page, 'layout.edges = window.lines; scene.show(step, 0);', 'scene.setTrace(run, true); scene.show(step, 0);')).toBe(0);
   await versions(page).filter({ hasText: 'Quickselect' }).click();       // an array has none
+  await idea(page);
   expect(await differ(page, '', 'layout.edges = () => []; scene.show(step, 0);')).toBe(0);
 });
 
@@ -389,12 +394,12 @@ test('the code and the steps work before the 3D view is there, and it joins at t
   await page.route('**/three.min.js', async route => { await wait; await route.fallback(); });
   await page.goto(MERGE, { waitUntil: 'commit' });
   await expect(page.locator('#no3d')).toHaveText('Loading the 3D view');
-  await expect(step(page)).toHaveValue('10');
-  await page.keyboard.press('Home');
   await expect(step(page)).toHaveValue('0');
+  await goTo(page, 10);
   arrive();
   await ready(page);
-  expect(await picture(page)).toMatchObject(PLAIN);                    // the first step, where no bar has a colour yet
+  const { less, greater } = await picture(page);
+  expect(Math.min(less, greater)).toBeGreaterThan(SOME);               // on the first step no bar has a colour yet
 });
 
 /* Makes the scene again, and holds the new one back just before it would take over. Then join(page) lets it go on. */

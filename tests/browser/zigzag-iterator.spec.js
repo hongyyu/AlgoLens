@@ -1,5 +1,5 @@
 /* The input, the tabs and the numbers of Zigzag Iterator. What every such page has to do is in visualizer.js. */
-import { expect, test } from './site.js';
+import { expect, idea, test } from './site.js';
 import { tab, type, visualizer } from './visualizer.js';
 
 const range = 'Use whole numbers from -99 to 999.';
@@ -36,5 +36,6 @@ test('the mistake leaves a number out even if both lists are equally long', asyn
   await type(page, { list: '1 2', other: '3 4' });
   await expect(tab(page, 'Rest left out').locator('small')).toHaveText('3 of 4 numbers, wrong');
   await tab(page, 'Rest left out').click();
+  await idea(page);
   await expect(page.locator('#say')).toHaveText('v1 is used up, so this hasNext is false. But v2 still has 1 number, and it never comes out.');
 });

@@ -37,6 +37,19 @@ for (const [number, { folder }] of Object.entries(PAGES)) test.describe(QUESTION
     });
   });
 
+  test('it opens on the first step, and so does every version', async ({ page }) => {
+    await expect(step(page)).toHaveValue('0');
+    const [first, ...others] = await versions(page).all();
+    for (const version of [...others, first]) {
+      await page.keyboard.press('End');                // wherever the last one was left
+      await version.click();
+      await expect(step(page), await version.innerText()).toHaveValue('0');
+    }
+    await page.keyboard.press('End');
+    await page.reload();
+    await expect(step(page)).toHaveValue('0');
+  });
+
   test('Copy code copies the Java exactly as it is shown', async ({ page, context }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     for (const version of await versions(page).all()) {
@@ -91,6 +104,7 @@ for (const folder of SHARED) test.describe(`${folder}, for all pages`, () => {
   });
 
   test('the buttons step back and forward, and stop at both ends', async ({ page }) => {
+    await goTo(page, 3);
     await button(page, 'Back to the start').click();
     await expect(step(page)).toHaveValue('0');
     await expect(step(page)).toHaveAttribute('aria-valuetext', `Step 1 of ${last + 1}`);
