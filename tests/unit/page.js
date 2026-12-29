@@ -1,0 +1,90 @@
+/* The tests of a page that works out one answer. Its own test file only says what is true on that page:
+     inputs      what it is tried on, each { id of a box: value }
+     want        (input) => the right answer, or if there are several of them, accepts (input, answer, run) => true for each
+     solutions   the kinds that are always right
+     mistakes    { kind: how many of the inputs it should get wrong at least }
+     counts      what else a run has to know without recording its steps, such as rounds
+     java        { answer, line, more, also }: the Java of a method answer(String line), which gives an input to the class Solution and returns
+                 its answer as JSON, the text of an input for it, and classes that the Solution needs. With also, names of numbers in a run,
+                 the method returns a list of the answer and these numbers
+   A run says what came out as answer, or that Java stops with an error (broken), or that it never ends (stuck). */
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { barByBar, fitsTheBoard } from './board.js';
+import { runJava, skip } from './java.js';
+
+const outcome = ({ answer, broken, stuck }) => stuck ? 'never ends' : broken ? 'error' : answer;
+
+export function pageTests(site, { inputs, want, accepts = (input, answer) => JSON.stringify(want(input)) === JSON.stringify(answer), solutions, mistakes, counts = [], java }) {
+  const { trace, listing, KINDS } = site, kinds = Object.keys(KINDS), wrong = Object.keys(mistakes);
+  const every = check => { for (const kind of kinds) for (const input of inputs) check(kind, input, trace(kind, input), `${kind} on ${JSON.stringify(input)}`); };
+  const isRight = (input, run) => !run.stuck && !run.broken && accepts(input, run.answer, run);
+
+  test('the kinds are the solutions and the mistakes', () => assert.deepEqual(kinds, [...solutions, ...wrong]));
+
+  test('both solutions are right, and no step of theirs is marked', () => {
+    for (const kind of solutions) for (const input of inputs) {
+      const run = trace(kind, input), about = `${kind} on ${JSON.stringify(input)}`;
+      assert.ok(isRight(input, run), `${JSON.stringify(outcome(run))} is wrong, ${about}`);
+      assert.deepEqual([run.right, run.steps.some(step => step.bad)], [true, false], about);
+    }
+  });
+
+  test('a mistake is called wrong exactly when its answer is, and a step before the end shows why', () => {
+    for (const kind of wrong) {
+      let seen = 0;
+      for (const input of inputs) {
+        const run = trace(kind, input), right = isRight(input, run), about = `${kind} on ${JSON.stringify(input)}`;
+        assert.deepEqual([run.right, !!run.steps.at(-1).bad], [right, !right], about);
+        assert.equal(/Right by luck/.test(run.steps.at(-1).say), right, `${run.steps.at(-1).say}, ${about}`);
+        if (right) assert.ok(!run.steps.some(step => step.bad), `a step is marked although the answer is right, ${about}`);
+        else { seen++; assert.ok(run.steps.some((step, i) => step.bad && i < run.steps.length - 1), about); }
+      }
+      assert.ok(seen >= mistakes[kind], `${kind} is wrong on ${seen} of ${inputs.length} inputs`);
+    }
+  });
+
+  test('the player and the board can show every step, and the down arrow goes from bar to bar', () => every((kind, input, run, about) => {
+    fitsTheBoard(run, listing(kind), site, about);
+    barByBar(run, about);
+  }));
+
+  test('counting without recording gives the same', () => every((kind, input, run, about) => {
+    const quiet = trace(kind, input, false), all = ({ right, ...run }) => [outcome(run), right, ...counts.map(name => run[name])];
+    assert.deepEqual([...all(quiet), quiet.steps.length], [...all(run), 0], about);
+  }));
+
+  test('the Java on the page gives the answers that the scene shows, mistakes included', { skip }, () => {
+    const told = run => run.stuck || run.broken || !java.also ? outcome(run) : [run.answer, ...java.also.map(name => run[name])];
+    // a loop that goes round too often is one that never ends
+    const programs = Object.fromEntries(kinds.map(kind => [kind, listing(kind).map(line => line.text.replace(/^\s*(?:while|for) \(.*\) \{$/, '$& Case.turn();')).join('\n')]));
+    const got = runJava(programs, `import java.util.*;
+      public class Case {
+        static int turns;
+        static void turn() { if (++turns > 5000) throw new IllegalStateException(); }
+        ${java.answer}
+        public static String run(String line) {
+          turns = 0;
+          try { return answer(line); }
+          catch (IllegalStateException never) { return "\\"never ends\\""; }
+          catch (IndexOutOfBoundsException | ArithmeticException | NullPointerException error) { return "\\"error\\""; }
+        }
+      }
+      ${java.more || ''}`, kinds.flatMap(kind => inputs.map(input => [kind, java.line(input)])));
+    kinds.forEach((kind, k) => inputs.forEach((input, i) => assert.deepEqual(got[k * inputs.length + i], told(trace(kind, input)), `${kind} on ${JSON.stringify(input)}`)));
+  });
+}
+
+/* For a search along the first sheet, with makeHunt() of shared/search.js: in every step that shows low and high in the line called range,
+   blue is what lies between them, amber the middle or pink if that is a mistake, and white the rest. The n places start at from, and first is
+   the block of the first one. */
+export function rangeShown(run, { LANE }, { n, range = ['range'], mid = ['mid'], from = 0, first = 0 }, about) {
+  for (const { i, vars, at, depth, bad, left } of run.steps) {
+    const [low, high] = range.flatMap(key => vars[key]?.match(/-?\d+/g).slice(0, 2).map(Number) || []), now = mid.map(key => vars[key]).find(Boolean);
+    if (low !== undefined) assert.equal(left, Math.max(0, high - low + 1), `how many are left in step ${i}, ${about}`);
+    if (low === undefined || !now) continue;
+    const middle = +now.match(/\d+/)[0], lanes = at.slice(first, first + n).map(({ lane }) => LANE[lane]);
+    if (depth === 1) assert.equal(middle, low + Math.trunc((high - low) / 2), `the middle in step ${i}, ${about}`);
+    assert.deepEqual(lanes, lanes.map((_, k) => k + from === middle ? bad ? 'equal' : 'greater' : k + from < low || k + from > high ? 'done' : 'less'), `the colours in step ${i}, ${about}`);
+  }
+}

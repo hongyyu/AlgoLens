@@ -4,11 +4,11 @@
      sheets   [{ name, cols, rows, pitch, start, index }], back to front, each one step lower than the one behind it. pitch is how deep
               a row is, start the step the sheet fills in, index prints 0, 1, 2 along its front, and print has words that stand in
               cells of it, [[col, text, row, room]], or along its front if there is no row. room is how many cells wide a word can be
-     fence    how high the clear pane across all sheets is, on pages that have one
+     fence    how high the clear pane across all sheets is, on pages that have one, or a list of how high it is on each, 0 being none
      close    how many columns wide the view is when it follows the blocks of a step. It only does so if the whole scene is much smaller, so
               with more of them it is shown as a whole for longer
-   In a step, at[id] is where a block is: { sheet, col, row, level, lane, gone, text }, level being how high it stands in a pile, and text a new
-   number on it. The rest is up to the step:
+   In a step, at[id] is where a block is: { sheet, col, row, level, lane, gone, text, w, h }, level being how high it stands in a pile, text a
+   new number on it, and w and h how wide and how tall it is now, if that changes. The rest is up to the step:
      trays    { sheet: [[lane, from, to, row, last]] }, tinted places from one column up to another, in one row, in all from row to last,
               or in every row if there is no row
      tags     { name, side, lane } with the id of a block or a cell [sheet, col, row]
@@ -18,6 +18,12 @@
      stale    nodes of a linked list whose next pointer is left over from before */
 const w = (lane, word) => `<b class="${LANE[lane]}">${word}</b>`;
 const count = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`;
+// how tall the block of a number is, so that the largest of these is the tallest
+const tallness = values => { const least = Math.min(...values), most = Math.max(...values); return v => most === least ? .7 : .45 + .75 * (v - least) / (most - least); };
+// where a bar stands that is so many columns wide, with a small gap to the one that comes after it, and the shape of a block that is never
+// narrower than that
+const span = (from, width, gap = Math.min(.06, width / 4)) => ({ col: from + width / 2 - .5, w: width - gap });
+const barShape = (width, long = 1) => { const { w } = span(0, width), least = w / 2 - .005; return { w, corner: Math.min(.14, least), edge: Math.min(.09, least), ...long > 1 ? { long } : {} }; };
 const javaLines = text => text.split('\n').map(line => { const [text, key] = line.split('§'); return { text, key }; });     // §name marks a line that steps can point at
 
 function makeTape(record = true) {
@@ -27,15 +33,17 @@ function makeTape(record = true) {
   const tape = {
     at, blocks, steps, calls, vars,
     get now() { return now; },
-    add(mark, place, h = .5) {
+    // more can have w, corner and edge, from barShape(), and long, how many times wider than a number the text on it can be
+    add(mark, place, h = .5, more = {}) {
       for (const s of steps) if (s.at.length === at.length) join(s, { sheet: 0, col: 0, row: 0, lane: IN, ...place });
       at.push({ sheet: 0, col: 0, row: 0, lane: IN, gone: false, ...place });
-      return blocks.push({ marks: [mark], h }) - 1;
+      return blocks.push({ marks: [mark], h, ...more }) - 1;
     },
     // a second block for a value that is written somewhere else: until now it was hidden inside the one it is copied from
     copy(from, mark = blocks[from].marks[0]) {
+      const { marks, h, ...more } = blocks[from];
       for (const s of steps) join(s, s.at[from]);
-      return tape.add(mark, at[from], blocks[from].h);
+      return tape.add(mark, at[from], h, more);
     },
     // from now on every step has the next pointers of these nodes, { id, next }, id being their block
     track(nodes) { for (const node of nodes) linked[node.id] = node; },
@@ -108,13 +116,15 @@ function hashOrder(calls, put = false) {
 
 const CELL = { side: .4, back: .3, front: .3, index: .5, pitch: 1.1, level: .51 };
 function plan(run) {                                  // where every sheet is, worked out once for a run
+  if (run.plan) return run.plan;
+  const tall = Math.max(.5, ...run.blocks.map(b => b.h), ...run.steps.flatMap(s => s.at.map(place => place.h || 0)));
   let z = 0;
-  return run.plan ||= run.board.sheets.map((sheet, id) => {
+  return run.plan = run.board.sheets.map((sheet, id) => {
     const { cols, rows = 1, pitch = CELL.pitch, index, print = [] } = sheet, y = -id * DROP, at = z, foot = index || print.some(([, , row]) => row === undefined);
     const levels = Math.max(0, ...run.steps.flatMap(s => s.at.map(place => place.sheet === id && !place.gone && place.level || 0))) + 1;       // its highest pile
     const d = CELL.back + rows * pitch + (foot ? CELL.index : CELL.front), front = at + CELL.back + rows * pitch + .16;
     z += d;
-    return { ...sheet, rows, levels, foot, front, print, y, z: at, d, w: cols + CELL.side * 2, x: col => CELL.side + col + .5, row: row => at + CELL.back + pitch * (row + .5), deep: pitch };
+    return { ...sheet, rows, high: tall + (levels - 1) * CELL.level, foot, front, print, y, z: at, d, w: cols + CELL.side * 2, x: col => CELL.side + col + .5, row: row => at + CELL.back + pitch * (row + .5), deep: pitch };
   });
 }
 const cellAt = (run, [sheet, col, row = 0], side) => {
@@ -124,13 +134,13 @@ const cellAt = (run, [sheet, col, row = 0], side) => {
 
 const layout = {
   turn: [.14, .26], close: 17,
-  sheets: run => plan(run).map(({ y, z, w, d, start = 0, trays = 6, levels }, id) => ({
-    id, level: id, tone: id, x: 0, y, z, w, d, high: Math.max(.5, ...run.blocks.map(b => b.h)) + (levels - 1) * CELL.level + (run.steps[0]?.next ? .8 : .4), start, end: run.steps.length, hold: .4, zoneStart: 0, trays
+  sheets: run => plan(run).map(({ y, z, w, d, start = 0, trays = 6, high }, id) => ({
+    id, level: id, tone: id, x: 0, y, z, w, d, high: high + (run.steps[0]?.next ? .8 : .4), start, end: run.steps.length, hold: .4, zoneStart: 0, trays
   })),
-  blocks: run => run.blocks.map(({ marks, h }) => ({ w: BLOCK.wide, d: BLOCK.wide, h, marks })),
+  blocks: run => run.blocks.map(({ marks, h, ...more }) => ({ w: BLOCK.wide, d: BLOCK.wide, h, marks, ...more })),
   place(run, s, id) {
-    const { sheet, col, row, level = 0, lane, gone, text } = s.at[id], on = plan(run)[sheet];
-    return { x: on.x(col), y: on.y + level * CELL.level, z: on.row(row), up: level > 0, lane, pale: lane > IN && lane < DONE, gone, marks: [text ?? run.blocks[id].marks[0]] };
+    const { sheet, col, row, level = 0, lane, gone, text, w, h } = s.at[id], on = plan(run)[sheet];
+    return { x: on.x(col), y: on.y + level * CELL.level, z: on.row(row), up: level > 0, lane, pale: lane > IN && lane < DONE, gone, marks: [text ?? run.blocks[id].marks[0]], ...w && { w }, ...h && { h } };
   },
   trays: (run, s) => Object.fromEntries(Object.entries(s.trays).map(([id, trays]) => {
     const on = plan(run)[id], edge = z => z - on.z;
@@ -138,7 +148,7 @@ const layout = {
     return [id, trays.map(([lane, from, to, row, last = row]) => [lane, CELL.side + from + (from === to ? .2 : 0), CELL.side + to - (from === to ? .2 : 0), row === undefined ? edge(on.row(0)) - on.deep / 2 : edge(on.row(row)) - on.deep / 2, edge(on.row(last ?? on.rows - 1)) + on.deep / 2])];
   })),
   line: (run, s) => s.line === null ? null : CELL.side + s.line,
-  fence: run => run.board.fence ? plan(run).map(({ y, z, d }) => [y + .02, y + run.board.fence, z + .14, z + d - .14]) : [],
+  fence: run => plan(run).flatMap(({ y, z, d }, id) => { const { fence = 0 } = run.board, high = fence[id] ?? fence; return high ? [[y + .02, y + high, z + .14, z + d - .14]] : []; }),
   ruler(run) {
     const sheets = plan(run), on = sheets.find(s => s.index), places = on ? Array.from({ length: on.cols }, (_, v) => ({ x: on.x(v), v })) : [];
     const words = sheets.flatMap(s => s.print.map(([col, v, row, room]) => ({ x: s.x(col), v, room, at: [s.y, row !== undefined ? s.row(row) : s.front - (typeof v === 'string' ? .06 : 0)] })));

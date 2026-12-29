@@ -56,8 +56,7 @@ const listing = kind => javaLines(kind === 'cut' ? cutJava : mergeJava);
 
 function trace(kind, { list, other }, record = true) {
   const tape = makeTape(record), { at, vars, snap } = tape, total = list.length + other.length;
-  const lowest = Math.min(...list, ...other), highest = Math.max(...list, ...other), tall = v => highest === lowest ? .7 : .45 + .75 * (v - lowest) / (highest - lowest);
-  const rows = [list, other].map((nums, sheet) => nums.map((v, col) => tape.add(v, { sheet, col }, tall(v))));
+  const tall = tallness([...list, ...other]), rows = [list, other].map((nums, sheet) => nums.map((v, col) => tape.add(v, { sheet, col }, tall(v))));
   let looks = 0;
   const value = id => tape.blocks[id].marks[0], all = tape.open(IN, 0), board = { sheets: [] };
   const finish = answer => { tape.close(all); return { kind, list, other, steps: tape.steps, calls: tape.calls, blocks: tape.blocks, board, answer, right: true, looks }; };
