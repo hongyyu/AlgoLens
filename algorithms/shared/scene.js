@@ -1,8 +1,9 @@
 /* The three.js scene of every visualizer: blocks standing on sheets, with name tags and, on the pages that use them,
    next pointers, a ruler and a fence. The colours, light and materials are in look.js. A page's layout.js says where things stand:
      sheets(run)            [{ id, x, y, z, w, d, start, end, ... }], x, y, z being the back left corner of the top face
-     blocks(run)            [{ w, d, h, marks }], marks being the numbers on it
-     place(run, step, id)   where that block is, { x, y, z, lane }, with w and marks if it grows, gone if it is used up,
+     blocks(run)            [{ w, d, h, marks }], marks being the numbers on it, and long how many times wider than a number a text on it can be.
+                            A narrow one needs a smaller corner and edge
+     place(run, step, id)   where that block is, { x, y, z, lane }, with w, h and marks if its size or its number changes, gone if it is used up,
                             up if it stands on another block, and pale to change colour by way of a pale one
      focus(run, i)          { on, sheets or blocks }: the sheet with the outline, and what to follow when the whole scene is too small to read
      tags, trays, ruler, line, fence, edges, turn and close are there for the pages that need them
@@ -11,6 +12,7 @@
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const ease = t => t < .5 ? 4 * t * t * t : 1 - ((2 - 2 * t) ** 3) / 2;
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const phone = matchMedia('(max-width: 560px)');        // where page.css puts the view buttons into the bottom right corner. Elsewhere they are in the top right one
 const $ = id => document.getElementById(id);
 
 /* detail 2 draws blocks you really see through (WebGL 2 only), 1 paints them to look that way (for phones),
@@ -120,7 +122,7 @@ struct Surf { vec3 col, glow, n, tint; float rough, ao, clear, solid; };${code}`
 
   /* ---- number faces: white glyphs, tinted by the block's ink ---- */
   const digits = new Map, words = new Map, font = px => `700 ${px}px "Google Sans Flex", system-ui, sans-serif`;
-  const numberTex = v => textTex(digits, v, v, 384, /^[-+×÷]$/.test(v) ? 330 : 236, 340);
+  const numberTex = (v, long = 1) => textTex(digits, long > 1 ? `${v} ${long}` : v, v, 384 * long, /^[-+×÷]$/.test(v) ? 330 : 236, 384 * long - 44);
   const wordTex = (v, room = 1) => textTex(words, `${v} ${room}`, v, 640 * room, 189, 640 * room - 90);       // words are printed on a sheet, all in one size unless one has too little room
   function textTex(made, key, v, wide, most, room) {
     if (made.has(key)) return made.get(key);
@@ -146,28 +148,33 @@ struct Surf { vec3 col, glow, n, tint; float rough, ao, clear, solid; };${code}`
   const faceGeo = new THREE.PlaneGeometry(.60, .40), lidGeo = new THREE.PlaneGeometry(.60, .40).rotateX(-Math.PI / 2), wordGeo = new THREE.PlaneGeometry(1, .40).rotateX(-Math.PI / 2);
   const flatInk = (v, map = numberTex(v)) => new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false });
   function mark(v, m) {                               // on the front of a block, and on top for the view from above
-    const face = new THREE.Mesh(faceGeo, flatInk(v)), lid = new THREE.Mesh(lidGeo, flatInk(v));
+    const map = numberTex(v, m.long), face = new THREE.Mesh(faceGeo, flatInk(v, map)), lid = new THREE.Mesh(lidGeo, flatInk(v, map));
     face.position.set(0, m.h - .255, m.d / 2 + .004); lid.position.y = m.h + .004;
     face.renderOrder = lid.renderOrder = 4;
     return { v, face, lid, on: true };
   }
   function label(b, marks) {                          // two numbers go to the two ends, and shrink or hide on a block too short for them
-    const wide = v => Math.min(.53, String(v).length * .214), two = marks.length > 1 && marks[1] !== marks[0], k = two ? Math.min(1, (b.w - .1) / (wide(marks[0]) + wide(marks[1]) + .16)) : Math.min(1, (b.w - .06) / wide(marks[0]));
+    const { long = 1 } = b, wide = v => Math.min(.6 * long - .07, String(v).length * .214), two = marks.length > 1 && marks[1] !== marks[0], k = two ? Math.min(1, (b.w - .1) / (wide(marks[0]) + wide(marks[1]) + .16)) : Math.min(1, (b.w - .06) / wide(marks[0]));
     b.marks.forEach((m, i) => {
       const v = marks[i];
       m.on = (two || !i) && k > .45;
-      if (v !== m.v) { m.v = v; m.face.material.map = m.lid.material.map = numberTex(v); }
-      for (const o of [m.face, m.lid]) { o.position.x = two ? (i ? 1 : -1) * (b.w / 2 - (wide(v) / 2 + .1) * k) : 0; o.scale.setScalar(k); }
+      if (v !== m.v) { m.v = v; m.face.material.map = m.lid.material.map = numberTex(v, long); }
+      for (const o of [m.face, m.lid]) { o.position.x = two ? (i ? 1 : -1) * (b.w / 2 - (wide(v) / 2 + .1) * k) : 0; o.scale.set(k * long, k, k); }
       m.face.visible = m.on; m.lid.visible = m.on && over > .02;
     });
   }
-  function stretch(b, w) {                            // moves the two halves of a block apart, so its rounded ends keep their shape
+  function stretch(b, w, h) {                         // moves the halves of a block apart, so its rounded ends and edges keep their shape
     const at = b.body.geometry.attributes.position;
     b.base ||= Float32Array.from(at.array);
-    for (let i = 0; i < at.array.length; i += 3) at.array[i] = b.base[i] + Math.sign(b.base[i]) * (w - b.made) / 2;
+    for (let i = 0; i < at.array.length; i += 3) {
+      at.array[i] = b.base[i] + Math.sign(b.base[i]) * (w - b.made) / 2;
+      if (b.base[i + 1] > b.tall / 2) at.array[i + 1] = b.base[i + 1] + h - b.tall;
+    }
     at.needsUpdate = true;
     b.body.geometry.computeBoundingSphere();
     b.w = w; b.u.uHalf.value.x = w / 2;
+    b.h = b.u.uH.value = b.foot.uH.value = h;
+    for (const { face, lid } of b.marks) { face.position.y = h - .255; lid.position.y = h + .004; }
   }
 
   /* ---- where a block meets its sheet: contact shade, and the colour the lamp carries through it ---- */
@@ -390,7 +397,7 @@ struct Surf { vec3 col, glow, n, tint; float rough, ao, clear, solid; };${code}`
       const b = blocks[k.id], t = k.dur ? clamp((clock - k.t0) / k.dur) : 1;
       if (k.at) pt.set(...k.at);
       else if (!b) {                                                // at the far end of the fence, or as far along it as the stage and the view buttons leave room
-        const [x, y] = project(pt.copy(fence.position).add(fence.tip)), [, y1] = project(Q1.copy(fence.position).add(fence.toe)), top = x + k.wide / 2 > w - 132 ? 88 : 36;
+        const [x, y] = project(pt.copy(fence.position).add(fence.tip)), [, y1] = project(Q1.copy(fence.position).add(fence.toe)), top = !phone.matches && x + k.wide / 2 > w - 132 ? 88 : 36;
         pt.lerp(Q1, y < top && y1 > y ? Math.min(.8, (top - y) / (y1 - y)) : 0);
       }
       else {
@@ -413,7 +420,7 @@ struct Surf { vec3 col, glow, n, tint; float rough, ao, clear, solid; };${code}`
       k.el.style.setProperty('--at', clamp(x - cx + k.wide / 2, 9, k.wide - 9).toFixed(1) + 'px');        // the stem stays on its place when the edge of the stage pushes the name aside
       k.el.style.transform = `translate(${(cx - k.wide / 2).toFixed(1)}px,${(k.side === 'up' ? y - k.stem - 21 : y + k.stem).toFixed(1)}px)`;
       if (k.fresh) { k.el.style.opacity = 1; k.fresh = false; }
-      if (k.id === 'fence') k.el.style.opacity = cx + half > w - 132 && y - k.stem < 80 ? 0 : 1;      // not under the view buttons
+      if (k.id === 'fence') k.el.style.opacity = !phone.matches && cx + half > w - 132 && y - k.stem < 80 ? 0 : 1;      // not under the view buttons
     });
     return busy;
   }
@@ -423,7 +430,11 @@ struct Surf { vec3 col, glow, n, tint; float rough, ao, clear, solid; };${code}`
     const sa = Math.sin(v.az), ca = Math.cos(v.az), se = Math.sin(v.el), ce = Math.cos(v.el);
     R.set(ca, 0, -sa); U.set(-sa * se, ce, -ca * se); C.set(sa * ce, se, ca * ce);
   };
-  const inset = () => h - under < 340 ? [12, 12, 40 + 22 * over, 30 + under] : [30, 30, 66, 44 + under];   // left, right, top, bottom
+  // left, right, top, bottom. Seen from above, the rows go straight across, so there has to be more room where the view buttons are
+  const inset = () => {
+    const small = h - under < 340, side = small ? 12 : 30, [above, below] = small ? phone.matches ? [40, 30 + 22 * over] : [40 + 22 * over, 30] : phone.matches ? [66 - 14 * over, 44 + 14 * over] : [66, 44];
+    return [side, side, above, below + under];
+  };
   const project = p => {
     const [l, r, t, b] = inset();
     return [(p.dot(R) - view.a) * view.z + (w + l - r) / 2, (h + t - b) / 2 - (p.dot(U) - view.b) * view.z];
@@ -575,7 +586,7 @@ struct Surf { vec3 col, glow, n, tint; float rough, ao, clear, solid; };${code}`
       blocks = made.map((m, id) => {
         const g = new THREE.Group(), u = dials();
         u.uBase.value.copy(HUE[0]); u.uH.value = m.h; u.uHalf.value.set(m.w / 2, m.d / 2);
-        const body = new THREE.Mesh(plate(m.w, m.d, m.h, m.corner || BLOCK.corner, BLOCK.edge, EDGE + 1), skin(blockSkin, u));
+        const body = new THREE.Mesh(plate(m.w, m.d, m.h, m.corner || BLOCK.corner, m.edge || BLOCK.edge, EDGE + 1), skin(blockSkin, u));
         body.castShadow = body.receiveShadow = true;
         const foot = new THREE.Mesh(footGeo, footMat()), marks = m.marks.map(v => mark(v, m));
         foot.material.uniforms.uH.value = m.h; foot.material.uniforms.uHalf = u.uHalf; foot.position.y = .008; foot.renderOrder = -1; foot.frustumCulled = false;
@@ -583,7 +594,7 @@ struct Surf { vec3 col, glow, n, tint; float rough, ao, clear, solid; };${code}`
         live.add(g);
         const p = layout.place(tr, tr.steps[0], id);
         g.position.set(p.x, p.y, p.z);
-        const b = { g, u, body, marks, pad: foot.material, foot: foot.material.uniforms, h: m.h, d: m.d, w: m.w, made: m.w, w0: m.w, w1: m.w, p0: V(), p1: V(), c0: HUE[0].clone(), c1: HUE[0], ink: INK[0].clone(), i0: INK[0].clone(), i1: INK[0], k0: 1, gone: false, hop: 0, t0: 0, dur: 0 };
+        const b = { g, u, body, marks, pad: foot.material, foot: foot.material.uniforms, h: m.h, tall: m.h, h0: m.h, h1: m.h, d: m.d, w: m.w, made: m.w, w0: m.w, w1: m.w, long: m.long, p0: V(), p1: V(), c0: HUE[0].clone(), c1: HUE[0], ink: INK[0].clone(), i0: INK[0].clone(), i1: INK[0], k0: 1, gone: false, hop: 0, t0: 0, dur: 0 };
         label(b, m.marks);
         return b;
       });
@@ -604,7 +615,7 @@ struct Surf { vec3 col, glow, n, tint; float rough, ao, clear, solid; };${code}`
       const p = layout.place(tr, st, id), on = (sheets.find(({ c }) => p.x > c.x && p.x < c.x + c.w && p.z > c.z && p.z < c.z + c.d) || sheets[0]).c;
       b.p0.copy(b.g.position); b.c0.copy(b.u.uBase.value); b.c1 = HUE[p.lane]; b.i0.copy(b.ink); b.i1 = INK[p.lane];
       b.p1.set(p.x, p.y, p.z);
-      b.w0 = b.w; b.w1 = p.w || b.w; b.text = p.marks; b.k0 = b.g.scale.x; b.gone = !!p.gone; b.up = !!p.up; b.stay = b.gone && !b.g.visible; b.pale = !!p.pale && !b.c0.equals(b.c1);
+      b.w0 = b.w; b.w1 = p.w || b.made; b.h0 = b.h; b.h1 = p.h || b.tall; b.text = p.marks; b.k0 = b.g.scale.x; b.gone = !!p.gone; b.up = !!p.up; b.stay = b.gone && !b.g.visible; b.pale = !!p.pale && !b.c0.equals(b.c1);
       b.foot.uTint.value = HUE[p.lane];
       b.foot.uClip.value.set(on.x - p.x + GAP[0], on.x + on.w - p.x - GAP[0], on.z - p.z + GAP[1], on.z + on.d - p.z - GAP[1]);       // its light stops at the edge of the sheet
       const far = Math.hypot(b.p1.x - b.p0.x - (b.w1 - b.w0) / 2, b.p1.y - b.p0.y, b.p1.z - b.p0.z);      // measured at its left end, so a block that only grows stays down
@@ -659,11 +670,11 @@ struct Surf { vec3 col, glow, n, tint; float rough, ao, clear, solid; };${code}`
       for (const k of s.trays) { const e = ease(along(k)); k.r.lerpVectors(k.r0, k.r1, e); k.c.lerpColors(k.c0, k.c1, e); }
     }
     for (const b of blocks) {
-      const t = along(b), e = ease(t), rise = b.hop * 4 * e * (1 - e), w = b.w0 + (b.w1 - b.w0) * e;
+      const t = along(b), e = ease(t), rise = b.hop * 4 * e * (1 - e), w = b.w0 + (b.w1 - b.w0) * e, h = b.h0 + (b.h1 - b.h0) * e;
       b.g.position.lerpVectors(b.p0, b.p1, e).y += rise;
       b.g.scale.setScalar(b.k0 + ((b.gone ? .94 : 1) - b.k0) * e);       // a used up block ends just inside the one that took it in
       b.g.visible = !b.gone || t < 1 && !b.stay;
-      if (w !== b.w) stretch(b, w);
+      if (w !== b.w || h !== b.h) stretch(b, w, h);
       if (b.text) label(b, t < .5 ? b.marks.map(m => m.v) : b.text);
       b.u.uBase.value.lerpColors(b.c0, b.c1, e);
       if (b.pale && t < 1) b.u.uBase.value.lerp(HUE[IN], 1 - Math.abs(2 * e - 1));      // halfway between two strong colours is a muddy one

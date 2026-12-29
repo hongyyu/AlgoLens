@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Random Pick with Weight visualizer</title>
+<meta name="description" content="Step through picking an index as often as its weight says in 3D, with prefix sums and a binary search or by walking along the weights, while the Java code highlights line by line, and see what two common mistakes get wrong. LeetCode 528, Random Pick with Weight.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="../../shared/theme.js"></script>
+<link rel="icon" href="../../images/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="../../images/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:wght@400..700&family=Google+Sans+Flex:ROND,wght@100,400..800&display=swap">
+<link rel="stylesheet" href="../shared/page.css">
+</head>
+<body>
+
+<header>
+  <div class="brand"><a href="../../index.html"><img src="../../images/logo.webp" width="20" height="20" alt="">Kiwiledge</a><h1 class="long longer">Random Pick with Weight</h1></div>
+  <form id="listForm" novalidate>
+    <label for="list" class="mono">w =</label>
+    <input id="list" class="mono" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" aria-describedby="listError">
+    <label for="picks" class="mono">picks =</label>
+    <input id="picks" class="mono short" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" aria-describedby="listError">
+    <input type="submit" hidden>
+  </form>
+  <div class="fills" role="group" aria-label="Fill the list">
+    <button type="button" id="fill-random" data-fill="random">Random</button>
+    <button type="button" id="fill-equal" data-fill="equal">All equal</button>
+    <button type="button" id="fill-heavy" data-fill="heavy">One heavy one</button>
+  </div>
+  <label class="size" for="size"><span>Weights</span> <output id="sizeOut" for="size">4</output><input id="size" type="range" min="1" max="7" value="4"></label>
+  <button class="theme" type="button" hidden></button>
+  <p id="listError" role="alert" hidden></p>
+</header>
+
+<nav id="tabs" aria-label="Version of the code to run">
+  <div class="fam" role="group" aria-labelledby="fam1" style="flex-grow:2"><span id="fam1">Solutions</span><div>
+    <button type="button" id="k-prefix" data-kind="prefix"><b>Search the sums</b><small></small></button>
+    <button type="button" id="k-walk" data-kind="walk"><b>Walk along</b><small></small></button>
+  </div></div>
+  <div class="fam" role="group" aria-labelledby="fam2" style="flex-grow:2"><span id="fam2">Common mistakes</span><div>
+    <button type="button" id="k-late" data-kind="late"><b>First spot too early</b><small></small></button>
+    <button type="button" id="k-even" data-kind="even"><b>Weights ignored</b><small></small></button>
+  </div></div>
+</nav>
+
+<script src="../shared/frame.js"
+  data-scene="the weights in a line, their sums, and the picks"
+  data-over="Skip to the next pick"
+  data-timeline="Each bar is one call of pickIndex(), and the smaller ones below it are the rounds of its search."
+  data-work="Picked" data-work-title="How many picks have been made."
+  data-answer="Looked at" data-answer-title="How many steps the calls took."></script>
+<script id="three" defer src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.159.0/three.min.js"></script>
+<script src="../shared/look.js"></script>
+<script src="../shared/scene.js"></script>
+<script src="../shared/player.js"></script>
+<script src="../shared/board.js"></script>
+<script src="../shared/search.js"></script>
+<script src="../shared/inputs.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

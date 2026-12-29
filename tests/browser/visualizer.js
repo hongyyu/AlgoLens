@@ -132,7 +132,7 @@ export function visualizer(folder, { opens, tabs, mistakes = {}, ends, typed, re
       await expect(buttons.first()).toHaveAttribute('aria-pressed', 'true');             // typed input has no kind to keep
       await buttons.last().click();
     }
-    for (const n of [most, least, 5]) {
+    for (const n of [most, least, Math.min(5, most)]) {
       await slider.fill(`${n}`);
       await expect(page.locator('#sizeOut')).toHaveText(`${n}`);
       await expect.poll(async () => size(await page.evaluate(() => state))).toBe(n);

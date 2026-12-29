@@ -37,12 +37,13 @@ export function fitsTheBoard(run, code, { layout, LANE }, about) {
   assert.ok(blocks.every(({ marks }) => marks.length === 1));
   for (const sheet of sheets) for (const size of ['x', 'y', 'z', 'w', 'd', 'high']) assert.ok(Number.isFinite(sheet[size]), `${size} of a sheet, ${about}`);
   run.steps.forEach((step, i) => {
-    const where = `step ${i}, ${about}`, places = blocks.map((_, id) => layout.place(run, step, id)), seen = places.filter(place => !place.gone);
+    const where = `step ${i}, ${about}`, places = blocks.map(({ w, h }, id) => ({ w, h, ...layout.place(run, step, id) })), seen = places.filter(place => !place.gone);
     assert.equal(step.i, i);
     assert.equal(step.at.length, blocks.length, `a block has no place at ${where}`);
-    places.forEach(({ x, z, lane, marks }, id) => {
-      const sheet = sheets[step.at[id].sheet];
-      assert.ok(x - .37 > sheet.x && x + .37 < sheet.x + sheet.w && z - .37 > sheet.z && z + .37 < sheet.z + sheet.d, `a block sticks out of its sheet at ${where}`);
+    places.forEach(({ x, z, w, h, lane, marks }, id) => {
+      const sheet = sheets[step.at[id].sheet], half = w / 2;
+      assert.ok(x - half > sheet.x && x + half < sheet.x + sheet.w && z - .37 > sheet.z && z + .37 < sheet.z + sheet.d, `a block sticks out of its sheet at ${where}`);
+      assert.ok(half >= (blocks[id].corner ?? .2) && h >= .4 && h < sheet.high, `a block has an odd size at ${where}`);
       assert.ok(LANE[lane] && marks[0] !== undefined, where);
     });
     const here = step.at.filter(place => !place.gone);
@@ -50,10 +51,10 @@ export function fitsTheBoard(run, code, { layout, LANE }, about) {
       assert.ok(sheets[sheet].start <= i, `a block stands on a sheet that is not there yet at ${where}`);
       if (level) assert.ok(here.some(b => b.sheet === sheet && b.col === col && b.row === row && (b.level || 0) === level - 1), `a block in a pile stands on nothing at ${where}`);
     }
-    seen.forEach((a, k) => { for (const b of seen.slice(k + 1)) assert.ok(a.y !== b.y || Math.abs(a.x - b.x) > .75 || Math.abs(a.z - b.z) > .75, `two blocks in one place at ${where}`); });
+    seen.forEach((a, k) => { for (const b of seen.slice(k + 1)) assert.ok(a.y !== b.y || Math.abs(a.x - b.x) > (a.w + b.w) / 2 + .009 || Math.abs(a.z - b.z) > .75, `two blocks in one place at ${where}`); });
     const tags = layout.tags(run, step), names = tags.map(tag => tag.name);
     assert.equal(new Set(names).size, names.length, `two tags have the same name at ${where}: ${names}`);
-    for (const tag of tags) assert.ok(tag.at ? tag.at.every(Number.isFinite) : places[tag.id] && !places[tag.id].gone, `the tag ${tag.name} belongs to nothing at ${where}`);
+    for (const tag of tags) assert.ok(tag.id === 'fence' ? step.line !== null : tag.at ? tag.at.every(Number.isFinite) : places[tag.id] && !places[tag.id].gone, `the tag ${tag.name} belongs to nothing at ${where}`);
     for (const [id, trays] of Object.entries(layout.trays(run, step))) {
       assert.ok(trays.length <= sheets[id].trays, `too many trays at ${where}`);
       for (const [lane, x0, x1, z0, z1] of trays) assert.ok([x0, x1, z0, z1].every(Number.isFinite) && (x0 < x1 || Math.abs(x0 - x1 - .4) < 1e-9) && z0 < z1 && lane < DONE, `a tray at ${where}`);
