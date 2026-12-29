@@ -54,16 +54,21 @@ h1{margin:0;font-size:28px;line-height:1.05;font-weight:700;letter-spacing:-.03e
 #size::-webkit-slider-thumb{appearance:none;width:20px;height:20px;margin-top:-6px;border:3px solid var(--raise);border-radius:50%;background:var(--ink);box-shadow:0 1px 3px var(--drop)}
 #size::-moz-range-thumb{width:14px;height:14px;border:3px solid var(--raise);border-radius:50%;background:var(--ink);box-shadow:0 1px 3px var(--drop)}
 #listError{flex-basis:100%;margin:0;color:var(--equal);font-weight:600}
-@media(min-width:1200px){.theme{margin-left:auto}}
-@media(max-width:1199px){.size,.theme{order:1}.size{margin-left:auto}#listForm{max-width:none}.fills{order:3;max-width:100%}}
+@media(min-width:1280px){.theme{margin-left:auto}}
+@media(max-width:1279px){.size,.theme{order:1}.size{margin-left:auto}#listForm{max-width:none}.fills{order:3;max-width:100%}}
 @media(max-width:700px){#listForm,#listError{order:2;flex-basis:100%}}
 @media(max-width:560px){header{gap:6px 10px;padding:0 6px}.size{flex:1 1 auto;justify-content:flex-end}#size{flex:0 1 104px;width:48px}
   .fills{flex:1 1 100%;padding-right:22px;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 26px),#0003);mask:linear-gradient(90deg,#000 calc(100% - 26px),#0003)}.fills button{flex:1 0 auto}}
 @media(max-width:370px){.size span{position:absolute;opacity:0;pointer-events:none}}
 /* beside a long title the input moves down to the buttons sooner, and a phone drops the slider's name */
-@media(max-width:1199px){.brand:has(.long)~#listForm{flex-basis:150px}}
+@media(max-width:1279px){.brand:has(.long)~#listForm{flex-basis:150px}}
 @media(max-width:900px){.brand:has(.long)~:is(#listForm,#listError){order:2}.brand:has(.long)~#listForm{flex-basis:45%}}
 @media(max-width:700px){.brand:has(.long)~#listForm{flex-basis:100%}}
+/* the start of a list always shows. Where that leaves no room for the buttons beside it, they go into the next row */
+@media(min-width:901px) and (max-width:1279px){
+  #size{width:80px}.fills button{padding:0 11px}.brand:has(.long)~#listForm{flex-basis:180px}
+  :is(#listForm,.brand:has(.long)~#listForm):has(input~input){flex-basis:275px}:is(#listForm,.brand:has(.long)~#listForm):has(input~input:not(.short)){flex-basis:325px}
+  :is(#listForm,.brand:has(.long)~#listForm):has(input.short~input.short,input:not(.short)~input:not(.short)~input:not(.short)){flex-basis:420px}}
 @media(max-width:480px){h1.long{font-size:24px}.brand:has(.long)~.size span{position:absolute;opacity:0;pointer-events:none}}
 @media(max-width:352px){h1.long{font-size:20px}}
 /* a title longer than that is smaller and gets two lines, or three */

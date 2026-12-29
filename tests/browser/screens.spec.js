@@ -20,7 +20,7 @@ for (const [width, height] of [[320, 568], [390, 844], [768, 1024], [1000, 700],
 for (const { folder } of Object.values(PAGES)) test(`${folder} fits every screen`, async ({ page }) => {
   await open(page, `${folder}/index.html`);
   const line = page.locator('#lineNow'), box = part => page.locator(part).boundingBox();
-  for (const [width, height] of [[320, 568], [375, 667], [390, 664], [768, 1024], [1000, 700], [1280, 800], [1920, 1080]]) {
+  for (const [width, height] of [[320, 568], [375, 667], [390, 664], [768, 1024], [1000, 700], [1133, 744], [1180, 820], [1280, 800], [1920, 1080]]) {
     const at = `${width} × ${height}`;
     await page.setViewportSize({ width, height });
     expect(await outside(page), at).toEqual([]);
@@ -35,6 +35,8 @@ for (const { folder } of Object.values(PAGES)) test(`${folder} fits every screen
       const [stage, pane] = [await box('#stage'), await box('#dock')];
       expect(pane.x > stage.x && pane.y > stage.y && pane.x + pane.width < stage.x + stage.width && pane.y + pane.height < stage.y + stage.height, at).toBe(true);
       await expect(line).toBeHidden();
+      // a box shows all that is typed in it, or at least the start of it
+      expect(await page.locator('#listForm input[type=text]').evaluateAll(boxes => boxes.filter(box => box.clientWidth < 60 && box.scrollWidth > box.clientWidth + 2).map(box => `${box.id} is ${box.clientWidth} wide`)), at).toEqual([]);
     }
   }
 });
