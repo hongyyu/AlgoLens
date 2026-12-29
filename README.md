@@ -15,7 +15,7 @@ Step through algorithms in 3D while the code runs beside them.
 ## What is here
 
 - **3D visualizers.** Play an algorithm step by step on your own input, forwards or backwards, with the matching line of Java highlighted.
-- **[A list of questions](https://hongyyu.github.io/AlgoLens/types.html).** 248 LeetCode questions in 14 algorithm types, with the most common in interviews first. A question with a visualizer opens it, and the rest open on LeetCode.
+- **[A list of questions](https://hongyyu.github.io/AlgoLens/types.html).** 248 LeetCode questions in 14 algorithm types, with the most common in interviews first. Each question is a card with a link to LeetCode, and a card with a picture opens the visualizer.
 - **A cube that solves itself.** It is on the main page. Drag to turn it, or pause it with the button in the corner.
 
 ## Controls
@@ -122,7 +122,7 @@ Put the question's number in a type and its name in `QUESTIONS`.
 | Page | Files |
 | --- | --- |
 | Main page, `index.html` | `home/solver.js` solves the cube, with no drawing. `home/home.js` draws and moves it, and `home/home.css` is how the page looks. |
-| Algorithm types, `types.html` | `types/catalog.js` is the list and `types/types.js` draws it. Every type has its own link, such as `types.html#linked-list`. |
+| Algorithm types, `types.html` | `types/catalog.js` is the list and `types/types.js` draws it. All types share one template: the same card for every question, with a picture if it has a visualizer. Every type has its own link, such as `types.html#linked-list`. |
 | Visualizers, `algorithms/<name>/` | `engine.js` runs the algorithm and records a snapshot after every step, with no drawing. `app.js` has the input, the tabs and the numbers beside the playback keys. `layout.js` says where the blocks and sheets of a snapshot stand in 3D, on pages that do not use the shared `board.js`. |
 
 ### Shared files

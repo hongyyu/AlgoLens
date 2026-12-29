@@ -36,6 +36,7 @@ test('every 3D page is complete and can be found from a type', () => {
   for (const [n, { folder, about, picture }] of Object.entries(PAGES)) {
     assert.ok(QUESTIONS[n] && types.some(type => listed(type).includes(+n)), `${folder} is not under any type`);
     assert.ok(about && picture, `${folder} needs a description and words for its picture`);
+    assert.ok(!/"/.test(about + picture), `${folder} has a " in one of them, which ends an attribute in types.js`);
     for (const name of ['index.html', 'cover.webp', 'cover-dark.webp']) assert.ok(existsSync(file(`${folder}/${name}`)), `${folder}/${name} is missing`);
   }
 });
