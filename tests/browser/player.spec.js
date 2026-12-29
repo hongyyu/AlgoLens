@@ -56,7 +56,7 @@ for (const [number, { folder }] of Object.entries(PAGES)) test.describe(QUESTION
       await version.click();
       await page.locator('#copy').click();
       const shown = await page.locator('#lines code').evaluateAll(lines => lines.map(line => { line = line.cloneNode(true); line.querySelector('u')?.remove(); return line.textContent.trimEnd(); }));
-      expect(shown.join('\n')).toMatch(/^class \w+( extends .+)? \{$/m);
+      expect(shown.join('\n')).toMatch(/^(public )?class \w+( extends .+)? \{$/m);
       await expect.poll(() => page.evaluate(() => navigator.clipboard.readText()), await version.innerText()).toBe(shown.join('\n'));
     }
     await expect(button(page, 'Copied')).toBeVisible();

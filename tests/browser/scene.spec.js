@@ -6,7 +6,7 @@ test.use({ three: true, viewport: { width: 1000, height: 640 } });
 test.describe.configure({ timeout: 90_000 });
 
 const SORT = 'algorithms/sort-list/index.html', MERGE = 'algorithms/merge-intervals/index.html', HEAP = 'algorithms/kth-largest-element-in-an-array/index.html', PAIRS = 'algorithms/largest-number/index.html', AVERAGE = 'algorithms/moving-average-from-data-stream/index.html';
-const REVERSE = 'algorithms/reverse-linked-list/index.html', CYCLE = 'algorithms/linked-list-cycle/index.html';
+const REVERSE = 'algorithms/reverse-linked-list/index.html', CYCLE = 'algorithms/linked-list-cycle/index.html', RANGE = 'algorithms/find-first-and-last-position-of-element-in-sorted-array/index.html';
 const canvas = page => page.locator('#stage canvas');
 const ready = page => expect(page.locator('#views')).toBeVisible({ timeout: 30_000 });
 const show = async (page, url) => {
@@ -39,7 +39,7 @@ const picture = page => page.evaluate(() => {
 });
 const PLAIN = { less: 0, equal: 0, greater: 0 }, SOME = 60;            // a block covers a few hundred of these pixels
 
-for (const [number, { folder }] of Object.entries(PAGES)) test(`${QUESTIONS[number][0]}: at every step of every version, every block stands where layout.js puts it`, async ({ page }) => {
+for (const [number, { folder }] of Object.entries(PAGES)) test(`${QUESTIONS[number][0]}: at every step of every version, every block stands where layout.js puts it, and is as large as it says`, async ({ page }) => {
   await show(page, `${folder}/index.html`);
   await expect(page.locator('#no3d')).toBeHidden();
   expect(await page.evaluate(() => scene.detail)).toBe(0);             // the simplest look, because the processor has to draw it
@@ -53,8 +53,9 @@ for (const [number, { folder }] of Object.entries(PAGES)) test(`${QUESTIONS[numb
         drawn.clear();
         go(i, 0);
         scene.update(.05);
-        const places = [...drawn].filter(object => object.isGroup).map(group => group.position);
-        const lost = layout.blocks(run).map((_, id) => layout.place(run, s, id)).filter(({ x, y, z }) => !places.some(at => Math.hypot(at.x - x, at.y - y, at.z - z) < 1e-6));
+        const groups = [...drawn].filter(object => object.isGroup), near = (a, b) => Math.abs(a - b) < 1e-4;
+        const fits = ({ children }, { w, h }) => { const { geometry } = children.find(part => part.castShadow); geometry.computeBoundingBox(); const { min, max } = geometry.boundingBox; return near(max.x - min.x, w) && near(max.y - min.y, h); };
+        const lost = layout.blocks(run).map(({ w, h }, id) => ({ w, h, ...layout.place(run, s, id) })).filter(place => !groups.some(group => group.position.distanceTo(place) < 1e-6 && (place.gone || fits(group, place))));
         return lost.length ? [`${lost.length} blocks at step ${i} of ${tab.querySelector('b').textContent}`] : [];
       });
     });
@@ -206,6 +207,21 @@ test('the name of a sheet covers no block of the sheet below it', async ({ page 
     }));
   });
   expect(covered).toEqual({ stream: 0, window: 0, returns: 0 });
+});
+
+test('on a phone, no name lies under the view buttons, from the side or from above', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await show(page, RANGE);
+  const hidden = () => page.evaluate(() => run.steps.flatMap((s, i) => {                // low, mid and high, which stand one above the other when they meet
+    go(i, 0);
+    scene.update(.25);
+    const { left, right, top, bottom } = document.getElementById('views').getBoundingClientRect();
+    return [...document.querySelectorAll('.tag')].filter(tag => { const at = tag.getBoundingClientRect(); return tag.style.opacity !== '0' && at.right > left && at.left < right && at.bottom > top && at.top < bottom; }).map(tag => `${tag.textContent} at step ${i}`);
+  }));
+  expect(await hidden()).toEqual([]);
+  await button(page, 'From above').click();
+  expect(await hidden()).toEqual([]);
 });
 
 test('dragging turns the view, and Reset view turns it back', async ({ page }) => {

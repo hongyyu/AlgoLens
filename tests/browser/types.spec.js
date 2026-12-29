@@ -62,7 +62,8 @@ test('names with signs in them get the address LeetCode uses', async ({ page }) 
     ['N-Queens II', 'n-queens-ii'], ['Two Sum II - Input Array Is Sorted', 'two-sum-ii-input-array-is-sorted'],
     ['Implement Trie (Prefix Tree)', 'implement-trie-prefix-tree'], ['Range Sum Query 2D - Immutable', 'range-sum-query-2d-immutable']
   ]) {
-    await expect(page.locator('.rows a').filter({ has: page.getByText(name, { exact: true }) }).first()).toHaveAttribute('href', `https://leetcode.com/problems/${address}/`);
+    const here = Object.keys(PAGES).some(n => QUESTIONS[n][0] === name);                 // the folder of a visualizer has the same name
+    await expect(page.locator('article a').filter({ has: page.getByText(name, { exact: true }) }).first()).toHaveAttribute('href', here ? `algorithms/${address}/index.html` : `https://leetcode.com/problems/${address}/`);
   }
 });
 
