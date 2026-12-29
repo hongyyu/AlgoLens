@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { visualizer } from '../load.js';
 
-const { numbers, number, letters, word, wordList, matrix, pairs, lists, calls, callText } = visualizer('remove-element', 'numbers, number, letters, word, wordList, matrix, pairs, lists, calls, callText');           // any page that uses it has them
+const { numbers, number, letters, phrase, word, wordList, matrix, pairs, lists, calls, callText } = visualizer('remove-element', 'numbers, number, letters, phrase, word, wordList, matrix, pairs, lists, calls, callText');           // any page that uses it has them
 const list = numbers({ least: 1, most: 4, low: -5, high: 20 }), one = number({ low: 1, high: 9 });
 
 test('a list can be written in many ways', () => {
@@ -31,6 +31,16 @@ test('one number is read on its own', () => {
   for (const text of ['', 'x', '0', '10', '1 2', '1.5', '[3]']) assert.deepEqual(one.read(text), { why: `"${text}" won't work. Use a whole number from 1 to 9.` });
 });
 
+test('a text with spaces can have quotes around it or be a list of characters, as LeetCode writes it', () => {
+  const text = phrase({ most: 12, allowed: 'a-zA-Z,', what: 'letters and commas' });
+  for (const typed of ['the sky, too', '"the sky, too"', ' the  sky,\ttoo ', '\u201cthe sky, too\u201d', '["t","h","e"," ","s","k","y",","," ","t","o","o"]']) assert.deepEqual(text.read(typed), { value: 'the sky, too' }, typed);
+  assert.deepEqual(text.read('a b!'), { why: '"!" won\'t work. Use only letters and commas.' });
+  assert.deepEqual(text.read('  '), { why: 'Type 1 to 12 characters. This has 0.' });
+  assert.deepEqual(text.read('one two three'), { why: 'Type 1 to 12 characters. This has 13.' });
+  assert.deepEqual(text.read('" "'), { value: ' ' }, 'a space in quotes is a text');
+  assert.ok(text.good('a b') && !text.good('a  b') && !text.good('a?') && !text.good('') && !text.good(null));
+});
+
 test('what was remembered is only used if it could have been typed', () => {
   for (const good of [[1], [-5, 20], [0, 0, 0, 0]]) assert.ok(list.good(good));
   for (const bad of [[], [1, 2, 3, 4, 5], [21], [1.5], ['1'], [null], [[2, 1]], '1', null, undefined, { length: 1 }]) assert.ok(!list.good(bad), JSON.stringify(bad));
@@ -52,10 +62,19 @@ test('a matrix can be written in many ways', () => {
 
 test('a matrix that cannot be used says why', () => {
   const box = matrix({ most: 3, low: -5, high: 20 }), size = 'Type 1 to 3 rows with 1 to 3 numbers each, like [[1,2],[3,4]].';
+  assert.equal(matrix({ most: 3, low: 0, high: 1 }).read('[[0,2]]').why, `"2" won't work. Use only 0 and 1.`);
   for (const [text, why] of [['', size], ['[[]]', size], ['[[1,2,3,4]]', size], ['1;2;3;4', size], ['[[1,2],[3]]', 'Every row has to be equally long. Row 1 has 2, and row 2 has 1.'],
     ['[[1,x]]', `"x" won't work. Use whole numbers from -5 to 20.`], ['[[21]]', `"21" won't work. Use whole numbers from -5 to 20.`]]) assert.deepEqual(box.read(text), { why }, text);
   for (const bad of [[], [[]], [1], [[1], [1, 2]], [[1, 2, 3, 4]], [[1], [2], [3], [4]], [[21]], [['1']], '1', null, undefined]) assert.ok(!box.good(bad), JSON.stringify(bad));
   assert.ok(box.good([[1, 2], [3, 4]]));
+});
+
+test('a matrix can need just so many rows', () => {
+  const like = '[[1],[2]]', box = matrix({ most: 3, low: -5, high: 20, exactly: 2, like }), size = `Type 2 rows with 1 to 3 numbers each, like ${like}.`;
+  for (const text of ['[[1,2],[-3,4]]', 'nums1 = [1,2], nums2 = [-3,4]', '1 2; -3 4']) assert.deepEqual(box.read(text), { value: [[1, 2], [-3, 4]] }, text);
+  for (const text of ['', '[[1,2]]', '[[1],[2],[3]]', '[[1,2,3,4],[1,2,3,4]]']) assert.deepEqual(box.read(text), { why: size }, text);
+  assert.ok(box.good([[1, 2, 3], [4, 5, 6]]));
+  for (const bad of [[[1]], [[1], [2], [3]], [[1], [2, 3]], [[1, 2, 3, 4], [1, 2, 3, 4]]]) assert.ok(!box.good(bad), JSON.stringify(bad));
 });
 
 const some = calls({ least: 1, most: 4, names: { push: number({ low: -9, high: 99 }), pop: null, peekFirst: null }, long: { showAndPeek: 'peekFirst' } });

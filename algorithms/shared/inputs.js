@@ -1,7 +1,7 @@
 /* The input and the tabs of a visualizer, for pages with one or more boxes to type in. A page's app.js calls page() with
      keep       the name its settings are remembered under
      start      the kind and the values it opens with, one value for every box, by the id of the box
-     boxes      { id: numbers(...), number(...), letters(...), wordList(...), matrix(...), pairs(...), lists(...) or
+     boxes      { id: numbers(...), number(...), letters(...), phrase(...), wordList(...), matrix(...), pairs(...), lists(...) or
                 calls(...) }: how the text of a box is read
      settle     what has to hold between the boxes: changes the new values so that they fit, or returns { box, why } if they cannot
      fills      { name: (pick, n, state) => values }, one for every data-fill button. pick(a, b) is a whole number from a to b. A page
@@ -13,7 +13,7 @@
      midway     the step that shows the idea, for the picture of the page
    and it hands player.js what that asks for. */
 const showList = list => `[${list.join(',')}]`;
-const whole = (low, high) => `Use whole numbers from ${low} to ${high}.`;
+const whole = (low, high) => high === low + 1 ? `Use only ${low} and ${high}.` : `Use whole numbers from ${low} to ${high}.`;
 
 const numbers = ({ least = 1, most, low, high, sorted = false }) => ({
   show: showList,
@@ -56,6 +56,21 @@ const letters = ({ least = 1, most, allowed, what }) => ({
   }
 });
 
+// a text with spaces, such as Step on no pets. LeetCode writes it in quotes, or as a list of its characters: ["S","t"," "]. Between two words,
+// and around them, there is never more than one space
+const phrase = ({ least = 1, most, allowed, what }) => {
+  const plain = text => text.replace(/\s+/g, ' '), bad = text => (text.match(RegExp(`[^ ${allowed}]`)) || [])[0];
+  return {
+    show: v => v,
+    good: v => typeof v === 'string' && v.length >= least && v.length <= most && !bad(v) && plain(v) === v,
+    read(text) {
+      const typed = text.trim().replace(/[\u201c\u201d]/g, '"').replace(/[\u2018\u2019]/g, "'"), list = /^\[.*\]$/.test(typed) && typed.match(/(["']).\1/g), value = plain(list ? list.map(c => c[1]).join('') : typed.replace(/^"(.*)"$/, '$1'));
+      if (bad(value)) return { why: `"${bad(value)}" won't work. Use only ${what}.` };
+      return value.length < least || value.length > most ? { why: `Type ${least} to ${most} characters. This has ${value.length}.` } : { value };
+    }
+  };
+};
+
 // words of small letters: eat tea ate, or ["eat","tea","ate"]
 const wordList = ({ least = 1, most, long }) => {
   const fits = v => typeof v === 'string' && RegExp(`^[a-z]{1,${long}}$`).test(v);
@@ -75,16 +90,16 @@ const rowsOf = text => (text.match(/\[[^[\]]*\]/g) || text.split(';')).map(row =
 const notFit = (bits, low, high) => bits.find(b => !/^-?\d+$/.test(b) || +b < low || +b > high);
 const showRows = rows => `[${rows.map(showList).join(',')}]`, wholeRows = rows => rows.map(row => row.map(b => +b + 0));
 
-// rows that are all equally long
-const matrix = ({ most, low, high }) => ({
+// rows that are all equally long. exactly is how many of them there have to be, if that is given, and like an example of such rows
+const matrix = ({ most, low, high, exactly = 0, like = '[[1,2],[3,4]]' }) => ({
   show: showRows,
-  good: rows => Array.isArray(rows) && rows.length > 0 && rows.length <= most && rows.every(row => Array.isArray(row) && row.length > 0 && row.length <= most && row.length === rows[0].length && row.every(x => Number.isInteger(x) && x >= low && x <= high)),
+  good: rows => Array.isArray(rows) && rows.length > 0 && (exactly ? rows.length === exactly : rows.length <= most) && rows.every(row => Array.isArray(row) && row.length > 0 && row.length <= most && row.length === rows[0].length && row.every(x => Number.isInteger(x) && x >= low && x <= high)),
   read(text) {
     const rows = rowsOf(text), bad = notFit(rows.flat(), low, high);
     if (bad !== undefined) return { why: `"${bad}" won't work. ${whole(low, high)}` };
     const uneven = rows.findIndex(row => row.length !== rows[0].length);
     if (uneven > 0) return { why: `Every row has to be equally long. Row 1 has ${rows[0].length}, and row ${uneven + 1} has ${rows[uneven].length}.` };
-    if (rows.length > most || !rows[0].length || rows[0].length > most) return { why: `Type 1 to ${most} rows with 1 to ${most} numbers each, like [[1,2],[3,4]].` };
+    if ((exactly ? rows.length !== exactly : rows.length > most) || !rows[0].length || rows[0].length > most) return { why: `Type ${exactly || `1 to ${most}`} rows with 1 to ${most} numbers each, like ${like}.` };
     return { value: wholeRows(rows) };
   }
 });
@@ -153,7 +168,7 @@ function page({ keep, start: first, boxes, settle = () => {}, fills, size, run: 
   KEEP = keep;
   state = { ...first, fill: '', base: 1, speed: 1 };
   makeRun = () => runOf(state.kind, values());
-  words = () => named[state.kind] || named;
+  words = () => { const own = named[state.kind]; return typeof own === 'object' ? own : named; };        // a kind can have the name of a variable
   midway = open;
 
   const fillSize = () => { slider.style.setProperty('--p', (slider.value - slider.min) / (slider.max - slider.min) * 100 + '%'); };        // the dark part of the slider

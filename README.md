@@ -94,6 +94,8 @@ Put the question's number in a type and its name in `QUESTIONS`.
    | An array or a table, with blocks in rows of cells | `algorithms/remove-element` |
    | A hash map | `algorithms/two-sum` |
    | A heap, drawn as a tree | `algorithms/k-closest-points-to-origin` |
+   | Two pointers that come from both ends | `algorithms/two-sum-ii-input-array-is-sorted` |
+   | A sliding window | `algorithms/longest-substring-without-repeating-characters` |
    | A binary search along a row | `algorithms/find-peak-element` |
    | A binary search for a number that stands nowhere yet | `algorithms/cutting-ribbons` |
    | A stack, with blocks in a pile | `algorithms/valid-parentheses` |
@@ -140,6 +142,7 @@ A change here shows on every page that uses the file:
 | `algorithms/shared/player.js` | Code panel, timeline, playback and remembering the last input. |
 | `algorithms/shared/board.js` | For blocks in rows of cells, in piles, or as the keys and values of a hash map: records the steps, and says where everything stands in 3D. |
 | `algorithms/shared/heap.js` | For heaps on that board: a binary heap that keeps its items in the order of Java's `PriorityQueue`, drawn as a tree. |
+| `algorithms/shared/pointers.js` | For two pointers on that board: they come from both ends, move apart, or are the two ends of a window. |
 | `algorithms/shared/search.js` | For binary searches on that board: low, mid and high, along a row of blocks or for a number that stands nowhere yet. |
 | `algorithms/shared/list.js` | For linked lists on that board: real nodes with a `next` pointer, and lists that go round in a ring. |
 | `algorithms/shared/calls.js` | For classes on that board: a series of calls, and a sheet with what each of them returned. |

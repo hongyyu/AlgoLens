@@ -54,16 +54,12 @@ function makeHunt(tape, sheet, ids, { col = 0, row = 0, first = 0, more = 0, wid
   });
 }
 
-/* low, mid and high have a cell each on a sheet of their own, and so has whatever else is found out in a round. names are all of these, and an
-   empty one leaves a gap. wide is how many columns a cell has, for long numbers. When mid becomes low or high, its block goes there. */
+/* low, mid and high have a cell each, made by makeCells() of board.js, and so has whatever else is found out in a round. names are all of these.
+   When mid becomes low or high, its block goes there. */
 function makeDial(tape, sheet, names, { wide = 1, ...about } = {}) {
-  const { at } = tape, ids = {}, { show = String } = about, seat = name => names.indexOf(name) * wide + (wide - 1) / 2, shape = wide > 1 ? { w: wide - .26, long: (wide - .26) / .6 } : {};
-  for (const name of names) if (name) ids[name] = tape.add('', { sheet, col: seat(name), gone: true }, .5, shape);
+  const { at } = tape, cells = makeCells(tape, sheet, names, { wide, show: about.show }), { ids } = cells;
   const dial = makeRounds(tape, { low: 0, mid: null, high: 0, wrong: false }, about);
-  return Object.assign(dial, {
-    ids, sheet: { cols: names.length * wide, print: names.flatMap(name => name ? [[seat(name), name, undefined, Math.min(wide, 1.6)]] : []) },
-    set(name, value, lane = IN) { Object.assign(at[ids[name]], { text: typeof value === 'number' ? show(value) : value, lane, col: seat(name), gone: false }); },
-    hide(...gone) { for (const name of gone) at[ids[name]].gone = true; },
+  return Object.assign(dial, cells, {
     to(change) {
       const { mid } = dial, end = mid === null ? null : ['low', 'high'].find(name => name in change && change[name] !== dial[name]);
       Object.assign(dial, change);
