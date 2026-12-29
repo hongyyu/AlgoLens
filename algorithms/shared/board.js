@@ -3,7 +3,8 @@
    An engine's run is { kind, steps, calls, blocks, board }, and board is
      sheets   [{ name, cols, rows, pitch, start, index }], back to front, each one step lower than the one behind it. pitch is how deep
               a row is, start the step the sheet fills in, index prints 0, 1, 2 along its front, and print has words that stand in
-              cells of it, [[col, text, row, room]], or along its front if there is no row. room is how many cells wide a word can be
+              cells of it, [[col, text, row, room]], or along its front if there is no row. room is how many cells wide a word can be.
+              One that is beside stands on the right of the one before it and just as high
      fence    how high the clear pane across all sheets is, on pages that have one, or a list of how high it is on each, 0 being none
      close    how many columns wide the view is when it follows the blocks of a step. It only does so if the whole scene is much smaller, so
               with more of them it is shown as a whole for longer
@@ -13,7 +14,8 @@
               or in every row if there is no row
      tags     { name, side, lane } with the id of a block or a cell [sheet, col, row]
      line     the column the pane stands before
-     edges    [[id, id]], lines between blocks on the sheet, as in a tree
+     edges    [[id, id]], lines between blocks on the sheet, as in a tree. With [id, id, lane, true] one has a colour, and a head on its way to
+              the second block
      ids, on  the blocks to follow when the scene is too small to read, and the sheet with the outline
      stale    nodes of a linked list whose next pointer is left over from before */
 const w = (lane, word) => `<b class="${LANE[lane]}">${word}</b>`;
@@ -71,6 +73,30 @@ function makePile(tape, sheet, col = 0, row = 0) {
   };
 }
 
+/* a queue: what joins stands at its end, and when the first one leaves, the others move up. Everything in it is a copy of a block, from which it
+   comes, and it goes back there when it leaves. high is how tall the copies are, front those of the rows in front, and most how long the queue has been,
+   for the size of its sheet. A long one goes on in the next row after so many */
+function makeQueue(tape, sheet, { row = 0, col = 0, high = .5, front = high, across = Infinity } = {}) {
+  const { at } = tape, items = [], seat = () => items.forEach(({ ids }, i) => ids.forEach((id, k) => Object.assign(at[id], { sheet, col: col + (across < Infinity ? i % across : i), row: row + k + Math.floor(i / across), level: 0 })));
+  const queue = {
+    items, most: 0, get size() { return items.length; }, get ids() { return items.flatMap(({ ids }) => ids); },
+    // item is whatever the engine wants to know about it, and mark another text than that of the block. more has other numbers that belong to it, for
+    // the rows in front
+    push(from, item, { mark, lane = IN, more = [] } = {}) {
+      const ids = [mark, ...more].map((text, k) => { const id = tape.copy(from, text); Object.assign(at[id], { gone: false, lane, h: k ? front : high, ...text === undefined ? {} : { text } }); return id; });
+      items.push({ id: ids[0], ids, from, item });
+      seat();
+      queue.most = Math.max(queue.most, items.length);
+      return ids[0];
+    },
+    // takes the first one out
+    shift() { const { ids, from, item } = items.shift(), { sheet, col, row, level = 0, h } = at[from]; for (const id of ids) Object.assign(at[id], { gone: true, sheet, col, row, level, h }); seat(); return item; },
+    // puts them in this order, for a priority queue that shows who comes next
+    sort(before) { items.sort((a, b) => before(a.item, b.item)); seat(); }
+  };
+  return queue;
+}
+
 /* a hash map: the keys stand side by side in a row, and each has its value in the row in front of it. With no values it is a set.
    New keys go to the end, and when one leaves, those behind it move up. The sheet needs a column more, for the names of the rows */
 function makeMap(tape, sheet, { row = 0, col = 1 } = {}) {
@@ -121,6 +147,22 @@ function makeGroups(tape, sheet, size, most) {
   };
 }
 
+// lists side by side in one row, with a gap between them. sizes says how long each of them will be
+function makeLists(tape, sheet, sizes, gap = .6) {
+  const starts = sizes.map((_, k) => sizes.slice(0, k).reduce((sum, size) => sum + size, 0) + k * gap), ids = sizes.map(() => []);
+  return {
+    ids, sheet: { cols: sizes.reduce((sum, size) => sum + size, 0) + Math.max(0, sizes.length - 1) * gap },
+    get made() { return ids.filter(list => list.length).length; }, get size() { return ids.flat().length; },
+    // a copy of a block goes to place i of list k
+    put(k, i, from, lane = IN, mark) {
+      const id = tape.copy(from, mark);
+      Object.assign(tape.at[id], { sheet, row: 0, col: starts[k] + i, level: 0, lane, gone: false, ...mark === undefined ? {} : { text: mark } });
+      return ids[k][i] = id;
+    },
+    text: () => `[${ids.filter(list => list.length).map(list => `[${list.filter(id => id !== undefined).map(id => tape.at[id].text ?? tape.blocks[id].marks[0]).join(', ')}]`).join(', ')}]`
+  };
+}
+
 /* the order in which a java.util.HashMap goes through its keys, whole numbers or texts, after a call with each of these. The hash of a key
    gives it a place in a table, which gets twice as large when it is three quarters full, or when too many keys share a place. put() puts a
    new key behind those that share its place. merge() and computeIfAbsent() put it before them, and let the table grow at the next call */
@@ -141,17 +183,18 @@ function hashOrder(calls, put = false) {
   return table.flat();
 }
 
-const CELL = { side: .4, back: .3, front: .3, index: .5, pitch: 1.1, level: .51 };
+const CELL = { side: .4, back: .3, front: .3, index: .5, pitch: 1.1, level: .51, apart: .7 };
 function plan(run) {                                  // where every sheet is, worked out once for a run
   if (run.plan) return run.plan;
   const tall = Math.max(.5, ...run.blocks.map(b => b.h), ...run.steps.flatMap(s => s.at.map(place => place.h || 0)));
-  let z = 0;
+  let z = 0, next = 0, last;
   return run.plan = run.board.sheets.map((sheet, id) => {
-    const { cols, rows = 1, pitch = CELL.pitch, index, print = [] } = sheet, y = -id * DROP, at = z, foot = index || print.some(([, , row]) => row === undefined);
+    const { cols, rows = 1, pitch = CELL.pitch, index, print = [], beside } = sheet, x0 = beside ? last.x0 + last.w + CELL.apart : 0, down = beside ? last.down : last ? last.down + 1 : 0, y = -down * DROP, at = beside ? last.z : next, foot = index || print.some(([, , row]) => row === undefined);
     const levels = Math.max(0, ...run.steps.flatMap(s => s.at.map(place => place.sheet === id && !place.gone && place.level || 0))) + 1;       // its highest pile
     const d = CELL.back + rows * pitch + (foot ? CELL.index : CELL.front), front = at + CELL.back + rows * pitch + .16;
-    z += d;
-    return { ...sheet, rows, high: tall + (levels - 1) * CELL.level, foot, front, print, y, z: at, d, w: cols + CELL.side * 2, x: col => CELL.side + col + .5, row: row => at + CELL.back + pitch * (row + .5), deep: pitch };
+    z = Math.max(z, at + d);
+    if (!run.board.sheets[id + 1]?.beside) next = z;
+    return last = { ...sheet, rows, high: tall + (levels - 1) * CELL.level, foot, front, print, x0, down, y, z: at, d, w: cols + CELL.side * 2, x: col => x0 + CELL.side + col + .5, row: row => at + CELL.back + pitch * (row + .5), deep: pitch };
   });
 }
 const cellAt = (run, [sheet, col, row = 0], side) => {
@@ -161,8 +204,8 @@ const cellAt = (run, [sheet, col, row = 0], side) => {
 
 const layout = {
   turn: [.14, .26], close: 17,
-  sheets: run => plan(run).map(({ y, z, w, d, start = 0, trays = 6, high }, id) => ({
-    id, level: id, tone: id, x: 0, y, z, w, d, high: high + (run.steps[0]?.next ? .8 : .4), start, end: run.steps.length, hold: .4, zoneStart: 0, trays
+  sheets: run => plan(run).map(({ x0, y, z, w, d, start = 0, trays = 6, high }, id) => ({
+    id, level: id, tone: id, x: x0, y, z, w, d, high: high + (run.steps[0]?.next ? .8 : .4), start, end: run.steps.length, hold: .4, zoneStart: 0, trays
   })),
   blocks: run => run.blocks.map(({ marks, h, ...more }) => ({ w: BLOCK.wide, d: BLOCK.wide, h, marks, ...more })),
   place(run, s, id) {
@@ -186,7 +229,7 @@ const layout = {
       const id = cell && tag.side === 'up' ? s.at.findIndex(({ sheet, col, row, gone }) => !gone && sheet === cell[0] && col === cell[1] && row === (cell[2] || 0)) : -1;      // over the block that stands there
       return id >= 0 ? { tier: 0, ...tag, id } : cell ? { tier: 0, ...tag, at: cellAt(run, cell, tag.side) } : { tier: 0, ...tag };
     }),
-    ...plan(run).flatMap(({ name, start = 0, y, z, d }, id) => name && s.i >= start ? { name, at: [CELL.side, y, id ? z + d - .1 : z + .1], side: id ? 'down' : 'up', left: id > 0, lane: IN, tier: 2 } : [])
+    ...plan(run).flatMap(({ name, start = 0, x0, y, z, d, beside }, id) => { const under = id > 0 && !beside; return name && s.i >= start ? { name, at: [x0 + CELL.side, y, under ? z + d - .1 : z + .1], side: under ? 'down' : 'up', left: under, lane: IN, tier: 2 } : []; })
   ],
   edges: (run, s) => s.edges,
   focus: (run, i) => { const { on, ids } = run.steps[i]; return ids?.length ? { on, blocks: ids } : { on, sheets: plan(run).flatMap(({ start = 0 }, id) => i >= start ? id : []) }; }

@@ -6,6 +6,7 @@ test.use({ three: true, viewport: { width: 1000, height: 640 } });
 test.describe.configure({ timeout: 90_000 });
 
 const SORT = 'algorithms/sort-list/index.html', MERGE = 'algorithms/merge-intervals/index.html', HEAP = 'algorithms/kth-largest-element-in-an-array/index.html', PAIRS = 'algorithms/largest-number/index.html', AVERAGE = 'algorithms/moving-average-from-data-stream/index.html';
+const COURSES = 'algorithms/course-schedule/index.html', ISLANDS = 'algorithms/number-of-islands/index.html';
 const REVERSE = 'algorithms/reverse-linked-list/index.html', CYCLE = 'algorithms/linked-list-cycle/index.html', RANGE = 'algorithms/find-first-and-last-position-of-element-in-sorted-array/index.html';
 const canvas = page => page.locator('#stage canvas');
 const ready = page => expect(page.locator('#views')).toBeVisible({ timeout: 30_000 });
@@ -20,10 +21,11 @@ const camera = page => page.evaluate(() => scene.camera());
 const settle = page => page.evaluate(() => { for (let i = 0; i < 60 && scene.update(.25); i++); scene.update(.25); });
 
 /* look() is there for the tests: it lets every movement finish, like settle(), and gives the pixels of a small copy of the picture.
+   look(false) only lets a quarter of a second pass.
    It draws and reads in one go, because a canvas forgets its picture once the browser has shown it. */
 test.beforeEach(({ page }) => page.addInitScript(() => {
-  window.look = () => {
-    for (let i = 0; i < 60 && scene.update(.25); i++);
+  window.look = (wait = true) => {
+    for (let i = 0; wait && i < 60 && scene.update(.25); i++);
     scene.update(.25);
     const copy = Object.assign(document.createElement('canvas'), { width: 400, height: 300 }).getContext('2d');
     copy.drawImage(document.querySelector('#stage canvas'), 0, 0, 400, 300);
@@ -141,6 +143,39 @@ test('the lines of a tree are in the picture, and are gone with it', async ({ pa
   await versions(page).filter({ hasText: 'Quickselect' }).click();       // an array has none
   await idea(page);
   expect(await differ(page, '', 'layout.edges = () => []; scene.show(step, 0);')).toBe(0);
+});
+
+test('a line with a colour of its own has it, and an arrow has a head as well', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await show(page, COURSES);
+  await page.evaluate(() => { window.lines = layout.edges; });
+  const only = change => `layout.edges = (run, s) => window.lines(run, s).map(([a, b, lane, head]) => ${change}); scene.show(step, 0);`;
+  expect(await page.evaluate(() => run.steps[step].edges.some(([,, lane, head]) => lane === GREATER && head))).toBe(true);
+  expect(await differ(page, '', only('[a, b, lane, false]')), 'without their heads').toBeGreaterThan(20);
+  expect(await differ(page, only('[a, b, lane, head]'), only('[a, b, IN, head]')), 'without their colour').toBeGreaterThan(20);
+  expect(await differ(page, only('[a, b, lane, head]'), 'layout.edges = window.lines; scene.setTrace(run, true); scene.show(step, 0);'), 'the same lines again').toBe(0);
+  // new ones grow from one block to the other, and plain ones without a colour are there at once
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const grows = lines => differ(page, `layout.edges = () => []; scene.show(step, 0); look(); layout.edges = ${lines}; scene.show(step, 1); const whole = look; window.look = () => { window.look = whole; return look(false); };`, '');
+  expect(await grows('window.lines'), 'while they grow').toBeGreaterThan(SOME);
+  expect(await grows('(run, s) => window.lines(run, s).map(([a, b]) => [a, b])'), 'plain ones').toBe(0);
+});
+
+test('a block too low for a number on its front has it on top, and a tall one in front', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await show(page, ISLANDS);
+  const shown = await page.evaluate(() => {
+    const { updateMatrix } = THREE.Object3D.prototype, groups = new Set;
+    THREE.Object3D.prototype.updateMatrix = function () { if (this.isGroup) groups.add(this); updateMatrix.call(this); };
+    look();
+    // of the two numbers of every block, the one that lies flat is on top
+    return run.steps[step].at.flatMap(({ gone, h }, id) => {
+      const group = gone ? null : [...groups].find(({ position }) => position.distanceTo(layout.place(run, run.steps[step], id)) < 1e-6), [face, lid] = group ? group.children.slice(-2) : [];
+      return group ? [[(h ?? run.blocks[id].h) < .3, face.visible && face.material.opacity > .9, lid.visible && lid.material.opacity > .9]] : [];
+    });
+  });
+  expect(shown.some(([low]) => low) && shown.some(([low]) => !low)).toBe(true);
+  expect(shown.filter(([low, front, top]) => front === low || top !== low)).toEqual([]);
 });
 
 test('two nodes that point at each other have an arc each, and one that points at itself has a loop', async ({ page }) => {

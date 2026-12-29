@@ -3,6 +3,7 @@
      want        (input) => the right answer, or if there are several of them, accepts (input, answer, run) => true for each
      solutions   the kinds that are always right
      mistakes    { kind: how many of the inputs it should get wrong at least }
+     nested      the kinds with recursion, whose bars are calls inside of calls
      counts      what else a run has to know without recording its steps, such as rounds
      java        { answer, line, more, also }: the Java of a method answer(String line), which gives an input to the class Solution and returns
                  its answer as JSON, the text of an input for it, and classes that the Solution needs. With also, names of numbers in a run,
@@ -10,12 +11,12 @@
    A run says what came out as answer, or that Java stops with an error (broken), or that it never ends (stuck). */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { barByBar, fitsTheBoard } from './board.js';
+import { barByBar, callByCall, fitsTheBoard } from './board.js';
 import { runJava, skip } from './java.js';
 
 const outcome = ({ answer, broken, stuck }) => stuck ? 'never ends' : broken ? 'error' : answer;
 
-export function pageTests(site, { inputs, want, accepts = (input, answer) => JSON.stringify(want(input)) === JSON.stringify(answer), solutions, mistakes, counts = [], java }) {
+export function pageTests(site, { inputs, want, accepts = (input, answer) => JSON.stringify(want(input)) === JSON.stringify(answer), solutions, mistakes, nested = [], counts = [], java }) {
   const { trace, listing, KINDS } = site, kinds = Object.keys(KINDS), wrong = Object.keys(mistakes);
   const every = check => { for (const kind of kinds) for (const input of inputs) check(kind, input, trace(kind, input), `${kind} on ${JSON.stringify(input)}`); };
   const isRight = (input, run) => !run.stuck && !run.broken && accepts(input, run.answer, run);
@@ -46,7 +47,7 @@ export function pageTests(site, { inputs, want, accepts = (input, answer) => JSO
 
   test('the player and the board can show every step, and the down arrow goes from bar to bar', () => every((kind, input, run, about) => {
     fitsTheBoard(run, listing(kind), site, about);
-    barByBar(run, about);
+    (nested.includes(kind) ? callByCall : barByBar)(run, about);
   }));
 
   test('counting without recording gives the same', () => every((kind, input, run, about) => {
@@ -67,7 +68,7 @@ export function pageTests(site, { inputs, want, accepts = (input, answer) => JSO
           turns = 0;
           try { return answer(line); }
           catch (IllegalStateException never) { return "\\"never ends\\""; }
-          catch (IndexOutOfBoundsException | ArithmeticException | NullPointerException error) { return "\\"error\\""; }
+          catch (IndexOutOfBoundsException | ArithmeticException | NullPointerException | NumberFormatException error) { return "\\"error\\""; }
         }
       }
       ${java.more || ''}`, kinds.flatMap(kind => inputs.map(input => [kind, java.line(input)])));
@@ -102,4 +103,30 @@ export function windowShown(run, { LANE }, { n, left = 'start', right = 'loop', 
     lanes.forEach((lane, i) => { if (!others(step, i)) assert.equal(lane, i < +from[0] ? 'done' : i > +to[0] ? 'in' : i === +to[0] ? newest : 'less', `place ${i} in step ${step.i}, ${about}`); });
   }
   return seen;
+}
+
+/* Trees for the tests of a page with a tree(): the ones that LeetCode shows, very small and very uneven ones, and many random ones. site needs
+   anyTree of shared/tree.js. */
+export function someTrees({ rng, anyTree }, seed, { most = 15, deep = 5, value } = {}) {
+  const random = rng(seed), pick = (a, b) => a + Math.floor(random() * (b - a + 1)), N = null;
+  return [[3, 9, 20, N, N, 15, 7], [1], [1, 2], [1, N, 2], [1, 2, 3], [1, 2, N, 3], [1, N, 2, N, 3], [1, 2, 3, 4, N, N, 5], [1, 2, 3, 4, 5, 6, 7], [-1, 0, -1, N, 0, 0]]
+    .concat(Array.from({ length: 200 }, (_, i) => { const levels = i % 7 === 6 ? deep - 1 : deep; return anyTree(pick, Math.min(1 + i % most, 2 ** levels - 1), levels, i % 3 === 0, value && (() => value(pick))); }));
+}
+
+/* Grids for the tests of a page with cells(): all that are very small, single rows and columns, and many random ones, some with few of the
+   first mark and some with many. marks has what can stand in a cell, and most the most rows and columns. */
+export function someGrids({ rng }, seed, { least = 1, most: [rows, cols], marks = '01', square = false, times = 200 }) {
+  const random = rng(seed), pick = (a, b) => a + Math.floor(random() * (b - a + 1)), make = (m, n, mark) => Array.from({ length: m }, () => Array.from({ length: n }, mark).join('')), small = [];
+  for (const [m, n] of [[1, 1], [1, 2], [2, 1], [2, 2], [1, 3], [2, 3]]) if (Math.min(m, n) >= least && (!square || m === n)) for (let k = 0; k < marks.length ** (m * n); k++) { let rest = k; small.push(make(m, n, () => { const mark = marks[rest % marks.length]; rest = Math.floor(rest / marks.length); return mark; })); }
+  return small.concat(Array.from({ length: times }, (_, i) => { const m = pick(least, rows), n = square ? m : pick(least, cols), share = [.5, .35, .65, .8][i % 4]; return make(m, n, () => random() < share ? marks[0] : marks[pick(1, marks.length - 1)]); }));
+}
+
+/* Graphs for the tests of a page with links between numbered nodes: small ones, and many random ones with 1 to most nodes, as [n, links]. more is how
+   many links there are at most beside one for every node. site needs anyLinks of shared/graph.js. */
+export function someLinks({ rng, anyLinks }, seed, { most = 8, least = 1, more = 4, times = 200, ...how } = {}) {
+  const random = rng(seed), pick = (a, b) => a + Math.floor(random() * (b - a + 1));
+  return Array.from({ length: times }, (_, i) => {
+    const n = least + i % (most - least + 1), order = how.ordered && Array.from({ length: n }, (_, i) => i).map(i => [random(), i]).sort(([a], [b]) => a - b).map(([, i]) => i);
+    return [n, anyLinks(pick, n, pick(Math.max(0, n - 3), n + more), { ...how, order })];
+  });
 }

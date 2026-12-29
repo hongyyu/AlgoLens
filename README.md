@@ -67,7 +67,7 @@ npm test
 
 The Java is compiled and run, so those tests are skipped if you have no JDK.
 
-GitHub Actions runs all the tests on every pull request and every push to `main`. The browser tests are shared out to four machines there, which work at the same time. If they get slow, give them a fifth in `.github/workflows/test.yml`.
+GitHub Actions runs all the tests on every pull request and every push to `main`. The browser tests are shared out to several machines there, which work at the same time. If they get slow, give them one more in `.github/workflows/test.yml`.
 
 Each push to `main` also publishes the site, and a reload in the browser then shows what is new.
 
@@ -100,6 +100,9 @@ Put the question's number in a type and its name in `QUESTIONS`.
    | A binary search for a number that stands nowhere yet | `algorithms/cutting-ribbons` |
    | A stack, with blocks in a pile | `algorithms/valid-parentheses` |
    | A linked list | `algorithms/reverse-linked-list` |
+   | A binary tree | `algorithms/binary-tree-level-order-traversal` |
+   | A grid that is searched cell by cell | `algorithms/number-of-islands` |
+   | A graph | `algorithms/clone-graph`, or `algorithms/course-schedule` if it has arrows |
    | A class that gets a series of calls | `algorithms/implement-stack-using-queues` |
    | Another kind of picture, such as a number line | `algorithms/merge-intervals`, which has a `layout.js` of its own |
 
@@ -140,11 +143,14 @@ A change here shows on every page that uses the file:
 | `algorithms/shared/scene.js` | Draws a snapshot with three.js and animates between them. |
 | `algorithms/shared/look.js` | Colours, light and materials of the scene, for both themes. The cube uses its light and colours too. |
 | `algorithms/shared/player.js` | Code panel, timeline, playback and remembering the last input. |
-| `algorithms/shared/board.js` | For blocks in rows of cells, in piles, or as the keys and values of a hash map: records the steps, and says where everything stands in 3D. |
+| `algorithms/shared/board.js` | For blocks in rows of cells, in piles, in a queue, or as the keys and values of a hash map: records the steps, and says where everything stands in 3D. |
 | `algorithms/shared/heap.js` | For heaps on that board: a binary heap that keeps its items in the order of Java's `PriorityQueue`, drawn as a tree. |
 | `algorithms/shared/pointers.js` | For two pointers on that board: they come from both ends, move apart, or are the two ends of a window. |
 | `algorithms/shared/search.js` | For binary searches on that board: low, mid and high, along a row of blocks or for a number that stands nowhere yet. |
 | `algorithms/shared/list.js` | For linked lists on that board: real nodes with a `next` pointer, and lists that go round in a ring. |
+| `algorithms/shared/tree.js` | For binary trees on that board: real nodes from a list like LeetCode's, and where they stand. |
+| `algorithms/shared/graph.js` | For graphs on that board: finds places for the nodes, so that few lines cross and none runs under another node. |
+| `algorithms/shared/grid.js` | For grids on that board: a block for every cell, and the cells beside each one. |
 | `algorithms/shared/calls.js` | For classes on that board: a series of calls, and a sheet with what each of them returned. |
 | `algorithms/shared/expression.js` | For the calculators: reads an expression, says what is wrong with it, and works it out. |
 | `algorithms/shared/inputs.js` | The boxes to type in, the buttons that fill them, the slider and the tabs, for pages that use `board.js`. |

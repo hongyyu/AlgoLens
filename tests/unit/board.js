@@ -13,6 +13,12 @@ export function barByBar(run, about) {
   return first;
 }
 
+// for versions with recursion, whose bars are calls inside of calls: every step has the depth of the call that it is in, so the down arrow goes past all
+// the calls that this one makes
+export function callByCall(run, about) {
+  run.steps.forEach(({ depth }, i) => assert.equal(depth, Math.max(1, ...run.calls.filter(({ start, end }) => start <= i && i < end).map(call => call.depth)), `the depth of step ${i}, ${about}`));
+}
+
 /* For the pages of calls.js, where every bar is a call. At the end the last sheet has every answer, blue if it is the one in want and
    pink if not. write is how a number that is not whole looks on its block. */
 export function answersStand(run, want, { LANE }, about, write = value => value.toFixed(2)) {
@@ -43,7 +49,7 @@ export function fitsTheBoard(run, code, { layout, LANE }, about) {
     places.forEach(({ x, z, w, h, lane, marks }, id) => {
       const sheet = sheets[step.at[id].sheet], half = w / 2;
       assert.ok(x - half > sheet.x && x + half < sheet.x + sheet.w && z - .37 > sheet.z && z + .37 < sheet.z + sheet.d, `a block sticks out of its sheet at ${where}`);
-      assert.ok(half >= (blocks[id].corner ?? .2) && h >= .4 && h < sheet.high, `a block has an odd size at ${where}`);
+      assert.ok(half >= (blocks[id].corner ?? .2) && (h >= .4 || h >= .18 && h <= .28) && h < sheet.high, `a block has an odd size at ${where}`);       // between these two, its number is neither on the front nor on top
       assert.ok(LANE[lane] && marks[0] !== undefined, where);
     });
     const here = step.at.filter(place => !place.gone);
@@ -65,8 +71,9 @@ export function fitsTheBoard(run, code, { layout, LANE }, about) {
       step.next.forEach((to, id) => { if (to >= 0) assert.ok(places[to] && !places[to].gone && !places[id].gone, `a link from or to nothing at ${where}`); });
       for (const id of step.stale) assert.ok(step.next[id] >= 0, `a link that is not there is left over at ${where}`);
     }
-    assert.ok(step.edges.length <= 64);
-    for (const id of step.edges.flat()) assert.ok(places[id] && !places[id].gone, `an edge to nothing at ${where}`);
+    assert.ok(step.edges.length <= 96);
+    for (const [a, b, lane = 0] of step.edges) assert.ok(a !== b && LANE[lane] && [a, b].every(id => places[id] && !places[id].gone), `an edge to nothing at ${where}`);
+    assert.equal(new Set(step.edges.map(([a, b]) => `${a} ${b}`)).size, step.edges.length, `two edges between the same blocks at ${where}`);
     const { blocks: follow, sheets: whole } = layout.focus(run, i);
     assert.ok(follow ? follow.every(id => places[id]) : whole.length, where);
   });

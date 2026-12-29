@@ -348,23 +348,41 @@ struct Surf { vec3 col, glow, n, tint; float rough, ao, clear, solid; };${code}`
     return busy;
   }
 
-  /* ---- edges: lines on the sheet from block to block, for trees and graphs ---- */
-  const lines = new THREE.InstancedMesh(new THREE.BoxGeometry(1, .02, .05), linkMat, 64), ahead = V(1, 0, 0);
-  let edges = [];
-  lines.frustumCulled = false; lines.count = 0;
-  world.add(lines);
+  /* ---- edges: lines on the sheet from block to block, for trees and graphs. One with a colour of its own is a bit wider ---- */
+  const lineMat = new THREE.MeshBasicMaterial(), lines = new THREE.InstancedMesh(new THREE.BoxGeometry(1, .02, .05), lineMat, 96), ahead = V(1, 0, 0), faint = hex('#fff');
+  // a flat arrowhead that points along x, for graphs with a direction
+  const arrow = new THREE.InstancedMesh(new THREE.ExtrudeGeometry(new THREE.Shape([[.13, 0], [-.12, .125], [-.06, 0], [-.12, -.125]].map(p => new THREE.Vector2(...p))), { depth: .02, bevelEnabled: false }).rotateX(Math.PI / 2).translate(0, .012, 0), lineMat, 96);
+  const edges = new Map;                              // by the two blocks: how much of each there is, and its colour. A plain one, with nothing but its blocks, comes and goes at once
+  for (const m of [lines, arrow]) { m.frustumCulled = false; m.count = 0; m.setColorAt(0, faint); world.add(m); }
+  function setEdges(list, dur) {
+    const seen = new Set;
+    for (const [a, b, ...own] of list) {
+      const [lane = IN, head = false] = own, id = `${a} ${b}`, old = edges.get(id), c1 = lane === IN ? linkMat.color : lane === DONE ? faint : HUE[lane];
+      seen.add(id);
+      edges.set(id, { a, b, head, plain: !own.length, v0: old ? old.v : own.length ? 0 : 1, v1: 1, c0: old ? old.c.clone() : c1.clone(), c: old ? old.c : hex('#fff'), c1, w0: old ? old.w : 1, w1: lane === IN || lane === DONE ? 1 : 1.6, v: 0, w: 1, t0: clock, dur });
+    }
+    for (const [id, k] of edges) if (!seen.has(id)) if (k.plain) edges.delete(id); else Object.assign(k, { v0: k.v, v1: 0, c0: k.c.clone(), w0: k.w, t0: clock, dur });
+  }
   function drawEdges() {
-    lines.count = edges.length;
-    if (!edges.length) return;
-    edges.forEach(([a, b], i) => {
-      const from = blocks[a], to = blocks[b];
+    let i = 0, n = 0, busy = false;
+    for (const [id, k] of edges) {
+      const t = k.dur ? clamp((clock - k.t0) / k.dur) : 1, e = ease(t), from = blocks[k.a], to = blocks[k.b];
+      if (t < 1) busy = true; else if (!k.v1) { edges.delete(id); continue; }
+      k.v = k.v0 + (k.v1 - k.v0) * e; k.w = k.w0 + (k.w1 - k.w0) * e; k.c.lerpColors(k.c0, k.c1, e);
       P0.copy(from.g.position).setY(from.p1.y + .02); P3.copy(to.g.position).setY(to.p1.y + .02);          // it stays on the sheet while a block is in the air
       dir.subVectors(P3, P0);
       const long = dir.length();
       quat.setFromUnitVectors(ahead, long ? dir.divideScalar(long) : ahead);
-      lines.setMatrixAt(i, mat.compose(P0.lerp(P3, .5), quat, one.set(long, 1, 1)));
-    });
-    lines.instanceMatrix.needsUpdate = true;
+      if (k.head) {                                   // it is past the middle, because a block would hide it at the end
+        arrow.setColorAt(n, k.c);
+        arrow.setMatrixAt(n++, mat.compose(pt.copy(P0).addScaledVector(dir, long * k.v * .62), quat, one.setScalar(k.v * (.85 + k.w * .15))));
+      }
+      lines.setColorAt(i, k.c);
+      lines.setMatrixAt(i++, mat.compose(P0.addScaledVector(dir, long * k.v / 2), quat, one.set(long * k.v, 1, k.w)));
+    }
+    lines.count = i; arrow.count = n;
+    for (const m of [lines, arrow]) if (m.count) m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true;
+    return busy;
   }
 
   /* ---- pointer names, as real text over the canvas ---- */
@@ -402,7 +420,7 @@ struct Surf { vec3 col, glow, n, tint; float rough, ao, clear, solid; };${code}`
       }
       else {
         pt.copy(b.g.position).x += k.end * (b.w / 2 - .16);
-        if (k.side === 'up') { pt.y += b.h + (arcs.visible ? .5 : .06) * (1 - over); pt.z -= (b.d / 2 + .03) * over; } else pt.z += b.d / 2 + .03;
+        if (k.side === 'up') { pt.y += b.h + (arcs.visible ? .5 : .06) * (1 - over); pt.z -= (b.d / 2 + .03) * Math.max(over, b.low); } else pt.z += b.d / 2 + .03;
       }
       k.p.copy(k.p0).lerp(pt, k.fresh || k.id === 'fence' ? 1 : ease(t));
       if (t < 1) busy = true;
@@ -487,7 +505,10 @@ struct Surf { vec3 col, glow, n, tint; float rough, ao, clear, solid; };${code}`
     lamp.uLR.value.crossVectors(up, sunDir).normalize(); lamp.uLU.value.crossVectors(sunDir, lamp.uLR.value);
     lamp.uPen.value.set(80 * look.lamp / (2 * q), Math.min(1.5, look.lamp * 2.4) / (2 * q), 2 * q / 80, look.dim);
     over = clamp((view.el - .98) / .16);
-    blocks.forEach(b => b.marks.forEach(m => { m.lid.material.opacity = over; m.lid.visible = m.on && over > .02; }));
+    blocks.forEach(b => {
+      const low = b.low = clamp((.4 - b.h) / .12), top = Math.max(over, low);     // a block too low for a number on its front has it on top
+      b.marks.forEach(m => { m.lid.material.opacity = top; m.lid.visible = m.on && top > .02; m.face.material.opacity = 1 - low; m.face.visible = m.on && low < .98; });
+    });
     return off > .0015;
   }
 
@@ -541,7 +562,7 @@ struct Surf { vec3 col, glow, n, tint; float rough, ao, clear, solid; };${code}`
     look = next;
     for (const [mine, theirs] of [[HUE, look.block], [INK, look.ink], [PART, look.part], [RIM, look.edge]]) mine.forEach((c, i) => c.set(theirs[i] || '#fff'));
     gl.setClearColor(look.rim);
-    linkMat.color.set(look.link); rulerInk.color.set(look.ring); paneMat.uniforms.uInk.value.set(look.fence[0]); paneMat.uniforms.uFill.value = look.fence[1];
+    linkMat.color.set(look.link); faint.set(look.link).lerp(hex(look.face), .72); rulerInk.color.set(look.ring); paneMat.uniforms.uInk.value.set(look.fence[0]); paneMat.uniforms.uFill.value = look.fence[1];
     sky.color.set(look.sky[0]); sky.groundColor.set(look.sky[1]); sky.intensity = look.sky[2] * Math.PI;
     sun.color.set(look.sun[0]); sun.intensity = look.sun[1] * Math.PI;
     tone.uFace.value.set(look.face); tone.uRing.value.set(look.ring); tone.uBehind.value.set(look.behind); tone.uRim.value = look.trayRim; tone.uGlow.value = look.glow;
@@ -602,7 +623,7 @@ struct Surf { vec3 col, glow, n, tint; float rough, ao, clear, solid; };${code}`
       tips.count = beads.count = blocks.length; lg.setDrawRange(0, blocks.length * SEG * RAD * 6);
       tags.forEach(k => { k.on = false; k.el.style.opacity = 0; });
     }
-    edges = [];
+    edges.clear();
     arcs.visible = tips.visible = beads.visible = !!tr.steps[0].next;
     if (first) jump = true;
   }
@@ -632,7 +653,7 @@ struct Surf { vec3 col, glow, n, tint; float rough, ao, clear, solid; };${code}`
       k.stale = st.stale.includes(id);
     });
     links.forEach((k, id) => { k.b0 = k.bow; k.b1 = k.to >= 0 && k.to !== id && links[k.to].to === id ? .15 : 0; });
-    edges = layout.edges?.(tr, st) || [];
+    setEdges(layout.edges?.(tr, st) || [], dur);
     const trays = layout.trays?.(tr, st) || {};
     for (const s of sheets) s.trays.forEach((k, j) => {
       const [lane, ...box] = trays[s.c.id]?.[j] || [IN];
@@ -685,7 +706,7 @@ struct Surf { vec3 col, glow, n, tint; float rough, ao, clear, solid; };${code}`
     if (fence.children.length) fade(paneMat.uniforms.uOn, fence.on ? 1 : 0);
     if (drawCamera(dt)) busy = true;
     if (drawLinks()) busy = true;
-    drawEdges();
+    if (drawEdges()) busy = true;
     if (drawTags(dt)) busy = true;
     gl.render(world, cam);
     return busy;
