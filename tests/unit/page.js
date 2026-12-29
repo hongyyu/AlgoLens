@@ -88,3 +88,18 @@ export function rangeShown(run, { LANE }, { n, range = ['range'], mid = ['mid'],
     assert.deepEqual(lanes, lanes.map((_, k) => k + from === middle ? bad ? 'equal' : 'greater' : k + from < low || k + from > high ? 'done' : 'less'), `the colours in step ${i}, ${about}`);
   }
 }
+
+/* For a window along the first sheet, with makePair() of shared/pointers.js: in every step that shows its two ends in these lines of the code,
+   what has left the window is white, what is in it blue, and what comes later plain. The newest is amber, or has the colour that newest says.
+   Steps with a mistake have pink ones, and others() says which blocks may look different for another reason. first is the block of the first
+   place. */
+export function windowShown(run, { LANE }, { n, left = 'start', right = 'loop', first = 0, newest = 'greater', others = () => false }, about) {
+  let seen = 0;
+  for (const step of run.steps) {
+    const [from, to] = [left, right].map(key => step.vars[key]?.match(/-?\d+/)), lanes = step.at.slice(first, first + n).map(({ lane }) => LANE[lane]);
+    if (!from || !to || step.bad) continue;
+    seen++;
+    lanes.forEach((lane, i) => { if (!others(step, i)) assert.equal(lane, i < +from[0] ? 'done' : i > +to[0] ? 'in' : i === +to[0] ? newest : 'less', `place ${i} in step ${step.i}, ${about}`); });
+  }
+  return seen;
+}

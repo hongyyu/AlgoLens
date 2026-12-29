@@ -94,6 +94,33 @@ function makeMap(tape, sheet, { row = 0, col = 1 } = {}) {
   };
 }
 
+// numbers with a name, each in a cell of a sheet of its own with the name before it. An empty name leaves a gap, and wide is how many columns a
+// cell has, for long numbers
+function makeCells(tape, sheet, names, { wide = 1, show = String } = {}) {
+  const { at } = tape, ids = {}, seat = name => names.indexOf(name) * wide + (wide - 1) / 2, shape = wide > 1 ? { w: wide - .26, long: (wide - .26) / .6 } : {};
+  for (const name of names) if (name) ids[name] = tape.add('', { sheet, col: seat(name), gone: true }, .5, shape);
+  return {
+    ids, sheet: { cols: names.length * wide, print: names.flatMap(name => name ? [[seat(name), name, undefined, Math.min(wide, 1.6)]] : []) },
+    set(name, value, lane = IN) { Object.assign(at[ids[name]], { text: typeof value === 'number' ? show(value) : value, lane, col: seat(name), gone: false }); },
+    hide(...gone) { for (const name of gone) at[ids[name]].gone = true; }
+  };
+}
+
+// groups of size numbers each, such as threes with the right sum. They stand side by side with a gap between them, and most is how many there
+// will be, so that the sheet can be as large as it has to be
+function makeGroups(tape, sheet, size, most) {
+  const across = Math.max(1, Math.min(most, size > 3 ? 2 : 3)), groups = [];
+  return {
+    groups, sheet: { cols: across * (size + .5) - .5, rows: Math.max(1, Math.ceil(most / across)) },
+    // the numbers are copies of these blocks
+    add(from, lane) {
+      const k = groups.length, ids = from.map((id, i) => { const copy = tape.copy(id); Object.assign(tape.at[copy], { sheet, col: (k % across) * (size + .5) + i, row: Math.floor(k / across), gone: false, lane }); return copy; });
+      groups.push(ids);
+      return ids;
+    }
+  };
+}
+
 /* the order in which a java.util.HashMap goes through its keys, whole numbers or texts, after a call with each of these. The hash of a key
    gives it a place in a table, which gets twice as large when it is three quarters full, or when too many keys share a place. put() puts a
    new key behind those that share its place. merge() and computeIfAbsent() put it before them, and let the table grow at the next call */
