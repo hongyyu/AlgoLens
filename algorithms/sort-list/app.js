@@ -6,7 +6,7 @@ const quickWords = { less: 'less', lessDummy: 'less', left: 'less', equal: 'equa
 const mergeWords = { a: 'less', left: 'less', b: 'greater', right: 'greater', second: 'greater' };
 const words = () => /merge|bottom/.test(state.kind) ? mergeWords : quickWords;
 const makeRun = () => trace(state.kind, state.values, state.seed);
-const midway = t => {                                 // open part-way through the first split, so the first view shows the idea
+const midway = t => {                                 // where the idea shows: part-way through the first split
   const splits = t.steps.map((s, i) => [s, i]).filter(([s]) => s.call === 0 && /^(lt|gt|eq)A$/.test(s.lines[0]));
   return splits.length ? splits[Math.round(splits.length * .6) - 1][1] : Math.floor(t.steps.length * .35);
 };

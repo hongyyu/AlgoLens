@@ -1,5 +1,5 @@
 /* The input, the tabs and the numbers of Valid Parentheses. What every such page has to do is in visualizer.js. */
-import { expect, test } from './site.js';
+import { expect, idea, test } from './site.js';
 import { tab, type, visualizer } from './visualizer.js';
 
 const what = 'Use only round, square and curly brackets.';
@@ -29,6 +29,7 @@ test('what was never closed is only seen by looking at what is left', async ({ p
   await type(page, { list: '([]{' });
   await expect(tab(page, 'Rest not checked').locator('small')).toHaveText('true, wrong');
   await tab(page, 'Rest not checked').click();
+  await idea(page);
   await expect(page.locator('#say')).toHaveText('This version says true, but 2 brackets are still open.');
   await expect(tab(page, 'Only counted').locator('small')).toHaveText('false, right by luck');
 });

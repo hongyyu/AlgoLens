@@ -10,7 +10,7 @@
      run, tab   makes the run of a kind, and says what the kind's tab says about it
      readout    for a step: the heading of the code panel, and the numbers beside the playback keys
      words      the names in the code that have a colour, by kind
-     midway     the step to open on
+     midway     the step that shows the idea, for the picture of the page
    and it hands player.js what that asks for. */
 const showList = list => `[${list.join(',')}]`;
 const whole = (low, high) => `Use whole numbers from ${low} to ${high}.`;
@@ -214,7 +214,7 @@ function page({ keep, start: first, boxes, settle = () => {}, fills, size, run: 
     if (b.dataset.kind === state.kind) return;
     state.kind = b.dataset.kind;
     const on = playing;
-    build({ code: true, at: on ? 0 : 'midway' });
+    build({ code: true });
     b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     setPlaying(on);
   }));

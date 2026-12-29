@@ -1,5 +1,5 @@
 /* The input, the tabs and the numbers of Merge Intervals: algorithms/merge-intervals/app.js. */
-import { button, expect, goTo, step, test, versions } from './site.js';
+import { button, expect, goTo, idea, step, test, versions } from './site.js';
 
 const START = '[[9,11],[1,5],[16,19],[2,4],[5,7],[10,13]]';
 const list = page => page.locator('#list');
@@ -8,9 +8,10 @@ const type = async (page, text) => { await list(page).fill(text); await list(pag
 
 test.beforeEach(({ page }) => page.goto('algorithms/merge-intervals/index.html'));
 
-test('it opens as an interval meets the second block, so the idea shows at once', async ({ page }) => {
+test('it opens with its own list, and its picture is of an interval that meets the second block', async ({ page }) => {
   await expect(list(page)).toHaveValue(START);
   await expect(tab(page, 'Sort and sweep')).toHaveAttribute('aria-pressed', 'true');
+  await idea(page);
   await expect(page.locator('#say')).toHaveText('[10,13] starts at 10, before last[1] at 11, so it overlaps.');
   await expect(page.locator('#lines .now')).toHaveText(/if \(cur\[0\] > last\[1\]\) \{\s*10 > 11 is false/);
   await expect(page.locator('#callName')).toHaveText('merged = [[1,7],[9,11]]');
@@ -26,7 +27,7 @@ test('every tab says what its version makes of this list', async ({ page }) => {
   await expect(labels.first()).toHaveText('1 block');
 });
 
-test('a mistake opens at the first step that goes wrong', async ({ page }) => {
+test('the step that shows a mistake is the first one that goes wrong', async ({ page }) => {
   for (const [name, words, code] of [
     ['No sort', /never touch/, /Mistake: the intervals are never sorted/],
     ['No Math.max', /shrinks/, /Mistake: cur may end before the block does/],
@@ -34,6 +35,7 @@ test('a mistake opens at the first step that goes wrong', async ({ page }) => {
   ]) {
     await tab(page, name).click();
     await expect(tab(page, name)).toHaveAttribute('aria-pressed', 'true');
+    await idea(page);
     await expect(page.locator('#say .equal')).toHaveText(words);       // the word that says what is wrong is pink
     await expect(page.locator('#lines em.equal')).toHaveText(code);
     expect(await page.evaluate(() => run.steps.findIndex(s => s.bad) === step)).toBe(true);
@@ -90,6 +92,7 @@ test('typed intervals are used, however they are written', async ({ page }) => {
 });
 
 test('the same intervals again change nothing but how they are written', async ({ page }) => {
+  await idea(page);
   await list(page).fill('9,11,1,5,16,19,2,4,5,7,10,13');
   await list(page).blur();
   await expect(list(page)).toHaveValue(START);
@@ -98,6 +101,7 @@ test('the same intervals again change nothing but how they are written', async (
 
 test('intervals that cannot be used say why, and the old ones stay', async ({ page }) => {
   const error = page.getByRole('alert'), pair = 'Every interval needs a start and an end, like [1,3].', whole = 'Use whole numbers from 0 to 10000.';
+  await idea(page);
   for (const [text, why] of [
     ['', 'Type 1 to 12 intervals. This list has 0.'], [Array(13).fill('[1,2]').join(), 'Type 1 to 12 intervals. This list has 13.'],
     ['[1,x]', `"x" won't work. ${whole}`], ['[-1,2]', `"-1" won't work. ${whole}`], ['[1,10001]', `"10001" won't work. ${whole}`], ['[1.5,2]', `"1.5" won't work. ${whole}`],
@@ -140,10 +144,11 @@ test('every button fills in the kind of list it names', async ({ page }) => {
   await expect(page.locator('.fills [aria-pressed=true]')).toHaveCount(0);        // a typed list is none of them
 });
 
-test('a single interval has nothing to compare, so it opens at the start', async ({ page }) => {
+test('a single interval has nothing to compare, so all there is to show is the start', async ({ page }) => {
   await type(page, '[[1,2]]');
   for (const name of ['No sort', 'Sort and sweep']) {
     await tab(page, name).click();
+    await idea(page);
     await expect(step(page)).toHaveValue('0');
   }
 });

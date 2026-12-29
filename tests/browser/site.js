@@ -55,5 +55,6 @@ export const test = base.extend({
 /* The playback pane is the same on every visualizer. The value of the timeline's slider is the step that is shown. */
 export const step = page => page.locator('#scrub');
 export const goTo = async (page, at) => { await step(page).fill(`${at}`); await step(page).blur(); };        // let go of it, or the next arrow key is for the slider
+export const idea = page => page.evaluate(() => go(midway(run), 0));       // to the step on the page's picture, where there is more to see than on the first one
 export const button = (page, name) => page.getByRole('button', { name, exact: true });
 export const versions = page => page.locator('#tabs button');

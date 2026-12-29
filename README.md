@@ -98,7 +98,7 @@ Put the question's number in a type and its name in `QUESTIONS`.
    | Another kind of picture, such as a number line | `algorithms/merge-intervals`, which has a `layout.js` of its own |
 
 2. Add it to `PAGES` in `types/catalog.js`. It then opens from every type that has its question.
-3. Run `npm run covers -- <name>`. It takes two pictures of the page, `cover.webp` for the light theme and `cover-dark.webp` for the dark one.
+3. Run `npm run covers -- <name>`. It takes two pictures of the page at the step that `midway` in its `app.js` picks, `cover.webp` for the light theme and `cover-dark.webp` for the dark one.
 4. Give it tests of its own, `tests/unit/<name>.test.js` and `tests/browser/<name>.spec.js`, like those of `remove-element`. They only say what is true on that page, because `tests/unit/board.js` and `tests/browser/visualizer.js` have what every page of this kind has to do. Playback, the 3D view and the way there from the algorithm types are already tested on every page in `PAGES`.
 
 ## How it is built
