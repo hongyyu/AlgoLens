@@ -11,7 +11,7 @@ const outside = page => page.evaluate(() => [...[...document.querySelectorAll('a
 
 for (const [width, height] of [[320, 568], [390, 844], [768, 1024], [1000, 700], [1920, 1080]]) test(`nothing sticks out at ${width} × ${height}`, async ({ page }) => {
   await page.setViewportSize({ width, height });
-  for (const url of ['index.html', 'types.html', 'types.html#depth-first-search']) {
+  for (const url of ['index.html', 'types.html', 'types.html#depth-first-search', 'types.html#heap-stack-queue-hash-map']) {
     await open(page, url);
     expect(await outside(page), url).toEqual([]);
   }

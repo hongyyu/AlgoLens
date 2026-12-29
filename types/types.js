@@ -35,7 +35,7 @@ function mini(n) {
   return `<li><a href="${PAGES[n].folder}/index.html">${cover(PAGES[n])}<b>${name}</b><small>${n}</small><span class="${slug(level)}">${level}</span></a></li>`;
 }
 
-// a type with more questions than this has small cards in its groups instead of large ones above them, or its list would be far down
+// a type with more questions than this has small cards below the list of each group, because large ones above the lists would push them far down
 const FEW = 8;
 
 function page(type) {
@@ -44,9 +44,9 @@ function page(type) {
   return `<article id="type-${id}" style="--depth:${depth}" hidden>
     <h1 tabindex="-1">${name}</h1>
     <p class="lead">${about}</p>
-    <p class="key">${pages.length === numbers.length ? 'Every question opens here, in 3D.' : `Questions open on LeetCode.${!pages.length ? '' : few ? ` ${BADGE} opens here.` : ' The ones with a picture open here, in 3D.'}`}${numbers.some(n => QUESTIONS[n][2] && !PAGES[n]) ? ` ${LOCK} needs LeetCode Premium.` : ''}</p>
+    <p class="key">${pages.length === numbers.length ? 'Every question opens here, in 3D.' : `Questions open on LeetCode.${pages.length ? ` ${BADGE} opens here.` : ''}`}${numbers.some(n => QUESTIONS[n][2] && !PAGES[n]) ? ` ${LOCK} needs LeetCode Premium.` : ''}</p>
     ${few ? list('cards', card, pages) : ''}
-    ${groupsOf(type).map(([title, group]) => `<section class="sheet">${title ? `<h2>${title}</h2>` : ''}${few ? list('rows', row, group) : list('minis', mini, group.filter(n => PAGES[n])) + list('rows', row, group.filter(n => !PAGES[n]))}</section>`).join('')}
+    ${groupsOf(type).map(([title, group]) => `<section class="sheet">${title ? `<h2>${title}</h2>` : ''}${list('rows', row, group)}${few ? '' : list('minis', mini, group.filter(n => PAGES[n]))}</section>`).join('')}
   </article>`;
 }
 
