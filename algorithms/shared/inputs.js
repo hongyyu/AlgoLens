@@ -1,7 +1,7 @@
 /* The input and the tabs of a visualizer, for pages with one or more boxes to type in. A page's app.js calls page() with
      keep       the name its settings are remembered under
      start      the kind and the values it opens with, one value for every box, by the id of the box
-     boxes      { id: numbers(...), number(...), letters(...), phrase(...), wordList(...), tree(...), pointerTree(...), cells(...),
+     boxes      { id: numbers(...), number(...), decimal(...), letters(...), phrase(...), wordList(...), tree(...), pointerTree(...), cells(...),
                 matrix(...), pairs(...), lists(...) or calls(...) }: how the text of a box is read
      settle     what has to hold between the boxes: changes the new values so that they fit, or returns { box, why } if they cannot
      fills      { name: (pick, n, state) => values }, one for every data-fill button. pick(a, b) is a whole number from a to b. A page
@@ -33,6 +33,13 @@ const number = ({ low, high }) => ({
   show: String,
   good: v => Number.isInteger(v) && v >= low && v <= high,
   read: text => /^\s*-?\d+\s*$/.test(text) && +text >= low && +text <= high ? { value: +text + 0 } : { why: `"${text.trim()}" won't work. Use a whole number from ${low} to ${high}.` }
+});
+
+// a number that can have a point: 3.714286
+const decimal = ({ low, high }) => ({
+  show: String,
+  good: v => typeof v === 'number' && v >= low && v <= high && /^-?\d+(\.\d{1,6})?$/.test(String(v)),
+  read: text => /^\s*-?\d+(\.\d{1,6})?\s*$/.test(text) && +text >= low && +text <= high ? { value: +text + 0 } : { why: `"${text.trim()}" won't work. Use a number from ${low} to ${high}, with up to 6 digits after the point.` }
 });
 
 // a name of small letters and numbers, such as that of a website: www.leetcode.com is leetcode
@@ -74,8 +81,8 @@ const phrase = ({ least = 1, most, allowed, what }) => {
 };
 
 // a binary tree the way LeetCode writes it: [3,9,20,null,null,15,7], level by level, with null where a child is missing. deep is how many levels it
-// can have, and once says that no number comes twice
-const tree = ({ least = 1, most, deep, low, high, once = false }) => {
+// can have, once says that no number comes twice, and sorted that it has to be a binary search tree
+const tree = ({ least = 1, most, deep, low, high, sorted = false, once = sorted }) => {
   const trim = list => { const end = list.findLastIndex(v => v !== null); return list.slice(0, end + 1); };
   // what is wrong with a list, or nothing: every number needs one above it
   const flaw = list => {
@@ -88,7 +95,10 @@ const tree = ({ least = 1, most, deep, low, high, once = false }) => {
     }
     const twice = once && list.find((v, i) => v !== null && list.indexOf(v) < i);
     if (twice || twice === 0) return `Every node needs a number of its own, but ${twice} comes twice.`;
-    return Math.max(0, ...levels) >= deep ? `This tree has ${Math.max(...levels) + 1} levels. Up to ${deep} fit here.` : '';
+    if (Math.max(0, ...levels) >= deep) return `This tree has ${Math.max(...levels) + 1} levels. Up to ${deep} fit here.`;
+    // of two that come one after the other, one is always below the other one
+    const order = sorted ? inOrder(treeOf(list)[0]) : [], k = order.findIndex((node, i) => i && order[i - 1].val > node.val), [a, b] = [order[k - 1], order[k]];
+    return k < 0 ? '' : `This is no binary search tree: ${a.deep > b.deep ? `${a.val} is on the left of ${b.val}, but larger` : `${b.val} is on the right of ${a.val}, but smaller`}.`;
   };
   return {
     show: list => `[${list.map(String).join(',')}]`,

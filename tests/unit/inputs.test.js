@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { visualizer } from '../load.js';
 
-const { numbers, number, letters, phrase, word, wordList, tree, pointerTree, cells, matrix, pairs, lists, calls, callText, mixed, rng } = visualizer('remove-element', 'numbers, number, letters, phrase, word, wordList, tree, pointerTree, cells, matrix, pairs, lists, calls, callText, mixed, rng');           // any page that uses it has them
+const { numbers, number, decimal, letters, phrase, word, wordList, tree, pointerTree, cells, matrix, pairs, lists, calls, callText, mixed, rng } = visualizer('search-in-a-binary-search-tree', 'numbers, number, decimal, letters, phrase, word, wordList, tree, pointerTree, cells, matrix, pairs, lists, calls, callText, mixed, rng');           // any page that uses it has them
 const list = numbers({ least: 1, most: 4, low: -5, high: 20 }), one = number({ low: 1, high: 9 });
 
 test('a list can be written in many ways', () => {
@@ -219,4 +219,21 @@ test('a tree with random pointers has the place of a node with every number', ()
     ['[[1,1]]', 'The random pointer of 1 leads to place 1, but there is no node.'], ['[[1,1],null,[2,0]]', 'The random pointer of 1 leads to place 1, but there is no node.'], ['[[1,null],null,null,[2,0]]', 'There is no number above 2. Only the children of numbers are in the list.']
   ]) assert.deepEqual(box.read(text), { why }, text);
   assert.deepEqual([box.good(value), box.good([[1, 5]]), box.good([[1]]), box.good([1]), box.good('x')], [true, false, false, false, false]);
+});
+
+test('a binary search tree has smaller numbers on the left and larger ones on the right, however far down', () => {
+  const box = tree({ most: 9, deep: 4, low: 0, high: 99, sorted: true });
+  assert.deepEqual(box.read('8 3 10 1 6'), { value: [8, 3, 10, 1, 6] });
+  for (const [text, why] of [
+    ['8 9', '9 is on the left of 8, but larger'], ['8 null 7', '7 is on the right of 8, but smaller'], ['8 3 10 1 9', '9 is on the left of 8, but larger'], ['8 3 12 null null 7', '7 is on the right of 8, but smaller']
+  ]) assert.deepEqual(box.read(text), { why: `This is no binary search tree: ${why}.` }, text);
+  assert.deepEqual(box.read('8 3 8'), { why: 'Every node needs a number of its own, but 8 comes twice.' });
+  assert.deepEqual([box.good([8, 3, 10]), box.good([8, 10, 3])], [true, false]);
+});
+
+test('some numbers can have a point', () => {
+  const box = decimal({ low: -9, high: 99 });
+  for (const [text, value] of [['3.714286', 3.714286], [' -2.5 ', -2.5], ['7', 7], ['07.50', 7.5], ['-0', 0]]) assert.deepEqual(box.read(text), { value }, text);
+  for (const text of ['', '3,5', '.5', '5.', '1e1', '100', '1.2345678', 'x']) assert.deepEqual(box.read(text), { why: `"${text}" won't work. Use a number from -9 to 99, with up to 6 digits after the point.` }, text);
+  assert.deepEqual([box.good(3.5), box.good(99.5), box.good('3'), box.good(1 / 3), box.show(3.50)], [true, false, false, false, '3.5']);
 });

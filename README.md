@@ -101,6 +101,7 @@ Put the question's number in a type and its name in `QUESTIONS`.
    | A stack, with blocks in a pile | `algorithms/valid-parentheses` |
    | A linked list | `algorithms/reverse-linked-list` |
    | A binary tree | `algorithms/binary-tree-level-order-traversal` |
+   | A binary search tree, with its nodes in order | `algorithms/search-in-a-binary-search-tree` |
    | A recursion, with its open calls side by side | `algorithms/maximum-depth-of-binary-tree` |
    | A grid that is searched cell by cell | `algorithms/number-of-islands` |
    | A graph | `algorithms/clone-graph`, or `algorithms/course-schedule` if it has arrows |
@@ -149,7 +150,7 @@ A change here shows on every page that uses the file:
 | `algorithms/shared/pointers.js` | For two pointers on that board: they come from both ends, move apart, or are the two ends of a window. |
 | `algorithms/shared/search.js` | For binary searches on that board: low, mid and high, along a row of blocks or for a number that stands nowhere yet. |
 | `algorithms/shared/list.js` | For linked lists on that board: real nodes with a `next` pointer, and lists that go round in a ring. |
-| `algorithms/shared/tree.js` | For binary trees on that board: real nodes from a list like LeetCode's, and where they stand. |
+| `algorithms/shared/tree.js` | For binary trees on that board: real nodes from a list like LeetCode's, where they stand, and the ways through a binary search tree. |
 | `algorithms/shared/recursion.js` | For recursion on that board: the calls that are still open, side by side, with what each of them knows so far. |
 | `algorithms/shared/graph.js` | For graphs on that board: finds places for the nodes, so that few lines cross and none runs under another node. |
 | `algorithms/shared/grid.js` | For grids on that board: a block for every cell, and the cells beside each one. |
