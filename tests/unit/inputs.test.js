@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { visualizer } from '../load.js';
 
-const { numbers, number, letters, phrase, word, wordList, matrix, pairs, lists, calls, callText } = visualizer('remove-element', 'numbers, number, letters, phrase, word, wordList, matrix, pairs, lists, calls, callText');           // any page that uses it has them
+const { numbers, number, letters, phrase, word, wordList, tree, cells, matrix, pairs, lists, calls, callText, mixed, rng } = visualizer('remove-element', 'numbers, number, letters, phrase, word, wordList, tree, cells, matrix, pairs, lists, calls, callText, mixed, rng');           // any page that uses it has them
 const list = numbers({ least: 1, most: 4, low: -5, high: 20 }), one = number({ low: 1, high: 9 });
 
 test('a list can be written in many ways', () => {
@@ -162,4 +162,42 @@ test('lists can be uneven and empty, and are put in order', () => {
   for (const [text, why] of [['1;2;3;4', 'Type up to 3 lists, like [[1,4],[2]]. This has 4.'], ['1 2 3 4; 5 6 7', 'Type up to 6 numbers in all. This has 7.'], ['[[10]]', '"10" won\'t work. Use whole numbers from -9 to 9.'], ['[[a]]', '"a" won\'t work. Use whole numbers from -9 to 9.']])
     assert.deepEqual(box.read(text), { why }, text);
   assert.ok(box.good([]) && box.good([[], [1, 1]]) && ![[[2, 1]], [[1], [1], [1], [1]], [[1, 2, 3, 4], [1, 2, 3]], [[10]], [1], 'x', null].some(box.good));
+});
+
+test('lists can also keep the order in which they are typed', () => {
+  const box = lists({ least: 1, most: 3, all: 6, low: 1, high: 9, sorted: false });
+  assert.deepEqual(box.read('[[5,1],[2]]'), { value: [[5, 1], [2]] });
+  assert.ok(box.good([[5, 1]]) && !box.good([]) && !box.good([[0]]));
+  assert.deepEqual(box.read('[]'), { why: 'Type 1 to 3 lists, like [[1,4],[2]]. This has 0.' });
+});
+
+test('a list can need just so many numbers, and words can be codes', () => {
+  const place = numbers({ least: 2, most: 2, low: 0, high: 6 }), codes = wordList({ least: 0, most: 3, long: 2, short: 2, allowed: '0-9', how: 'Use two digits.', one: 'code' });
+  assert.deepEqual([place.read('[3,4]'), place.read('3')], [{ value: [3, 4] }, { why: 'Type 2 numbers. This has 1.' }]);
+  assert.deepEqual([codes.read('["08","55"]'), codes.read(''), codes.read('8'), codes.read('123'), codes.read('01 02 03 04')], [{ value: ['08', '55'] }, { value: [] }, { why: '"8" won\'t work. Use two digits.' }, { why: '"123" won\'t work. Use two digits.' }, { why: 'Type 0 to 3 codes. This has 4.' }]);
+});
+
+test('a tree is typed the way LeetCode writes it', () => {
+  const box = tree({ least: 1, most: 4, deep: 3, low: -9, high: 9 });
+  for (const text of ['[3,9,2,null,null,1]', '3 9 2 null null 1', ' [3, 9, 2, null, null, 1, null] ', '[3,9,2,NULL,null,1]']) assert.deepEqual(box.read(text), { value: [3, 9, 2, null, null, 1] }, text);
+  assert.equal(box.show([1, null, 2]), '[1,null,2]');
+  assert.ok(box.good([1, null, 2]) && ![[], [null], [1, null, null, 2], [1, null], [10], ['1'], [1, 2, 3, 4, 5], [1, 2, null, 3, null, 4], '1', null].some(box.good));
+  for (const text of ['', '[]', 'null', '[1,x]', '[12]', '[1,2,3,4,5]', '[1,null,null,2]', '[1,2,null,3,null,4]']) assert.match(box.read(text).why || '', /\.$/, text);
+});
+
+test('a grid has one character in every cell, typed in rows or pasted', () => {
+  const box = cells({ rows: [1, 3], cols: [1, 4], allowed: 'XO', what: 'X and O' });
+  for (const text of ['XOX OOX', '[["X","O","X"],["O","O","X"]]', 'xox\noox', '["XOX","OOX"]', "[['X','O','X'],['O','O','X']]", '[X,O,X],[O,O,X]']) assert.deepEqual(box.read(text), { value: ['XOX', 'OOX'] }, text);
+  assert.equal(box.show(['XOX', 'OOX']), 'XOX OOX');
+  assert.deepEqual(cells({ rows: [1, 3], cols: [1, 3], allowed: '01', what: '0 and 1' }).read('[[0,1],[1,0]]'), { value: ['01', '10'] });
+  for (const [text, why] of [['XA', '"A" won\'t work. Use only X and O.'], ['', 'Type 1 to 3 rows with a space between them. This has 0.'], ['X O X O', 'Type 1 to 3 rows with a space between them. This has 4.'], ['XO X', 'Every row has to be equally long. Row 0 has 2, and row 1 has 1.'], ['XOXOX', 'Type 1 to 4 cells in every row. These have 5.']]) assert.deepEqual(box.read(text), { why }, text);
+  assert.ok(box.good(['XO', 'OX']) && ![[], ['X', 'XO'], ['A'], ['XOXOX'], [1], 'XO', null].some(box.good));
+  const square = cells({ rows: [1, 3], cols: [1, 3], allowed: '01', what: '0 and 1', square: true });
+  assert.deepEqual([square.read('01 10'), square.read('01'), square.good(['01'])], [{ value: ['01', '10'] }, { why: 'This has 1 row of 2. It needs as many rows as columns.' }, false]);
+});
+
+test('mixing a list keeps everything in it', () => {
+  const random = rng(4), pick = (a, b) => a + Math.floor(random() * (b - a + 1)), all = [1, 2, 3, 4, 5], firsts = new Set;
+  for (let i = 0; i < 60; i++) { const list = mixed(pick, all); assert.deepEqual(list.toSorted(), all); firsts.add(list[0]); }
+  assert.deepEqual([firsts.size, all], [5, [1, 2, 3, 4, 5]]);
 });

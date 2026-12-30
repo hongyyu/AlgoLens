@@ -68,7 +68,11 @@ h1{margin:0;font-size:28px;line-height:1.05;font-weight:700;letter-spacing:-.03e
 @media(min-width:901px) and (max-width:1279px){
   #size{width:80px}.fills button{padding:0 11px}.brand:has(.long)~#listForm{flex-basis:180px}
   :is(#listForm,.brand:has(.long)~#listForm):has(input~input){flex-basis:275px}:is(#listForm,.brand:has(.long)~#listForm):has(input~input:not(.short)){flex-basis:325px}
-  :is(#listForm,.brand:has(.long)~#listForm):has(input.short~input.short,input:not(.short)~input:not(.short)~input:not(.short)){flex-basis:420px}}
+  :is(#listForm,.brand:has(.long)~#listForm):is(.rows,:has(input.short~input.short,input:not(.short)~input:not(.short)~input:not(.short))){flex-basis:420px}}
+/* these inputs take a row of their own on a narrow screen. A phone has no room for all of them side by side, so there each long one does */
+@media(max-width:900px){.brand~#listForm.rows{flex-basis:100%}}
+@media(max-width:480px){#listForm.rows{display:grid;grid-template-columns:max-content 1fr max-content 1fr;gap:0 8px;height:auto;padding:4px 16px}#listForm.rows label:has(+:not(.short)){grid-column:1}
+  #listForm.rows input{width:100%;height:28px;max-width:none}#listForm.rows input:not(.short){grid-column:2/-1}}
 @media(max-width:480px){h1.long{font-size:24px}.brand:has(.long)~.size span{position:absolute;opacity:0;pointer-events:none}}
 @media(max-width:352px){h1.long{font-size:20px}}
 /* a title longer than that is smaller and gets two lines, or three */

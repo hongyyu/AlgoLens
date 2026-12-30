@@ -99,7 +99,7 @@ export function visualizer(folder, { opens, tabs, mistakes = {}, ends, typed, re
         const values = makeInput(fill, n, base + 1), now = { ...state };
         for (const id in values) state[id] = null;
         unpack(values);                                                                  // takes nothing that the boxes would refuse
-        const usable = Object.keys(values).every(id => state[id] === values[id]);
+        const usable = Object.keys(values).every(id => JSON.stringify(state[id]) === JSON.stringify(values[id]));
         Object.assign(state, now);
         return { n, values, usable };
       })), [await page.locator('.fills [aria-pressed=true]').getAttribute('data-fill'), least, least + 1, Math.ceil(most / 2), most]);

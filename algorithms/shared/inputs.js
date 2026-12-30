@@ -1,8 +1,8 @@
 /* The input and the tabs of a visualizer, for pages with one or more boxes to type in. A page's app.js calls page() with
      keep       the name its settings are remembered under
      start      the kind and the values it opens with, one value for every box, by the id of the box
-     boxes      { id: numbers(...), number(...), letters(...), phrase(...), wordList(...), matrix(...), pairs(...), lists(...) or
-                calls(...) }: how the text of a box is read
+     boxes      { id: numbers(...), number(...), letters(...), phrase(...), wordList(...), tree(...), cells(...),
+                matrix(...), pairs(...), lists(...) or calls(...) }: how the text of a box is read
      settle     what has to hold between the boxes: changes the new values so that they fit, or returns { box, why } if they cannot
      fills      { name: (pick, n, state) => values }, one for every data-fill button. pick(a, b) is a whole number from a to b. A page
                 with no such button, where one number is all there is to type, still needs one of these for the slider
@@ -13,6 +13,8 @@
      midway     the step that shows the idea, for the picture of the page
    and it hands player.js what that asks for. */
 const showList = list => `[${list.join(',')}]`;
+// the same things in another order, for the buttons that fill the box
+const mixed = (pick, all) => { const list = [...all]; for (let i = list.length - 1; i > 0; i--) { const k = pick(0, i); [list[i], list[k]] = [list[k], list[i]]; } return list; };
 const whole = (low, high) => high === low + 1 ? `Use only ${low} and ${high}.` : `Use whole numbers from ${low} to ${high}.`;
 
 const numbers = ({ least = 1, most, low, high, sorted = false }) => ({
@@ -21,7 +23,7 @@ const numbers = ({ least = 1, most, low, high, sorted = false }) => ({
   read(text) {
     const bits = text.split(/[\s,\[\]{}()]+/).filter(Boolean), bad = bits.find(b => !/^-?\d+$/.test(b) || +b < low || +b > high);
     if (bad !== undefined) return { why: `"${bad}" won't work. ${whole(low, high)}` };
-    if (bits.length < least || bits.length > most) return { why: `Type ${least} to ${most} numbers. This list has ${bits.length}.` };
+    if (bits.length < least || bits.length > most) return { why: least === most ? `Type ${most} numbers. This has ${bits.length}.` : `Type ${least} to ${most} numbers. This list has ${bits.length}.` };
     const value = bits.map(b => +b + 0);              // + 0 turns -0 into 0
     return { value: sorted ? value.sort((a, b) => a - b) : value };
   }
@@ -71,16 +73,61 @@ const phrase = ({ least = 1, most, allowed, what }) => {
   };
 };
 
+// a binary tree the way LeetCode writes it: [3,9,20,null,null,15,7], level by level, with null where a child is missing. deep is how many levels it
+// can have
+const tree = ({ least = 1, most, deep, low, high }) => {
+  const trim = list => { const end = list.findLastIndex(v => v !== null); return list.slice(0, end + 1); };
+  // what is wrong with a list, or nothing: every number needs one above it
+  const flaw = list => {
+    const levels = list.length && list[0] !== null ? [0] : [], size = list.filter(v => v !== null).length;       // the level of every node that can have children
+    if (size < least || size > most) return `Type ${least} to ${most} numbers. This tree has ${size}.`;
+    for (let i = 1; i < list.length; i++) {
+      const above = levels[i - 1 >> 1];
+      if (above === undefined) return `There is no number above ${list.slice(i).find(v => v !== null)}. Only the children of numbers are in the list.`;
+      if (list[i] !== null) levels.push(above + 1);
+    }
+    return Math.max(0, ...levels) >= deep ? `This tree has ${Math.max(...levels) + 1} levels. Up to ${deep} fit here.` : '';
+  };
+  return {
+    show: list => `[${list.map(String).join(',')}]`,
+    good: list => Array.isArray(list) && list.every(v => v === null || Number.isInteger(v) && v >= low && v <= high) && list.at(-1) !== null && !flaw(list),
+    read(text) {
+      const bits = text.split(/[\s,\[\]{}()]+/).filter(Boolean).map(b => /^(null|n|none|#)$/i.test(b) ? null : b), bad = bits.find(b => b !== null && (!/^-?\d+$/.test(b) || +b < low || +b > high));
+      if (bad !== undefined) return { why: `"${bad}" won't work. ${whole(low, high).replace('.', ',')} and null for a missing child.` };
+      const value = trim(bits.map(b => b === null ? null : +b + 0)), why = flaw(value);
+      return why ? { why } : { value };
+    }
+  };
+};
+
 // words of small letters: eat tea ate, or ["eat","tea","ate"]
-const wordList = ({ least = 1, most, long }) => {
-  const fits = v => typeof v === 'string' && RegExp(`^[a-z]{1,${long}}$`).test(v);
+const wordList = ({ least = 1, most, long, short = 1, allowed = 'a-z', how = `Use small letters, up to ${long} in a word.`, one = 'word' }) => {
+  const fits = v => typeof v === 'string' && RegExp(`^[${allowed}]{${short},${long}}$`).test(v);
   return {
     show: list => list.join(' '),
     good: list => Array.isArray(list) && list.length >= least && list.length <= most && list.every(fits),
     read(text) {
       const value = text.split(/[\s,"'[\]]+/).filter(Boolean), bad = value.find(v => !fits(v));
-      if (bad !== undefined) return { why: `"${bad}" won't work. Use small letters, up to ${long} in a word.` };
-      return value.length < least || value.length > most ? { why: `Type ${least} to ${most} words. This has ${value.length}.` } : { value };
+      if (bad !== undefined) return { why: `"${bad}" won't work. ${how}` };
+      return value.length < least || value.length > most ? { why: `Type ${least} to ${most} ${one}s. This has ${value.length}.` } : { value };
+    }
+  };
+};
+
+// a grid with one character in every cell: 110 010 001, or the way LeetCode writes it, [["1","1","0"],["0","1","0"],["0","0","1"]]. rows and cols are
+// the fewest and the most of each, and what says what can stand in a cell
+const cells = ({ rows: [fewest, most], cols: [narrowest, widest], allowed, what, square = false }) => {
+  const good = v => Array.isArray(v) && v.length >= fewest && v.length <= most && v.every(row => typeof row === 'string' && row.length === v[0].length && row.length >= narrowest && row.length <= widest && !RegExp(`[^${allowed}]`).test(row)) && (!square || v.length === v[0].length);
+  return {
+    show: v => v.join(' '), good,
+    read(text) {
+      const nested = text.match(/\[[^[\]]*\]/g), lists = nested && (nested.length > 1 || /\[\s*\[/.test(text)), value = (lists ? nested : text.split(/[\s,;]+/)).map(row => row.replace(/[\s,"'[\]]/g, '').toUpperCase()).filter(Boolean), [bad] = value.join('').match(RegExp(`[^${allowed}]`)) || [];
+      if (bad) return { why: `"${bad}" won't work. Use only ${what}.` };
+      if (value.length < fewest || value.length > most) return { why: `Type ${fewest} to ${most} rows with a space between them. This has ${value.length}.` };
+      const uneven = value.findIndex(row => row.length !== value[0].length);
+      if (uneven > 0) return { why: `Every row has to be equally long. Row 0 has ${value[0].length}, and row ${uneven} has ${value[uneven].length}.` };
+      if (square && value.length !== value[0].length) return { why: `This has ${value.length} ${value.length === 1 ? 'row' : 'rows'} of ${value[0].length}. It needs as many rows as columns.` };
+      return value[0].length < narrowest || value[0].length > widest ? { why: `Type ${narrowest} to ${widest} cells in every row. These have ${value[0].length}.` } : { value };
     }
   };
 };
@@ -117,15 +164,16 @@ const pairs = ({ least = 1, most, each, one, many = one + 's' }) => ({
   }
 });
 
-// lists of numbers from small to large, which can be empty: [[1,4,5],[],[2,6]], or 1 4 5; ; 2 6. all is how many numbers they can have together
-const lists = ({ most, all, low, high }) => ({
+// lists of numbers from small to large, which can be empty: [[1,4,5],[],[2,6]], or 1 4 5; ; 2 6. all is how many numbers they can have together,
+// and with sorted: false their order stays as it is
+const lists = ({ least = 0, most, all, low, high, sorted = true }) => ({
   show: showRows,
-  good: rows => Array.isArray(rows) && rows.length <= most && rows.every(Array.isArray) && rows.flat().length <= all && rows.every(row => row.every((x, i) => Number.isInteger(x) && x >= low && x <= high && (!i || row[i - 1] <= x))),
+  good: rows => Array.isArray(rows) && rows.length >= least && rows.length <= most && rows.every(Array.isArray) && rows.flat().length <= all && rows.every(row => row.every((x, i) => Number.isInteger(x) && x >= low && x <= high && (!i || !sorted || row[i - 1] <= x))),
   read(text) {
     const rows = /^[[\]\s]*$/.test(text) && !/\[\s*\[/.test(text) ? [] : rowsOf(text), bad = notFit(rows.flat(), low, high), sum = rows.flat().length;          // [] is no list at all, and [[]] an empty one
     if (bad !== undefined) return { why: `"${bad}" won't work. ${whole(low, high)}` };
-    if (rows.length > most) return { why: `Type up to ${most} lists, like [[1,4],[2]]. This has ${rows.length}.` };
-    return sum > all ? { why: `Type up to ${all} numbers in all. This has ${sum}.` } : { value: wholeRows(rows).map(row => row.sort((a, b) => a - b)) };
+    if (rows.length > most || rows.length < least) return { why: `Type ${least ? `${least} to` : 'up to'} ${most} lists, like [[1,4],[2]]. This has ${rows.length}.` };
+    return sum > all ? { why: `Type up to ${all} numbers in all. This has ${sum}.` } : { value: wholeRows(rows).map(row => sorted ? row.sort((a, b) => a - b) : row) };
   }
 });
 
