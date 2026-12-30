@@ -193,6 +193,31 @@ const bottomJava = `class Solution {
 
 const listing = kind => (kind === 'merge' ? mergeJava : kind === 'bottom' ? bottomJava : quickJava(KINDS[kind])).split('\n').map(l => { const [text, key] = l.split('§'); return { text, key }; });
 
+/* ---- what each version costs ---- */
+const COSTS = {
+  quick: {
+    time: { average: 'n log n', worst: 'n²', why: 'Each call goes through its part to count it, to reach the pivot and to split it. Random pivots usually make O(log n) levels of calls, with up to n nodes in each. The worst case picks the smallest or largest value nearly every time, and no list can force that.' },
+    space: { average: 'log n', worst: 'n', why: 'The nodes only get new links, so nothing is copied. What takes room is the call stack, with one open call for each level.' }
+  },
+  first: {
+    time: { average: 'n log n', worst: 'n²', why: 'With no counting and no walk to the pivot, it is quicker on a list in random order. But in a sorted or reversed list the first node is always the smallest or largest, so every split takes off just one value: n + (n - 1) + ... + 1 visits. Press Sorted to see that.' },
+    space: { average: 'log n', worst: 'n', why: "One open call for each level. A sorted list has n levels, and at LeetCode's limit of 50,000 nodes that overflows Java's default call stack." }
+  },
+  twoway: {
+    time: { average: 'n log n', worst: 'n²', why: 'Nodes equal to the pivot go to greater and have to be split again. A few repeats do no harm, but if all values are the same, every split takes off just one node, whichever pivot is picked. Press Repeats to see what they cost.' },
+    space: { average: 'log n', worst: 'n', why: 'One open call for each level. If all values are the same, that is n calls.' }
+  },
+  merge: {
+    time: { worst: 'n log n', why: 'Cutting the list in half again and again makes about log n levels. Each level goes through all n nodes to find the middles and to merge them. The order of the list hardly matters, so there is no bad case.' },
+    space: { worst: 'log n', why: 'Merging only changes links, so nothing is copied. What takes room is the call stack, with one open call for each level.' }
+  },
+  bottom: {
+    time: { worst: 'n log n', why: 'It merges runs of 1, then 2, then 4 nodes and so on, and after about log n passes everything is one run. Each pass goes through all n nodes to split and to merge them.' },
+    space: { worst: '1', why: 'It never calls itself, so no calls are waiting. A few pointers are enough, however long the list is.' }
+  },
+  note: 'LeetCode also asks for O(n log n) time with O(1) space. Only Bottom-up does both.'
+};
+
 function trace(kind, values, seed, record = true) {
   const n = values.length;
   const nodes = values.map((val, id) => ({ id, val, next: null }));

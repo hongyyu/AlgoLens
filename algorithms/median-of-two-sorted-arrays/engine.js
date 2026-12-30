@@ -54,6 +54,19 @@ const mergeJava = `class Solution {
 }`;
 const listing = kind => javaLines(kind === 'cut' ? cutJava : mergeJava);
 
+/* ---- what each version costs ---- */
+const COSTS = {
+  cut: {
+    time: { worst: 'log min(m, n)', why: 'nums1 has m numbers and nums2 has n. Only the shorter one is searched: each try looks at four numbers and rules out at least half of the cuts that are left.' },
+    space: { worst: '1', why: 'A few numbers for the search, however long the arrays are. The call that swaps the arrays is made at most once.' }
+  },
+  merge: {
+    time: { worst: 'm + n', why: 'nums1 has m numbers and nums2 has n. They are taken one by one up to the middle. That is only half of them, but half still grows like m + n.' },
+    space: { worst: '1', why: 'Only the last two numbers are kept. A merged array would take O(m + n).' }
+  },
+  note: 'LeetCode asks for O(log (m + n)). With 1,000 numbers in each array, the search tries 10 cuts at most, and merging takes 1,001 numbers.'
+};
+
 function trace(kind, { list, other }, record = true) {
   const tape = makeTape(record), { at, vars, snap } = tape, total = list.length + other.length;
   const tall = tallness([...list, ...other]), rows = [list, other].map((nums, sheet) => nums.map((v, col) => tape.add(v, { sheet, col }, tall(v))));

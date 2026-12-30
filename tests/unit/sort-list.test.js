@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { visualizer } from '../load.js';
 import { fitsThePlayer } from './contract.js';
+import { costTests, growsLike, LISTS, READ_LIST } from './costs.js';
 import { runJava, skip } from './java.js';
 
-const { trace, listing, KINDS, layout, rng, LANE, IN, DROP } = visualizer('sort-list', 'trace, listing, KINDS, layout, rng, LANE, IN, DROP');
+const site = visualizer('sort-list', 'trace, listing, KINDS, COSTS, layout, rng, LANE, IN, DROP'), { trace, listing, KINDS, COSTS, layout, rng, LANE, IN, DROP } = site;
 const kinds = Object.keys(KINDS), ascending = (a, b) => a - b;
 const upTo = n => Array.from({ length: n }, (_, i) => i + 1);
 
@@ -164,4 +165,29 @@ test('blocks start plain and end where the sorted list is', () => {
     const last = run.steps.at(-1), x = run.order.map(id => layout.place(run, last, id).x);
     assert.deepEqual(x, x.toSorted(ascending), `${kind} on [${values}]`);
   });
+});
+
+/* ---- what each version costs ---- */
+
+const slow = { quick: 'sorted', first: 'sorted', twoway: 'same' };
+costTests(site, {
+  inputs: LISTS, slow,
+  java: {
+    answer: `${READ_LIST}
+      static void answer(String line) {
+        ListNode dummy = new ListNode(0), tail = dummy;
+        for (int val : list(line)) tail = tail.next = new ListNode(val);
+        new Solution().sortList(dummy.next);
+      }`,
+    more: 'class ListNode { int val; ListNode next; ListNode(int val) { this.val = val; } }'
+  }
+});
+
+test('the call stack gets as deep as the page says', () => {
+  const deep = (kind, name, times) => size => Array.from({ length: times }, (_, i) => trace(kind, LISTS[name](size, whole).split(',').map(Number), i + 1, false).deep).reduce((sum, n) => sum + n, 0) / times;
+  for (const kind of kinds) {
+    const { average, worst } = COSTS[kind].space;
+    growsLike(average ?? worst, deep(kind, 'random', 20), `the stack of ${kind}`);
+    if (average && kind !== 'quick') growsLike(worst, deep(kind, slow[kind], 1), `the stack of ${kind} at worst`);       // no list is bad for quick
+  }
 });

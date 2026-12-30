@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { visualizer } from '../load.js';
 import { fitsThePlayer } from './contract.js';
+import { costTests } from './costs.js';
 import { runJava, skip } from './java.js';
 
-const { trace, listing, KINDS, layout, numberLine, rng, LANE, LOST, LAST, SIDE, LONG, LEAST } =
-  visualizer('merge-intervals', 'trace, listing, KINDS, layout, numberLine, rng, LANE, LOST, LAST, SIDE, LONG, LEAST');
+const site = visualizer('merge-intervals', 'trace, listing, KINDS, COSTS, layout, numberLine, rng, LANE, LOST, LAST, SIDE, LONG, LEAST');
+const { trace, listing, KINDS, layout, numberLine, rng, LANE, LOST, LAST, SIDE, LONG, LEAST } = site;
 const kinds = Object.keys(KINDS), ascending = (a, b) => a - b;
 
 // a few lists that are easy to get wrong, then many of every length the page allows, on short and on long number lines
@@ -188,4 +189,16 @@ test('the pane, the sheet names and the camera follow the step', () => {
     const { blocks, sheets } = layout.focus(run, i);
     assert.ok(blocks ? blocks.length && blocks.every(id => id in list) : sheets.length);
   }));
+});
+
+/* ---- what each version costs ---- */
+
+const row = ({ n }, start) => Array.from({ length: n }, (_, i) => start(i)).map(s => `${s},${s + 2}`).join(';');
+costTests(site, {
+  inputs: { random: (size, pick) => row(size, () => pick(0, 9999)), sorted: size => row(size, i => i * 3), reversed: size => row(size, i => (size.n - i) * 3), same: size => row(size, () => 5) },
+  java: {
+    answer: `static void answer(String line) {
+        new Solution().merge(java.util.Arrays.stream(line.split(";")).map(one -> java.util.Arrays.stream(one.split(",")).mapToInt(Integer::parseInt).toArray()).toArray(int[][]::new));
+      }`
+  }
 });

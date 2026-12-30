@@ -1,6 +1,6 @@
 /* types/catalog.js, the list types.html is drawn from: nothing in it is missing, listed twice or left over. */
 import assert from 'node:assert/strict';
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { file, load } from '../load.js';
 
@@ -45,6 +45,17 @@ test('every 3D page has tests of its own', () => {
   for (const { folder } of Object.values(PAGES)) {
     const name = folder.split('/').pop();
     for (const path of [`tests/unit/${name}.test.js`, `tests/browser/${name}.spec.js`]) assert.ok(existsSync(file(path)), `${path} is missing`);
+  }
+});
+
+// The types whose 3D pages all say how much time and space their code takes. Add the next one here once it is done.
+const COSTED = ['Sorting'];
+test('every 3D page of these types says what its code costs, and has a test that counts it', () => {
+  assert.deepEqual(COSTED.filter(name => !types.some(type => type.name === name)), []);
+  for (const n of types.filter(type => COSTED.includes(type.name)).flatMap(listed)) if (PAGES[n]) {
+    const { folder } = PAGES[n], text = path => readFileSync(file(path), 'utf8');
+    assert.match(text(`${folder}/engine.js`), /^const COSTS = /m, folder);
+    assert.match(text(`tests/unit/${folder.split('/').pop()}.test.js`), /^costTests\(/m, folder);
   }
 });
 

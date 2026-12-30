@@ -48,6 +48,15 @@ const skipJava = `class Solution {
 }`;
 const listing = kind => javaLines({ copy: copyJava, swap: swapJava, skip: skipJava }[kind]);
 
+/* ---- what each version costs ---- */
+const IN_ARRAY = { worst: '1', why: 'The numbers move inside the array itself. Only i and k are extra.' };
+const COSTS = {
+  copy: { time: { worst: 'n', why: 'One loop looks at each of the n numbers once, and writes every number that stays.' }, space: IN_ARRAY },
+  swap: { time: { worst: 'n', why: 'Every round moves i up or k down, so after n rounds they have met. It only writes when a number has to go, which is less work if there are few of them.' }, space: IN_ARRAY },
+  skip: { time: { worst: 'n', why: 'i moves up in every round, so there are n rounds at most. It can be done sooner than the solutions, but only because it leaves numbers unchecked.' }, space: IN_ARRAY },
+  note: 'Every number has to be looked at, so nothing can be faster than O(n).'
+};
+
 function trace(kind, { list, val }, record = true) {
   const tape = makeTape(record), { at, vars, snap } = tape, n = list.length, nums = [...list];
   const cell = nums.map((v, col) => tape.add(v, { col }));      // the block that is in each place now
