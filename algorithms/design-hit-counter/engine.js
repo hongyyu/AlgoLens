@@ -44,6 +44,23 @@ const bucketsJava = `class HitCounter {
 }`;
 const listing = kind => javaLines(kind === 'buckets' ? bucketsJava : queueJava(kind === 'late'));
 
+/* ---- what each version costs ---- */
+const COSTS = {
+  queue: {
+    time: { calls: { hit: { worst: '1' }, getHits: { average: '1', worst: 'n' } }, why: 'getHits throws out the hits that are too old, which can be all n of them. But each is only thrown out once, so on average a call takes a few steps.' },
+    space: { worst: 'n', why: 'The queue holds a number for each of the n hits, until getHits finds that they are too old.' }
+  },
+  buckets: {
+    time: { calls: { 'hit, getHits': { worst: '1' } }, why: 'hit changes one bucket. getHits always adds up all 300 of them, no matter how many hits there were.' },
+    space: { worst: '1', why: 'Two arrays with 300 places, no matter how many hits there are.' }
+  },
+  late: {
+    time: { calls: { hit: { worst: '1' }, getHits: { average: '1', worst: 'n' } }, why: 'The same as Queue. Only one sign is different.' },
+    space: { worst: 'n', why: 'The queue holds a number for each of the n hits, until getHits finds that they are too old.' }
+  },
+  note: 'With few hits, the queue has less to do. With thousands in a second, the buckets still need no more room and never more than 300 steps.'
+};
+
 // how many hits came in the 300 seconds up to each getHits
 const answersOf = list => list.map(([name, t], i) => name === 'hit' ? undefined : list.slice(0, i).filter(([other, at]) => other === 'hit' && at > t - 300).length);
 

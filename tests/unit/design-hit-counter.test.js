@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { visualizer } from '../load.js';
 import { answersStand, fitsTheBoard, standing } from './board.js';
+import { costTests } from './costs.js';
 import { CALLS, callList, runJava, skip } from './java.js';
 
-const site = visualizer('design-hit-counter', 'trace, listing, KINDS, layout, rng, LANE'), { trace, listing, KINDS, rng } = site;
+const site = visualizer('design-hit-counter', 'trace, listing, KINDS, COSTS, layout, rng, LANE'), { trace, listing, KINDS, rng } = site;
 const kinds = Object.keys(KINDS), random = rng(362), whole = (a, b) => a + Math.floor(random() * (b - a + 1));
 // time goes on by nothing, by a little, by exactly 300 seconds or by more
 function some(n) {
@@ -74,4 +75,11 @@ test('the Java on the page gives the answers the scene shows, mistake included',
         public static String run(String input) throws Exception { return Calls.run(new HitCounter(), input); }
     }`, cases.map(([kind, { list }]) => [kind, callList(list)]));
   cases.forEach(([kind, input], i) => assert.deepEqual(got[i], trace(kind, input).answer.map(value => value ?? null), `${kind} on ${callList(input.list)}`));
+});
+
+// n hits in less than 300 seconds, and later all of them are too old
+const crowd = ({ n }) => [...Array.from({ length: n }, (_, i) => `hit ${1 + Math.floor(i * 298 / n)}`), 'getHits 299', 'getHits 299', 'getHits 1000', 'hit 1001', 'getHits 1001'].join();
+costTests(site, {
+  inputs: { crowd, 'spread out': ({ n }, pick) => { let now = 1; return Array.from({ length: n }, (_, i) => `${i % 4 === 3 ? 'getHits' : 'hit'} ${now += pick(0, 20)}`).join(); } }, slow: { queue: crowd, late: crowd },
+  java: { answer: 'static void answer(String line) throws Exception { Series.run(new HitCounter(), line); }' }
 });

@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { visualizer } from '../load.js';
 import { answersStand, fitsTheBoard, standing } from './board.js';
+import { costTests } from './costs.js';
 import { CALLS, callList, runJava, skip } from './java.js';
 
-const site = visualizer('implement-stack-using-queues', 'trace, listing, KINDS, layout, rng, LANE'), { trace, listing, KINDS, rng } = site;
+const site = visualizer('implement-stack-using-queues', 'trace, listing, KINDS, COSTS, layout, rng, LANE'), { trace, listing, KINDS, rng } = site;
 const kinds = Object.keys(KINDS), random = rng(225), whole = (a, b) => a + Math.floor(random() * (b - a + 1));
 // some calls that never ask an empty stack for a number
 function some(n) {
@@ -80,4 +81,13 @@ test('the Java on the page gives the answers the scene shows, mistake included',
         public static String run(String input) throws Exception { return Calls.run(new MyStack(), input); }
     }`, cases.map(([kind, { list }]) => [kind, callList(list)]));
   cases.forEach(([kind, input], i) => assert.deepEqual(got[i], trace(kind, input).answer.map(value => value ?? null), `${kind} on ${callList(input.list)}`));
+});
+
+const pushes = (n, pick) => Array.from({ length: n }, () => `push ${pick(-99, 999)}`), look = ['top', 'pop', 'empty'];
+costTests(site, {
+  inputs: {
+    full: ({ n }, pick) => [...pushes(n, pick), ...look, ...look].join(), emptied: ({ n }, pick) => [...pushes(n, pick), ...Array(n - 1).fill('pop'), ...look].join(),
+    busy: ({ n }, pick) => pushes(n, pick).flatMap((push, i) => i % 2 ? [push, ...look] : [push, push]).join()
+  },
+  java: { answer: 'static void answer(String line) throws Exception { Series.run(new MyStack(), line); }' }
 });

@@ -51,6 +51,23 @@ class FirstUnique {
 }`;
 const listing = kind => javaLines(kind === 'linked' ? linkedJava : queueJava(kind === 'taken'));
 
+/* ---- what each version costs ---- */
+const COSTS = {
+  queue: {
+    time: { calls: { add: { worst: '1' }, showFirstUnique: { average: '1', worst: 'n' } }, why: 'showFirstUnique throws out the numbers in front that came again, which can be all n of them. But each is only thrown out once, so on average a call takes a few steps.' },
+    space: { worst: 'n', why: 'The queue and the map can hold all n numbers so far.' }
+  },
+  linked: {
+    time: { calls: { 'add, showFirstUnique': { worst: '1' } }, why: 'add looks the number up in one set, and puts it into the other or takes it out again. Each of that is about one step, and the first unique number is always at the front.' },
+    space: { worst: 'n', why: 'The two sets can hold all n numbers so far.' }
+  },
+  taken: {
+    time: { calls: { add: { worst: '1' }, showFirstUnique: { average: '1', worst: 'n' } }, why: 'The same as Queue and counts, but every call takes one number more out, and that is the answer.' },
+    space: { worst: 'n', why: 'The queue and the map can hold all n numbers so far.' }
+  },
+  note: 'Making the object adds all numbers in nums, which takes one step for each in every version.'
+};
+
 // the first number that came once so far, or -1
 function answersOf(nums, list) {
   const all = [...nums];

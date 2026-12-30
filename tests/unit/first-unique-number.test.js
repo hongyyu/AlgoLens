@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { visualizer } from '../load.js';
 import { answersStand, fitsTheBoard, standing } from './board.js';
+import { costTests } from './costs.js';
 import { CALLS, callList, runJava, skip } from './java.js';
 
-const site = visualizer('first-unique-number', 'trace, listing, KINDS, layout, rng, LANE'), { trace, listing, KINDS, rng } = site;
+const site = visualizer('first-unique-number', 'trace, listing, KINDS, COSTS, layout, rng, LANE'), { trace, listing, KINDS, rng } = site;
 const kinds = Object.keys(KINDS), random = rng(1429), whole = (a, b) => a + Math.floor(random() * (b - a + 1));
 const inputs = [{ nums: [2, 3, 5], list: [['show'], ['add', 5], ['show'], ['add', 2], ['show'], ['add', 3], ['show']] }, { nums: [7, 7, 7, 7, 7], list: [['show'], ['add', 7], ['add', 3], ['add', 3], ['add', 17], ['show']] },
   { nums: [809], list: [['show'], ['add', 809], ['show']] }, { nums: [], list: [['show']] }, { nums: [], list: [['add', 1]] }, { nums: [1, 2, 3, 4, 5], list: Array.from({ length: 12 }, () => ['show']) },
@@ -68,4 +69,11 @@ test('the Java on the page gives the answers the scene shows, mistake included',
         }
     }`, cases.map(([kind, input]) => [kind, text(input)]));
   cases.forEach(([kind, input], i) => assert.deepEqual(got[i], trace(kind, input).answer.map(value => value ?? null), `${kind} on ${text(input)}`));
+});
+
+const show = 'showFirstUnique', adds = numbers => numbers.map(number => `add ${number}`), upTo = n => Array.from({ length: n }, (_, i) => i + 1);
+const twice = ({ n }) => [...adds(upTo(n / 2)), ...adds(upTo(n / 2)), show, show].join();            // none is left, and all of them are thrown out at once
+costTests(site, {
+  inputs: { mixed: ({ n }, pick) => adds(upTo(n).map(() => pick(1, n))).flatMap((add, i) => i % 8 ? add : [add, show]).join(), different: ({ n }) => [...adds(upTo(n)), show, show].join(), twice }, slow: { queue: twice, taken: twice },
+  java: { answer: 'static void answer(String line) throws Exception { Series.run(new FirstUnique(new int[0]), line); }' }
 });

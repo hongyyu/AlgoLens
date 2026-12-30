@@ -59,6 +59,23 @@ class Solution {
 }`;
 const listing = kind => javaLines(kind === 'turn' ? turnJava : wallsJava(kind === 'back'));
 
+/* ---- what each version costs ---- */
+const COSTS = {
+  walls: {
+    time: { worst: 'm · n', why: 'With m rows and n columns, there are m · n numbers, and each of them is read once.' },
+    space: { worst: 'm · n', why: 'order is the answer, and it holds all m · n numbers. Besides that, there are only the four walls.' }
+  },
+  turn: {
+    time: { worst: 'm · n', why: 'With m rows and n columns, there are m · n numbers, and one round for each of them.' },
+    space: { worst: 'm · n', why: 'order is the answer, and it holds all m · n numbers. seen has a mark for each of them as well.' }
+  },
+  back: {
+    time: { worst: 'm · n', why: 'The same as Four walls. At most it reads the last row or column twice.' },
+    space: { worst: 'm · n', why: 'order holds all m · n numbers, and some of them can be in it twice.' }
+  },
+  note: 'Without the answer, Four walls needs only O(1) space. Turn at a wall still needs O(m · n) for its marks.'
+};
+
 function trace(kind, { list }, record = true) {
   const tape = makeTape(record), { at, vars, snap } = tape, rows = list.length, cols = list[0].length, total = rows * cols, READ = LESS, NEW = GREATER, BAD = EQUAL, WIDE = 12;
   const cell = list.map((values, row) => values.map((v, col) => tape.add(v, { col, row }))), board = { sheets: [{ name: 'matrix', cols, rows, pitch: 1.2 }] }, all = tape.open(IN, 0);

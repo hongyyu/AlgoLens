@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { visualizer } from '../load.js';
 import { answersStand, fitsTheBoard, standing } from './board.js';
+import { costTests } from './costs.js';
 import { runJava, skip } from './java.js';
 
-const site = visualizer('moving-average-from-data-stream', 'trace, listing, KINDS, layout, rng, LANE'), { trace, listing, KINDS, rng } = site;
+const site = visualizer('moving-average-from-data-stream', 'trace, listing, KINDS, COSTS, layout, rng, LANE'), { trace, listing, KINDS, rng } = site;
 const kinds = Object.keys(KINDS), random = rng(346), whole = (a, b) => a + Math.floor(random() * (b - a + 1));
 const inputs = [{ span: 3, list: [1, 10, 3, 5] }, { span: 1, list: [4] }, { span: 1, list: [4, -4, 0] }, { span: 10, list: [5] }, { span: 2, list: [-1, 0, -2] }, { span: 10, list: Array.from({ length: 12 }, () => 99) },
   ...Array.from({ length: 120 }, (_, i) => ({ span: 1 + i % 10, list: Array.from({ length: 1 + i % 12 }, () => whole(-20, 40)) }))];
@@ -64,4 +65,10 @@ test('the Java on the page gives the answers the scene shows, mistakes included'
         }
     }`, cases.map(([kind, { list, span }]) => [kind, `${span};${list}`]));
   cases.forEach(([kind, input], i) => assert.deepEqual(got[i].map(v => v + 0), trace(kind, input).answer, `${kind} on ${JSON.stringify(input)}`));
+});
+
+const stream = share => ({ k }, pick) => `${k};${Array.from({ length: k * share }, () => `next ${pick(-999, 999)}`)}`;
+costTests(site, {
+  inputs: { long: stream(3), short: stream(.5) }, sizes: [64, 256, 1024].map(k => ({ k })),
+  java: { answer: 'static void answer(String line) throws Exception { String[] part = line.split(";"); Series.run(new MovingAverage(Integer.parseInt(part[0])), part[1]); }' }
 });
