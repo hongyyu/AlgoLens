@@ -66,6 +66,7 @@ test('the heap holds one number more than k at most', () => {
 });
 
 costTests(site, {
-  inputs: Object.fromEntries(Object.entries(LISTS).map(([name, make]) => [name, (size, pick) => `${size.k};${make(size, pick)}`])), slow: { select: 'sorted' }, sizes: [[64, 4], [256, 16], [1024, 64]].map(([n, k]) => ({ n, k })), times: 40,
+  inputs: Object.fromEntries(Object.entries(LISTS).map(([name, make]) => [name, (size, pick) => `${size.k};${make(size, pick)}`])), sizes: [[64, 8], [256, 4], [1024, 64]].map(([n, k]) => ({ n, k })), times: 40,
+  slow: { select: ({ n }) => `${n};${LISTS.sorted({ n })}` },        // the smallest number, and every split takes off just the largest
   java: { answer: `${READ_LIST} static void answer(String line) { String[] part = line.split(";"); new Solution().findKthLargest(list(part[1]), Integer.parseInt(part[0])); }` }
 });

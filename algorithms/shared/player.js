@@ -39,7 +39,7 @@ function drawCosts() {
   if (typeof COSTS === 'undefined') return;
   const FOLDED = 'kiwiledge-costs-folded', { [state.kind]: { time, space }, note } = COSTS;
   const big = ({ average, worst }) => average ? `<b>O(${average})</b> average<br><b>O(${worst})</b> worst` : `<b>O(${worst})</b>`;
-  const unbroken = text => text.replace(/O\((?:[^()]|\([^()]*\))+\)/g, cost => cost.replaceAll(' ', '&nbsp;'));      // O(n log n) stays on one line
+  const unbroken = text => text.replace(/O\((?:[^()]|\([^()]*\))+\)|\b\w \+ \w\b/g, cost => cost.replaceAll(' ', '&nbsp;'));      // O(n log n) stays on one line, and so does m + n
   if (!$('costs')) {
     $('code').insertAdjacentHTML('afterend', '<section id="costs" aria-label="Time and space complexity"><details open></details></section>');
     const card = $('costs').firstElementChild;

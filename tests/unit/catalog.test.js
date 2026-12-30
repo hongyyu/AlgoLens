@@ -49,7 +49,7 @@ test('every 3D page has tests of its own', () => {
 });
 
 // The types whose 3D pages all say how much time and space their code takes. Add the next one here once it is done.
-const COSTED = ['Sorting'];
+const COSTED = ['Sorting', 'Linked list'];
 test('every 3D page of these types says what its code costs, and has a test that counts it', () => {
   assert.deepEqual(COSTED.filter(name => !types.some(type => type.name === name)), []);
   for (const n of types.filter(type => COSTED.includes(type.name)).flatMap(listed)) if (PAGES[n]) {

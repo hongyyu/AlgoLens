@@ -15,7 +15,7 @@ Step through algorithms in 3D while the code runs beside them.
 ## What is here
 
 - **3D visualizers.** Play an algorithm step by step on your own input, forwards or backwards, with the matching line of Java highlighted.
-- **Time and space complexity.** Under the code stands what each version costs, and why. The Sorting questions have it so far.
+- **Time and space complexity.** Under the code stands what each version costs, and why. The Sorting and Linked list questions have it so far.
 - **[A list of questions](https://hongyyu.github.io/AlgoLens/types.html).** 248 LeetCode questions in 14 algorithm types, with the most common in interviews first. Each question is a card with a link to LeetCode, and a card with a picture opens the visualizer.
 - **A cube that solves itself.** It is on the main page. Drag to turn it, or pause it with the button in the corner.
 
@@ -62,7 +62,7 @@ npm test
 
 | Command | What it tests |
 | --- | --- |
-| `npm run test:unit` | The algorithms, the Java shown beside them and how much time it takes, where things stand in 3D, the list of questions, and the way the cube is solved. No browser, a few minutes. |
+| `npm run test:unit` | The algorithms, the Java shown beside them and how much time and space it takes, where things stand in 3D, the list of questions, and the way the cube is solved. No browser, a few minutes. |
 | `npm run test:browser` | The pages in a real browser: the cube, the algorithm types, themes, playback, typed lists, the 3D view and screen sizes. |
 | `npx playwright test --ui` | The same, in a window where you can watch every step. |
 
@@ -112,7 +112,7 @@ Put the question's number in a type and its name in `QUESTIONS`.
 2. Say in `COSTS`, in its `engine.js`, how much time and space each version takes, and why. The page shows that under the code. `worst` is what an input can cost at most, and `average` is only there if most inputs cost less. See `algorithms/sort-list`.
 3. Add it to `PAGES` in `types/catalog.js`. It then opens from every type that has its question.
 4. Run `npm run covers -- <name>`. It takes two pictures of the page at the step that `midway` in its `app.js` picks, `cover.webp` for the light theme and `cover-dark.webp` for the dark one.
-5. Give it tests of its own, `tests/unit/<name>.test.js` and `tests/browser/<name>.spec.js`, like those of `find-peak-element`. They only say what is true on that page, because `tests/unit/page.js` and `tests/browser/visualizer.js` have what every page of this kind has to do. Playback, the 3D view and the way there from the algorithm types are already tested on every page in `PAGES`. The unit test also calls `costTests` of `tests/unit/costs.js`, which runs the Java on larger and larger inputs and counts its steps, to see if they grow the way `COSTS` says.
+5. Give it tests of its own, `tests/unit/<name>.test.js` and `tests/browser/<name>.spec.js`, like those of `find-peak-element`. They only say what is true on that page, because `tests/unit/page.js` and `tests/browser/visualizer.js` have what every page of this kind has to do. Playback, the 3D view and the way there from the algorithm types are already tested on every page in `PAGES`. The unit test also calls `costTests` of `tests/unit/costs.js`, which runs the Java on larger and larger inputs and counts its steps and what it has to keep, to see if both grow the way `COSTS` says.
 
 Most types do not have `COSTS` yet. Once all pages of a type do, add its name to `COSTED` in `tests/unit/catalog.test.js`.
 

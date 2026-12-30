@@ -37,6 +37,18 @@ ${values ? `        // Mistake: two different nodes can have the same value
 }`;
 const listing = kind => javaLines(kind === 'swap' ? swapJava : levelJava(kind === 'values'));
 
+/* ---- what each version costs ---- */
+const TWO_AND_TWO = { worst: '1', why: 'Two lengths and two pointers, however long the lists are.' };
+const COSTS = {
+  swap: {
+    time: { worst: 'm + n', why: 'List A has m nodes and list B has n. Each pointer walks through both lists once at most, so after about m + n rounds they have met or are both at the end.' },
+    space: { worst: '1', why: 'Two pointers, however long the lists are.' }
+  },
+  level: { time: { worst: 'm + n', why: 'List A has m nodes and list B has n. Counting them takes m + n steps, and after that every node is visited once more at most.' }, space: TWO_AND_TWO },
+  values: { time: { worst: 'm + n', why: 'The same steps as Skip the extra. It can stop sooner, but only because it takes two equal values for the same node.' }, space: TWO_AND_TWO },
+  note: 'LeetCode also asks for O(m + n) time with O(1) space, and both solutions do that. A hash set with the nodes of one list would be as fast, but take O(m) space.'
+};
+
 function trace(kind, { list, other, shared }, record = true) {
   const tape = makeTape(record), { at, vars, snap } = tape, wide = Math.max(list.length, other.length), both = shared.length;
   // both lists end in the same column, and what they share is in the row between them

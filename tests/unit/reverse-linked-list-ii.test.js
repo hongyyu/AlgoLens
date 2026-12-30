@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { visualizer } from '../load.js';
 import { fitsTheBoard } from './board.js';
+import { costTests, LISTS } from './costs.js';
 import { LIST_NODE, runJava, skip } from './java.js';
 
-const site = visualizer('reverse-linked-list-ii', 'trace, listing, KINDS, layout, rng, LANE'), { trace, listing, KINDS, rng } = site;
+const site = visualizer('reverse-linked-list-ii', 'trace, listing, KINDS, COSTS, layout, rng, LANE'), { trace, listing, KINDS, rng } = site;
 const kinds = Object.keys(KINDS), random = rng(92), whole = (a, b) => a + Math.floor(random() * (b - a + 1)), some = (n, top = 9) => Array.from({ length: n }, () => whole(-top, top));
 const inputs = Array.from({ length: 9 }, (_, i) => i + 1).flatMap(n => Array.from({ length: n }, (_, i) => i + 1).flatMap(left => Array.from({ length: n - left + 1 }, (_, i) => ({ list: some(n, 99), left, right: left + i }))));      // every part of lists with up to 9 nodes
 const every = check => { for (const kind of kinds) for (const input of inputs) check(kind, input, trace(kind, input), `${kind} on ${JSON.stringify(input)}`); };
@@ -48,4 +49,10 @@ test('the Java on the page gives the answers the scene shows, mistakes included'
         }
     }`, cases.map(([kind, { list, left, right }]) => [kind, `${list};${left};${right}`]));
   cases.forEach(([kind, input], i) => assert.deepEqual(got[i], trace(kind, input).answer, `${kind} on ${JSON.stringify(input)}`));
+});
+
+const part = ends => (size, pick) => `${LISTS.sorted(size)};${ends(size.n, pick).join(';')}`;
+costTests(site, {
+  inputs: { usual: part((n, pick) => { const left = pick(1, n); return [left, pick(left, n)]; }), whole: part(n => [1, n]), 'first half': part(n => [1, n / 2]), 'last node': part(n => [n, n]) }, times: 40,
+  java: { answer: `static void answer(String line) { String[] part = line.split(";"); new Solution().reverseBetween(ListNode.make(part[0], -1)[0], Integer.parseInt(part[1]), Integer.parseInt(part[2])); }`, more: LIST_NODE }
 });

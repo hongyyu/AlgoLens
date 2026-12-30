@@ -40,6 +40,15 @@ ${open ? `        // Mistake: before still points to first
 }`;
 const listing = kind => javaLines(kind === 'front' ? frontJava : turnJava(kind === 'open'));
 
+/* ---- what each version costs ---- */
+const FEW_POINTERS = { worst: '1', why: 'A dummy node and a few pointers, however long the list is.' };
+const COSTS = {
+  front: { time: { worst: 'n', why: 'It walks to left, goes on to right and stops there, so it never takes more than n steps. Every node that moves to the front needs three new links.' }, space: FEW_POINTERS },
+  turn: { time: { worst: 'n', why: 'It walks to left, goes on to right and stops there, so it never takes more than n steps. Every node of the part gets one new link, and two more join both ends.' }, space: FEW_POINTERS },
+  open: { time: { worst: 'n', why: 'The same steps as Turn and join. Only one of the two links that join the ends is missing.' }, space: FEW_POINTERS },
+  note: 'LeetCode also asks for a single pass, and both solutions do that. For every node, Move to the front writes three links and Turn and join only one.'
+};
+
 function trace(kind, { list, left, right: to }, record = true) {
   const tape = makeTape(record), { at, vars, snap } = tape, n = list.length, NEW = LESS, CUR = GREATER, BAD = EQUAL;
   const [dummy, ...nodes] = makeNodes(tape, [0, ...list]), head = nodes[0];
