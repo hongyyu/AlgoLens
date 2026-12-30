@@ -49,9 +49,10 @@ function makeTape(record = true) {
     },
     // from now on every step has the next pointers of these nodes, { id, next }, id being their block
     track(nodes) { for (const node of nodes) linked[node.id] = node; },
+    // the line that runs, and then those that led there. In a recursion that can be the same one
     snap(lines, say, { stale = [], ...more } = {}) {
       if (record) {
-        steps.push({ lines, say, depth: 1, on: 0, tags: [], trays: {}, edges: [], line: null, bad: false, ...more, ids: more.ids ? [...more.ids] : null, i: now, vars: { ...vars }, at: at.map(place => ({ ...place })) });       // ids can be a list that the engine goes on changing
+        steps.push({ lines: [...new Set(lines)], say, depth: 1, on: 0, tags: [], trays: {}, edges: [], line: null, bad: false, ...more, ids: more.ids ? [...more.ids] : null, i: now, vars: { ...vars }, at: at.map(place => ({ ...place })) });       // ids can be a list that the engine goes on changing
         if (linked.length) Object.assign(steps.at(-1), { next: at.map((place, id) => !place.gone && linked[id]?.next ? linked[id].next.id : -1), stale: stale.map(node => node.id) });
       }
       now++;

@@ -85,16 +85,10 @@ function columnsOf(nodes, kind) {
   for (const node of kind === 'deep' ? preorder(nodes[0]) : nodes) (lists[node.column - least] ||= []).push(node);
   return kind === 'values' ? lists.map(list => list.toSorted((a, b) => a.val - b.val)) : lists;
 }
-// where they stand: every column is as wide as the most nodes that share a place in it
-function seatColumns(nodes, lists) {
-  const mates = node => nodes.filter(other => other.column === node.column && other.deep === node.deep), widths = lists.map(list => Math.max(...list.map(node => mates(node).length)) * .95 + .25), starts = widths.map((_, i) => widths.slice(0, i).reduce((a, b) => a + b, 0)), least = lists[0][0].column;
-  const seat = node => { const k = node.column - least, all = mates(node); return { col: starts[k] + widths[k] / 2 - .5 + (all.indexOf(node) - (all.length - 1) / 2) * .95, row: node.deep }; };
-  return { cols: starts.at(-1) + widths.at(-1), rows: Math.max(...nodes.map(({ deep }) => deep)) + 1, seat, starts, widths };
-}
 
 function trace(kind, { list }, record = true) {
   const tape = makeTape(record), { at, vars, snap } = tape, NOW = GREATER, KEPT = LESS, BAD = EQUAL, whole = tape.open(IN, 0), sorts = kind === 'sort', deep = kind === 'deep', values = kind === 'values', nodes = treeOf(list), n = nodes.length;
-  const want = columnsOf(nodes), lists = columnsOf(nodes, kind), fits = (k, i) => lists[k][i].val === want[k][i].val, right = lists.every((list, k) => list.every((_, i) => fits(k, i))), seats = seatColumns(nodes, want), least = want[0][0].column;
+  const want = columnsOf(nodes), lists = columnsOf(nodes, kind), fits = (k, i) => lists[k][i].val === want[k][i].val, right = lists.every((list, k) => list.every((_, i) => fits(k, i))), seats = seatColumns(nodes), least = want[0][0].column;
   const OUT = deep ? 1 : 2, out = makeLists(tape, OUT, lists.map(({ length }) => length)), wide = Math.max(out.sheet.cols, sorts ? n + 1.3 : 0), tree = makeTree(tape, 0, nodes, { seats, wide }), { root } = tree, queue = sorts || deep ? null : makeQueue(tape, 1), shift = Math.max(0, wide - seats.cols) / 2;
   const board = { close: 23, sheets: [{ name: 'root', ...tree.room, pitch: 1.2, print: want.map((_, k) => [seats.starts[k] + seats.widths[k] / 2 - .5 + shift, k + least]) }, ...sorts ? [{ cols: n + 1.3, rows: 3, pitch: 1.05, start: 1, print: ['value', 'column', 'row'].map((word, row) => [.15, word, row, 1.3]) }] : deep ? [] : [{ name: 'queue', cols: 2, start: 1 }], { name: 'columns', ...out.sheet, start: 1 }] };
   const step = (lines, say, more) => snap(lines, say, { done: out.size, made: out.made, edges: tree.edges(), ...more }), band = (column, lane = KEPT) => { const k = column - least, from = shift + seats.starts[k]; return { trays: { 0: [[lane, from, from + seats.widths[k]]] } }; };

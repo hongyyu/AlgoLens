@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Construct Binary Tree from Preorder and Inorder Traversal visualizer</title>
+<meta name="description" content="Step through making a binary tree from two rows of its numbers in 3D, by splitting them at the root or with a stack, while the Java code highlights line by line, and see what two common mistakes get wrong. LeetCode 105, Construct Binary Tree from Preorder and Inorder Traversal.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="../../shared/theme.js"></script>
+<link rel="icon" href="../../images/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="../../images/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:wght@400..700&family=Google+Sans+Flex:ROND,wght@100,400..800&display=swap">
+<link rel="stylesheet" href="../shared/page.css">
+</head>
+<body>
+
+<header>
+  <div class="brand"><a href="../../index.html"><img src="../../images/logo.webp" width="20" height="20" alt="">Kiwiledge</a><h1 class="long longer longest">Construct Binary Tree from Preorder and Inorder Traversal</h1></div>
+  <form id="listForm" class="rows" novalidate>
+    <label for="pre" class="mono">preorder =</label>
+    <input id="pre" class="mono" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" aria-describedby="listError">
+    <label for="mid" class="mono">inorder =</label>
+    <input id="mid" class="mono" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" aria-describedby="listError">
+    <input type="submit" hidden>
+  </form>
+  <div class="fills" role="group" aria-label="Fill the list">
+    <button type="button" id="fill-random" data-fill="random">Random</button>
+    <button type="button" id="fill-full" data-fill="full">Full levels</button>
+    <button type="button" id="fill-thin" data-fill="thin">Tall and thin</button>
+  </div>
+  <label class="size" for="size"><span>Nodes</span> <output id="sizeOut" for="size">7</output><input id="size" type="range" min="1" max="13" value="7"></label>
+  <button class="theme" type="button" hidden></button>
+  <p id="listError" role="alert" hidden></p>
+</header>
+
+<nav id="tabs" aria-label="Version of the code to run">
+  <div class="fam" role="group" aria-labelledby="fam1" style="flex-grow:2"><span id="fam1">Solutions</span><div>
+    <button type="button" id="k-split" data-kind="split"><b>Split at the root</b><small></small></button>
+    <button type="button" id="k-stack" data-kind="stack"><b>With a stack</b><small></small></button>
+  </div></div>
+  <div class="fam" role="group" aria-labelledby="fam2" style="flex-grow:2"><span id="fam2">Common mistakes</span><div>
+    <button type="button" id="k-size" data-kind="size"><b>Wrong left side</b><small></small></button>
+    <button type="button" id="k-right" data-kind="right"><b>Right side first</b><small></small></button>
+  </div></div>
+</nav>
+
+<script src="../shared/frame.js"
+  data-scene="the tree and both rows of numbers"
+  data-over="Skip to the end of this call, or to the next node"
+  data-timeline="Each bar is one call of build(), or one node."
+  data-work="Made" data-work-title="How many nodes the tree has."
+  data-answer="Deepest" data-answer-title="How many levels the tree has so far."></script>
+<script id="three" defer src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.159.0/three.min.js"></script>
+<script src="../shared/look.js"></script>
+<script src="../shared/scene.js"></script>
+<script src="../shared/player.js"></script>
+<script src="../shared/board.js"></script>
+<script src="../shared/tree.js"></script>
+<script src="../shared/inputs.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

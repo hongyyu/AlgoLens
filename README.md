@@ -53,7 +53,7 @@ npm ci
 npx playwright install chromium
 ```
 
-Then run them all, which takes a minute or two:
+Then run them all, which takes a while, because every page opens in a real browser:
 
 ```sh
 npm test
@@ -61,7 +61,7 @@ npm test
 
 | Command | What it tests |
 | --- | --- |
-| `npm run test:unit` | The algorithms, the Java shown beside them, where things stand in 3D, the list of questions, and the way the cube is solved. No browser, about a minute. |
+| `npm run test:unit` | The algorithms, the Java shown beside them, where things stand in 3D, the list of questions, and the way the cube is solved. No browser, a few minutes. |
 | `npm run test:browser` | The pages in a real browser: the cube, the algorithm types, themes, playback, typed lists, the 3D view and screen sizes. |
 | `npx playwright test --ui` | The same, in a window where you can watch every step. |
 
@@ -101,6 +101,7 @@ Put the question's number in a type and its name in `QUESTIONS`.
    | A stack, with blocks in a pile | `algorithms/valid-parentheses` |
    | A linked list | `algorithms/reverse-linked-list` |
    | A binary tree | `algorithms/binary-tree-level-order-traversal` |
+   | A recursion, with its open calls side by side | `algorithms/maximum-depth-of-binary-tree` |
    | A grid that is searched cell by cell | `algorithms/number-of-islands` |
    | A graph | `algorithms/clone-graph`, or `algorithms/course-schedule` if it has arrows |
    | A class that gets a series of calls | `algorithms/implement-stack-using-queues` |
@@ -149,6 +150,7 @@ A change here shows on every page that uses the file:
 | `algorithms/shared/search.js` | For binary searches on that board: low, mid and high, along a row of blocks or for a number that stands nowhere yet. |
 | `algorithms/shared/list.js` | For linked lists on that board: real nodes with a `next` pointer, and lists that go round in a ring. |
 | `algorithms/shared/tree.js` | For binary trees on that board: real nodes from a list like LeetCode's, and where they stand. |
+| `algorithms/shared/recursion.js` | For recursion on that board: the calls that are still open, side by side, with what each of them knows so far. |
 | `algorithms/shared/graph.js` | For graphs on that board: finds places for the nodes, so that few lines cross and none runs under another node. |
 | `algorithms/shared/grid.js` | For grids on that board: a block for every cell, and the cells beside each one. |
 | `algorithms/shared/calls.js` | For classes on that board: a series of calls, and a sheet with what each of them returned. |

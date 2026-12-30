@@ -19,6 +19,21 @@ export function callByCall(run, about) {
   run.steps.forEach(({ depth }, i) => assert.equal(depth, Math.max(1, ...run.calls.filter(({ start, end }) => start <= i && i < end).map(call => call.depth)), `the depth of step ${i}, ${about}`));
 }
 
+/* For the pages of recursion.js that go down a tree: in every step, the open calls on this sheet are the way from the root to a node, with that node on the
+   right. In front of each stands what it knows by now, which is nothing or what knows(node) says. nodes are those of the tree, and their blocks are the
+   first ones. In the end, no call is open. */
+export function callsShown(run, nodes, knows, about, { sheet = 1, given = 1 } = {}) {
+  let most = 0;
+  for (const step of run.steps) {
+    const row = k => step.at.map((place, id) => ({ ...place, v: place.text ?? run.blocks[id].marks[0] })).filter(place => !place.gone && place.sheet === sheet && place.row === k).sort((a, b) => a.col - b.col).map(({ v }) => v);
+    const open = row(0), known = Array.from({ length: knows(nodes[0]).length }, (_, k) => row(given + k)), fits = node => { const way = []; for (let up = node; up; up = up.up) way.unshift(up); return way.length === open.length && way.every(({ val }, i) => val === open[i]) && known.every((values, k) => values.length === open.length && values.every((v, i) => v === '' || v === knows(way[i])[k])); };
+    assert.ok(!open.length || nodes.some(fits), `the open calls ${open} in step ${step.i} are no way down, or know something else, ${about}`);
+    most = Math.max(most, open.length);
+  }
+  assert.equal(most, Math.max(...nodes.map(({ deep }) => deep + 1)), `the most open calls, ${about}`);
+  assert.ok(run.steps.at(-1).at.every(place => place.gone || place.sheet !== sheet), `a call is open in the end, ${about}`);
+}
+
 /* For the pages of calls.js, where every bar is a call. At the end the last sheet has every answer, blue if it is the one in want and
    pink if not. write is how a number that is not whole looks on its block. */
 export function answersStand(run, want, { LANE }, about, write = value => value.toFixed(2)) {
