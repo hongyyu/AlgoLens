@@ -29,6 +29,27 @@ ${left ? '        // Mistake: head still points forward as well' : '        head
 }`;
 const listing = kind => javaLines(KINDS[kind].calls ? callsJava(kind === 'left') : loopJava(kind === 'lost'));
 
+/* ---- what each version costs ---- */
+const COSTS = {
+  loop: {
+    time: { worst: 'n', why: 'There is one round for each of the n nodes, and each round turns one link.' },
+    space: { worst: '1', why: 'Only prev, cur and next, however long the list is.' }
+  },
+  calls: {
+    time: { worst: 'n', why: 'There is one call for each of the n nodes, and each call turns one link on the way back.' },
+    space: { worst: 'n', why: "No call can end before the rest of the list is reversed, so all n are open at once. LeetCode's limit of 5,000 nodes is fine, but 100,000 overflow Java's default call stack." }
+  },
+  lost: {
+    time: { worst: '1', why: 'It stops after one round, however long the list is, because the link it follows points back already. That is fast, but everything behind the first node is lost.' },
+    space: { worst: '1', why: 'Only prev and cur.' }
+  },
+  left: {
+    time: { worst: 'n', why: 'The same calls as in the solution. But going through the list afterwards never ends, because its last two nodes point at each other.' },
+    space: { worst: 'n', why: 'All n calls are open at once, like in the solution.' }
+  },
+  note: 'LeetCode also asks for both ways. They take the same time, but only the loop does it with O(1) space.'
+};
+
 function trace(kind, { list }, record = true) {
   const tape = makeTape(record), { at, vars, snap } = tape, n = list.length, nodes = makeNodes(tape, list, i => ({ col: i + 1 }));
   const board = { sheets: [{ cols: n + 2, print: [[0, NULL, 0], [n + 1, NULL, 0]] }] }, all = tape.open(IN, 0), head = nodes[0];

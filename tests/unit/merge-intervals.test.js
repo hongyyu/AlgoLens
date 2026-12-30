@@ -195,7 +195,7 @@ test('the pane, the sheet names and the camera follow the step', () => {
 
 const row = ({ n }, start) => Array.from({ length: n }, (_, i) => start(i)).map(s => `${s},${s + 2}`).join(';');
 costTests(site, {
-  inputs: { random: (size, pick) => row(size, () => pick(0, 9999)), sorted: size => row(size, i => i * 3), reversed: size => row(size, i => (size.n - i) * 3), same: size => row(size, () => 5) },
+  inputs: { random: (size, pick) => row(size, () => pick(0, 99999)), sorted: size => row(size, i => i * 3), reversed: size => row(size, i => (size.n - i) * 3), same: size => row(size, () => 5) },
   java: {
     answer: `static void answer(String line) {
         new Solution().merge(java.util.Arrays.stream(line.split(";")).map(one -> java.util.Arrays.stream(one.split(",")).mapToInt(Integer::parseInt).toArray()).toArray(int[][]::new));

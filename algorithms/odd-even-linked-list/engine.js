@@ -41,6 +41,19 @@ ${kind === 'open' ? '        // Mistake: the last even node may still point to a
 }`;
 const listing = kind => javaLines(kind === 'chains' ? chainsJava : collectJava(kind));
 
+/* ---- what each version costs ---- */
+const TWO_DUMMIES = { worst: '1', why: 'Both chains are made of the nodes themselves. Only two dummy nodes and a few pointers are extra.' };
+const COSTS = {
+  chains: {
+    time: { worst: 'n', why: 'Every round sorts out two of the n nodes, so there are about n/2 rounds. Every node gets one new link.' },
+    space: { worst: '1', why: 'Both chains are made of the nodes themselves. Only odd, even and evenHead are extra.' }
+  },
+  collect: { time: { worst: 'n', why: 'There is one round for each of the n nodes, and each of them gets one new link.' }, space: TWO_DUMMIES },
+  value: { time: { worst: 'n', why: 'The same rounds as in Collect both. Looking at the value instead of the place takes just as long.' }, space: TWO_DUMMIES },
+  open: { time: { worst: 'n', why: 'The same rounds as in Collect both. But if the last even node still points to an odd one, going through the list afterwards never ends.' }, space: TWO_DUMMIES },
+  note: 'LeetCode asks for O(n) time and O(1) space, and both solutions do that. Collecting the values in two new lists would take O(n) space.'
+};
+
 function trace(kind, { list }, record = true) {
   const tape = makeTape(record), { at, vars, snap } = tape, n = list.length, nodes = makeNodes(tape, list), head = nodes[0], ODD = LESS, EVEN = GREATER, BAD = EQUAL;
   const board = { sheets: [{ cols: n + 1, rows: 2, pitch: 1.1, print: [[n, NULL, 0], [n, NULL, 1]] }] }, all = tape.open(IN, 0), end = [0, n, 1];

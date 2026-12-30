@@ -36,6 +36,23 @@ class Solution {
 }`;
 const listing = kind => javaLines(kind === 'set' ? setJava : fastJava(kind === 'early'));
 
+/* ---- what each version costs ---- */
+const COSTS = {
+  fast: {
+    time: { worst: 'n', why: 'If the n nodes have a cycle, slow and fast meet within n rounds. The walk to where it begins takes fewer than n more.' },
+    space: { worst: '1', why: 'Three pointers, however long the list is.' }
+  },
+  set: {
+    time: { worst: 'n', why: 'Each of the n nodes goes into the set once, and a hash set usually finds a node in one step.' },
+    space: { worst: 'n', why: 'The set keeps every node it has seen, and that can be all n of them.' }
+  },
+  early: {
+    time: { worst: 'n', why: 'slow and fast meet within n rounds, like in the solution. It only leaves out the walk to where the cycle begins.' },
+    space: { worst: '1', why: 'Two pointers, however long the list is.' }
+  },
+  note: 'LeetCode also asks for O(1) space. Of the two solutions, only Slow and fast does that.'
+};
+
 function trace(kind, { list, pos }, record = true) {
   const tape = makeTape(record), { at, vars, snap } = tape, n = list.length, { seat, ...sheet } = ring(n, pos), nodes = makeNodes(tape, list, seat, pos);
   const board = { sheets: [{ ...sheet, pitch: pos < 0 ? 1.1 : 1 }] }, all = tape.open(IN, 0), head = nodes[0], end = [0, n], round = n - pos, first = nodes[pos] || null;

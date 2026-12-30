@@ -32,6 +32,23 @@ const countJava = `class Solution {
 }`;
 const listing = kind => javaLines(kind === 'count' ? countJava : fastJava(kind === 'early'));
 
+/* ---- what each version costs ---- */
+const COSTS = {
+  fast: {
+    time: { worst: 'n', why: 'fast takes two links in every round, so it gets to the end of the n nodes after n/2 rounds.' },
+    space: { worst: '1', why: 'Two pointers, however long the list is.' }
+  },
+  count: {
+    time: { worst: 'n', why: 'It walks along all n nodes to count them, and then half as far to the middle.' },
+    space: { worst: '1', why: 'Two numbers and two pointers, however long the list is.' }
+  },
+  early: {
+    time: { worst: 'n', why: 'The same as Slow and fast, or one round less. If there are two middle nodes, that is the round that is missing.' },
+    space: { worst: '1', why: 'Two pointers, like in the solution.' }
+  },
+  note: 'Both solutions walk along about 1.5n links in all. Slow and fast does not save any, but it needs only one pass through the list.'
+};
+
 function trace(kind, { list }, record = true) {
   const tape = makeTape(record), { at, vars, snap } = tape, n = list.length, nodes = makeNodes(tape, list);
   const board = { sheets: [{ cols: n + 1, print: [[n, NULL, 0]] }] }, all = tape.open(IN, 0), head = nodes[0], end = [0, n], want = nodes[Math.floor(n / 2)];

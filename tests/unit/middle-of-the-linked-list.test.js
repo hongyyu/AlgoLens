@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { visualizer } from '../load.js';
 import { fitsTheBoard } from './board.js';
+import { costTests, LISTS } from './costs.js';
 import { LIST_NODE, runJava, skip } from './java.js';
 
-const site = visualizer('middle-of-the-linked-list', 'trace, listing, KINDS, layout, rng, LANE'), { trace, listing, KINDS, rng } = site;
+const site = visualizer('middle-of-the-linked-list', 'trace, listing, KINDS, COSTS, layout, rng, LANE'), { trace, listing, KINDS, rng } = site;
 const kinds = Object.keys(KINDS), random = rng(876), whole = (a, b) => a + Math.floor(random() * (b - a + 1)), some = (n, top = 9) => Array.from({ length: n }, () => whole(-top, top));
 const inputs = Array.from({ length: 56 }, (_, i) => ({ list: some(1 + i % 14, [9, 999][i % 2]) }));
 const every = check => { for (const kind of kinds) for (const input of inputs) check(kind, input, trace(kind, input), `${kind} on ${JSON.stringify(input)}`); };
@@ -42,3 +43,5 @@ test('the Java on the page gives the answers the scene shows, mistakes included'
     }`, cases.map(([kind, { list }]) => [kind, `${list}`]));
   cases.forEach(([kind, input], i) => assert.deepEqual(got[i], trace(kind, input).answer, `${kind} on ${JSON.stringify(input)}`));
 });
+
+costTests(site, { inputs: LISTS, java: { answer: 'static void answer(String line) { new Solution().middleNode(ListNode.make(line, -1)[0]); }', more: LIST_NODE } });
