@@ -113,6 +113,13 @@ export function someTrees({ rng, anyTree }, seed, { most = 15, deep = 5, value }
     .concat(Array.from({ length: 200 }, (_, i) => { const levels = i % 7 === 6 ? deep - 1 : deep; return anyTree(pick, Math.min(1 + i % most, 2 ** levels - 1), levels, i % 3 === 0, value && (() => value(pick))); }));
 }
 
+/* Binary search trees of 1 to 15 nodes for the pages that search in one, some of them tall and thin. more(pick, numbers) gives the rest of the input, from the
+   numbers in the tree. site needs sortedTree of shared/tree.js. */
+export function someSorted({ rng, sortedTree }, seed, more = () => ({}), { most = 15, least = 1, deep = 5, times = 240 } = {}) {
+  const random = rng(seed), pick = (a, b) => a + Math.floor(random() * (b - a + 1));
+  return Array.from({ length: times }, (_, i) => { const list = sortedTree(pick, least + i % (most - least + 1), deep, i % 3 === 0); return { list, ...more(pick, list.filter(v => v !== null)) }; });
+}
+
 /* Trees in which no number comes twice, each with two of its nodes as p and q. site needs onceTree of shared/tree.js. */
 export function somePairs({ rng, onceTree, mixed }, seed, { most = 15, deep = 5, times = 220 } = {}) {
   const random = rng(seed), pick = (a, b) => a + Math.floor(random() * (b - a + 1));

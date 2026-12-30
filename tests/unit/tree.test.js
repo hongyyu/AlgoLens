@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { visualizer } from '../load.js';
 
-const { makeTape, treeOf, treeList, seatTree, seatColumns, makeTree, anyTree, onceTree, fitPair, heightOf, wayDown, everyNode, wayUp, rng } = visualizer('binary-tree-level-order-traversal', 'makeTape, treeOf, treeList, seatTree, seatColumns, makeTree, anyTree, onceTree, fitPair, heightOf, wayDown, everyNode, wayUp, rng');
+const { makeTape, treeOf, treeList, seatTree, seatColumns, seatOrder, makeTree, makeDescent, makeWalk, anyTree, onceTree, sortedTree, fitPair, heightOf, wayDown, everyNode, wayUp, inOrder, LANE, rng } = visualizer('kth-smallest-element-in-a-bst', 'makeTape, treeOf, treeList, seatTree, seatColumns, seatOrder, makeTree, makeDescent, makeWalk, anyTree, onceTree, sortedTree, fitPair, heightOf, wayDown, everyNode, wayUp, inOrder, LANE, rng');          // any page that uses recursion.js too
 const random = rng(3), pick = (a, b) => a + Math.floor(random() * (b - a + 1)), N = null, seats = list => { const nodes = treeOf(list), { cols, rows, seat } = seatTree(nodes[0]); return { nodes, cols, rows, at: nodes.map(node => seat(node)) }; };
 
 test('a list becomes real nodes the way LeetCode reads it, and a list again', () => {
@@ -93,4 +93,35 @@ test('some trees have every number once, and two nodes of a tree have to be in i
   assert.deepEqual(fitPair(list, 4, 6, 'p'), { box: 'p', why: 'The tree has no node 4. p has to be one of its numbers.' });
   assert.deepEqual(fitPair(list, 3, 4, 'list'), { box: 'list', why: 'The tree has no node 4. q has to be one of its numbers.' });
   assert.deepEqual(fitPair(list, 3, 3, 'q'), { box: 'q', why: 'p and q have to be two different nodes.' });
+});
+
+test('in order, a binary search tree has its numbers from the smallest to the largest, and every node stands in a column of its own', () => {
+  assert.deepEqual(inOrder(treeOf([8, 3, 10, 1, 6, N, 14, N, N, 4, 7, 13])[0]).map(({ val }) => val), [1, 3, 4, 6, 7, 8, 10, 13, 14]);
+  for (let i = 0; i < 120; i++) {
+    const n = 1 + i % 15, nodes = treeOf(sortedTree(pick, n, 5, i % 3 === 0)), order = inOrder(nodes[0]), { cols, rows, seat } = seatOrder(nodes);
+    assert.ok(order.every(({ val }, k) => !k || val > order[k - 1].val), `${treeList(nodes[0])}`);
+    assert.deepEqual([nodes.length, cols, rows], [n, n, Math.max(...nodes.map(({ deep }) => deep)) + 1]);
+    order.forEach((node, k) => assert.deepEqual(seat(node), { col: k, row: node.deep }));
+    // whatever is below a node stands side by side, with nothing else between
+    for (const node of nodes) { const part = everyNode(node).map(one => seat(one).col).sort((a, b) => a - b); assert.equal(part.at(-1) - part[0], part.length - 1); }
+  }
+});
+
+test('a search down one way has what is still possible in blue, in a tray around it', () => {
+  const tape = makeTape(), nodes = treeOf([8, 3, 10, 1, 6]), tree = makeTree(tape, 0, nodes, { seats: seatOrder(nodes), wide: 7 }), search = makeDescent(tape, tree), [eight, three, , , six] = nodes, lanes = () => nodes.map(({ id }) => LANE[tape.at[id].lane]);
+  assert.deepEqual(search.look(eight, three), { trays: { 0: [[1, 1, 4, 1, 2]] }, ids: [eight.id, three.id] });
+  assert.deepEqual([lanes(), search.left, search.seen], [['greater', 'less', 'done', 'less', 'less'], 3, 1]);
+  assert.deepEqual(search.look(three, six), { trays: { 0: [[1, 3, 4, 2, 2]] }, ids: [three.id, six.id] });
+  assert.deepEqual([search.look(six, null), lanes(), search.left, search.seen], [{ trays: {}, ids: [six.id] }, ['done', 'done', 'done', 'done', 'greater'], 0, 3]);
+});
+
+test('with a stack, the nodes come off in order, and each goes into the row below its column', () => {
+  const tape = makeTape(), nodes = treeOf([8, 3, 10, 1, 6]), tree = makeTree(tape, 0, nodes, { seats: seatOrder(nodes) }), walk = makeWalk(tape, tree), got = [];
+  for (let node = nodes[0]; node || walk.size; node = got.at(-1).right) {
+    if (node) walk.push(node);
+    got.push(walk.pop());
+    if (got.length === 1) assert.deepEqual([walk.text, walk.size], ['[3, 8]', 2], 'the next one is the first in the text, as in Java');
+  }
+  assert.deepEqual([got.map(({ val }) => val), walk.row.nodes, walk.row.ids.map(id => [tape.at[id].sheet, tape.at[id].col])], [[1, 3, 6, 8, 10], got, [0, 1, 2, 3, 4].map(col => [2, col])]);
+  assert.deepEqual(walk.sheets.map(({ name, beside }) => [name, !!beside]), [['stack', true], ['in order', false]]);
 });

@@ -34,6 +34,31 @@ export function callsShown(run, nodes, knows, about, { sheet = 1, given = 1 } = 
   assert.ok(run.steps.at(-1).at.every(place => place.gone || place.sheet !== sheet), `a call is open in the end, ${about}`);
 }
 
+/* For the pages with makeDescent() of shared/tree.js: what is still possible is blue and stands in the tray, side by side with nothing else between, and there
+   are as many of them as left says, if a step has that. nodes are those of the tree, and their blocks are the first ones. best(step) can say which number
+   is the best answer so far, which is blue as well, wherever it stands. */
+export function partShown(run, nodes, { LANE }, about, best = () => null) {
+  for (const step of run.steps) {
+    const { at, trays, left, i, tags } = step, kept = nodes.findIndex(({ val }) => String(val) === String(best(step)));
+    if (!tags.some(({ name }) => name === 'root')) continue;
+    const [[, from, to, row, last] = []] = trays[0] || [], inside = nodes.map((_, id) => at[id].col >= from && at[id].col < to && at[id].row >= row && at[id].row <= last), blue = nodes.map((_, id) => LANE[at[id].lane] === 'less');
+    assert.deepEqual(inside.map((is, id) => (is || id === kept) && !['greater', 'equal'].includes(LANE[at[id].lane])), blue, `the tray in step ${i}, ${about}`);
+    if (left !== undefined && blue.includes(true)) assert.equal(left, inside.filter(Boolean).length, `how many are left in step ${i}, ${about}`);
+  }
+}
+
+/* For the pages with makeWalk() of shared/tree.js: the numbers come into the row on sheet 2 in order, each below its node, and on the stack of sheet 1 is what is
+   still to come, with the next one on top. nodes are those of the tree, and their blocks are the first ones. */
+export function orderShown(run, nodes, about) {
+  const order = node => node ? [...order(node.left), node, ...order(node.right)] : [], sorted = order(nodes[0]);
+  for (const { at, i } of run.steps) {
+    const on = sheet => at.map((place, id) => ({ ...place, v: place.text ?? run.blocks[id].marks[0] })).filter(place => !place.gone && place.sheet === sheet).sort((a, b) => a.col - b.col), row = on(2), stack = on(1).map(({ v }) => v);
+    assert.deepEqual(row.map(({ v, col }) => [v, col]), sorted.slice(0, row.length).map(node => [node.val, at[nodes.indexOf(node)].col]), `the row in step ${i}, ${about}`);
+    const rest = sorted.slice(row.length).map(({ val }) => val);
+    assert.deepEqual(stack.toReversed(), rest.filter(v => stack.includes(v)), `the stack in step ${i}, ${about}`);
+  }
+}
+
 /* For the pages of calls.js, where every bar is a call. At the end the last sheet has every answer, blue if it is the one in want and
    pink if not. write is how a number that is not whole looks on its block. */
 export function answersStand(run, want, { LANE }, about, write = value => value.toFixed(2)) {
