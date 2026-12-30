@@ -113,6 +113,12 @@ export function someTrees({ rng, anyTree }, seed, { most = 15, deep = 5, value }
     .concat(Array.from({ length: 200 }, (_, i) => { const levels = i % 7 === 6 ? deep - 1 : deep; return anyTree(pick, Math.min(1 + i % most, 2 ** levels - 1), levels, i % 3 === 0, value && (() => value(pick))); }));
 }
 
+/* Trees in which no number comes twice, each with two of its nodes as p and q. site needs onceTree of shared/tree.js. */
+export function somePairs({ rng, onceTree, mixed }, seed, { most = 15, deep = 5, times = 220 } = {}) {
+  const random = rng(seed), pick = (a, b) => a + Math.floor(random() * (b - a + 1));
+  return Array.from({ length: times }, (_, i) => { const list = onceTree(pick, 2 + i % (most - 1), deep, i % 3 === 0), [p, q] = mixed(pick, list.filter(v => v !== null)); return { list, p, q }; });
+}
+
 /* Grids for the tests of a page with cells(): all that are very small, single rows and columns, and many random ones, some with few of the
    first mark and some with many. marks has what can stand in a cell, and most the most rows and columns. */
 export function someGrids({ rng }, seed, { least = 1, most: [rows, cols], marks = '01', square = false, times = 200 }) {

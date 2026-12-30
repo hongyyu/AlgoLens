@@ -17,6 +17,13 @@ function treeList(root) {
   return list;
 }
 
+// how many nodes are on the longest way down from a node, and which ones. If both sides are equally high, it goes to the left
+const heightOf = node => node ? 1 + Math.max(heightOf(node.left), heightOf(node.right)) : 0;
+const wayDown = node => node ? [node, ...wayDown(heightOf(node.left) >= heightOf(node.right) ? node.left : node.right)] : [];
+
+// a node with all that is below it, itself first and its left side before the right one, and a node with all that is above it
+const everyNode = node => node ? [node, ...everyNode(node.left), ...everyNode(node.right)] : [], wayUp = node => node ? [node, ...wayUp(node.up)] : [];
+
 /* Where the nodes stand: a parent in the middle above its two children, an only child half a column further to its side, and no two nodes of a
    level closer than one column. As narrow as that allows. */
 function seatTree(root) {
@@ -35,16 +42,30 @@ function seatTree(root) {
   return { cols: Math.max(...ends.map(([, right]) => right)) - least + 1, rows: ends.length, seat: node => ({ col: seats.get(node) - least, row: node.deep }) };
 }
 
+/* Where they stand if a left child is one column further to the left than its parent, and a right one further to the right. Every node gets its
+   column, 0 being that of the root. Some can share a place, so each column is as wide as the most of them. starts and widths say where it lies */
+function seatColumns(nodes) {
+  for (const node of nodes) node.column = node.up ? node.up.column + (node.up.left === node ? -1 : 1) : 0;
+  const least = Math.min(...nodes.map(({ column }) => column)), mates = node => nodes.filter(other => other.column === node.column && other.deep === node.deep);
+  const widths = Array.from({ length: Math.max(...nodes.map(({ column }) => column)) - least + 1 }, (_, k) => Math.max(...nodes.filter(({ column }) => column === k + least).map(node => mates(node).length)) * .95 + .25), starts = widths.map((_, i) => widths.slice(0, i).reduce((a, b) => a + b, 0));
+  const seat = node => { const k = node.column - least, all = mates(node); return { col: starts[k] + widths[k] / 2 - .5 + (all.indexOf(node) - (all.length - 1) / 2) * .95, row: node.deep }; };
+  return { cols: starts.at(-1) + widths.at(-1), rows: Math.max(...nodes.map(({ deep }) => deep)) + 1, seat, starts, widths };
+}
+
 /* a tree on a sheet, from the nodes that treeOf() made. hidden says that its nodes are not there yet, and wide is how many columns its sheet has at
    least. It stands in the middle of them, and a small one has more room between its nodes, so that the lines between them show. room is how large the
-   sheet has to be, and edges() has these lines, as long as both nodes are there. With seats, the nodes stand there instead */
-function makeTree(tape, sheet, nodes, { hidden = false, wide = 0, seats } = {}) {
-  const { cols: tight, rows, seat } = seats || seatTree(nodes[0]), loose = seats ? 1 : Math.max(1.2, Math.min(1.8, 9 / tight)), cols = (tight - 1) * loose + 1, shift = Math.max(0, wide - cols) / 2;
-  for (const node of nodes) { const { col, row } = seat(node); node.id = tape.add(node.val, { sheet, col: col * loose + shift, row, gone: hidden }); }
+   sheet has to be, and edges() has these lines, as long as both nodes are there. With seats, the nodes stand there instead.
+   If the engine gives a node other children, arrange() puts all nodes below the root where they belong now. For the widest tree that comes of this,
+   most is how many columns seatTree() needs */
+function makeTree(tape, sheet, nodes, { hidden = false, wide = 0, most = 0, seats } = {}) {
+  const now = seats || seatTree(nodes[0]), widest = Math.max(now.cols, most), loose = seats ? 1 : Math.max(1.2, Math.min(1.8, 9 / widest)), cols = Math.max((widest - 1) * loose + 1, wide);
+  const spot = ({ cols: tight, seat }, node) => ({ col: seat(node).col * loose + (cols - (tight - 1) * loose - 1) / 2, row: seat(node).row });
+  for (const node of nodes) node.id = tape.add(node.val, { sheet, ...spot(now, node), gone: hidden });
   return {
-    nodes, root: nodes[0], room: { cols: Math.max(cols, wide), rows, pitch: rows > 4 ? 1.3 : 1.45 },
+    nodes, root: nodes[0], room: { cols, rows: now.rows, pitch: now.rows > 4 ? 1.3 : 1.45 },
     get ids() { return nodes.map(({ id }) => id); },
     paint(lane) { for (const { id } of nodes) tape.at[id].lane = lane; },
+    arrange() { const now = seatTree(nodes[0]), go = node => { if (node) { Object.assign(tape.at[node.id], spot(now, node)); go(node.left); go(node.right); } }; go(nodes[0]); },
     // lane(node) can say that the line down to a node has a colour
     edges: (lane = () => []) => nodes.flatMap(node => node.up && !tape.at[node.id].gone && !tape.at[node.up.id].gone ? [[node.up.id, node.id, ...[lane(node)].flat()]] : [])
   };
@@ -62,4 +83,11 @@ function anyTree(pick, n, deep, thin = false, value = () => pick(1, 30)) {
   for (const node of queue) { list.push(node ? value() : null); if (node) queue.push(...node.kids); }
   while (list.at(-1) === null) list.pop();
   return list;
+}
+// one in which no number comes twice
+const onceTree = (pick, n, deep, thin) => { const left = mixed(pick, Array.from({ length: Math.max(20, n) }, (_, i) => i + 1)); return anyTree(pick, n, deep, thin, () => left.pop()); };
+// for settle(): what is wrong with the numbers p and q of two nodes, which have to be in the tree. from is the box that was typed in
+function fitPair(list, p, q, from) {
+  for (const [box, v] of [['p', p], ['q', q]]) if (!list.includes(v)) return { box: from === 'list' ? from : box, why: `The tree has no node ${v}. ${box} has to be one of its numbers.` };
+  if (p === q) return { box: from, why: 'p and q have to be two different nodes.' };
 }

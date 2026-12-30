@@ -1,7 +1,7 @@
 /* The input and the tabs of a visualizer, for pages with one or more boxes to type in. A page's app.js calls page() with
      keep       the name its settings are remembered under
      start      the kind and the values it opens with, one value for every box, by the id of the box
-     boxes      { id: numbers(...), number(...), letters(...), phrase(...), wordList(...), tree(...), cells(...),
+     boxes      { id: numbers(...), number(...), letters(...), phrase(...), wordList(...), tree(...), pointerTree(...), cells(...),
                 matrix(...), pairs(...), lists(...) or calls(...) }: how the text of a box is read
      settle     what has to hold between the boxes: changes the new values so that they fit, or returns { box, why } if they cannot
      fills      { name: (pick, n, state) => values }, one for every data-fill button. pick(a, b) is a whole number from a to b. A page
@@ -74,8 +74,8 @@ const phrase = ({ least = 1, most, allowed, what }) => {
 };
 
 // a binary tree the way LeetCode writes it: [3,9,20,null,null,15,7], level by level, with null where a child is missing. deep is how many levels it
-// can have
-const tree = ({ least = 1, most, deep, low, high }) => {
+// can have, and once says that no number comes twice
+const tree = ({ least = 1, most, deep, low, high, once = false }) => {
   const trim = list => { const end = list.findLastIndex(v => v !== null); return list.slice(0, end + 1); };
   // what is wrong with a list, or nothing: every number needs one above it
   const flaw = list => {
@@ -86,6 +86,8 @@ const tree = ({ least = 1, most, deep, low, high }) => {
       if (above === undefined) return `There is no number above ${list.slice(i).find(v => v !== null)}. Only the children of numbers are in the list.`;
       if (list[i] !== null) levels.push(above + 1);
     }
+    const twice = once && list.find((v, i) => v !== null && list.indexOf(v) < i);
+    if (twice || twice === 0) return `Every node needs a number of its own, but ${twice} comes twice.`;
     return Math.max(0, ...levels) >= deep ? `This tree has ${Math.max(...levels) + 1} levels. Up to ${deep} fit here.` : '';
   };
   return {
@@ -96,6 +98,24 @@ const tree = ({ least = 1, most, deep, low, high }) => {
       if (bad !== undefined) return { why: `"${bad}" won't work. ${whole(low, high).replace('.', ',')} and null for a missing child.` };
       const value = trim(bits.map(b => b === null ? null : +b + 0)), why = flaw(value);
       return why ? { why } : { value };
+    }
+  };
+};
+
+// a binary tree whose nodes also have a random pointer, the way LeetCode writes it: [[1,null],null,[4,3],[7,0]]. The second number of a node is the place
+// in this list of the node that its pointer leads to
+const pointerTree = options => {
+  const plain = tree(options), numbers = list => list.map(one => one && one[0]), lost = list => list.find(one => one && one[1] !== null && !list[one[1]]);
+  return {
+    show: list => JSON.stringify(list),
+    good: list => Array.isArray(list) && list.every(one => one === null || Array.isArray(one) && one.length === 2 && (one[1] === null || Number.isInteger(one[1]))) && plain.good(numbers(list)) && !lost(list),
+    read(text) {
+      const inner = text.trim().replace(/^\[\s*(?=\[|null)([\s\S]*)\]$/, '$1'), bits = inner.match(/\[[^\[\]]*\]|[^\s,\[\]]+/g) || [], list = bits.map(bit => /^null$/i.test(bit) ? null : /^\[\s*-?\d+\s*,\s*(\d+|null)\s*\]$/i.test(bit) ? bit.slice(1, -1).split(',').map(b => /null/i.test(b) ? null : +b + 0) : undefined), odd = list.indexOf(undefined);
+      if (odd >= 0) return { why: `"${bits[odd]}" won't work. Every node is a pair like [4,3] or [1,null], and a missing child is null.` };
+      while (list.at(-1) === null) list.pop();
+      const { why } = plain.read(numbers(list).map(String).join()), off = lost(list);
+      if (why) return { why };
+      return off ? { why: `The random pointer of ${off[0]} leads to place ${off[1]}, but there is no node.` } : { value: list };
     }
   };
 };

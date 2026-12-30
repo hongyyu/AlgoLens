@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { visualizer } from '../load.js';
 
-const { numbers, number, letters, phrase, word, wordList, tree, cells, matrix, pairs, lists, calls, callText, mixed, rng } = visualizer('remove-element', 'numbers, number, letters, phrase, word, wordList, tree, cells, matrix, pairs, lists, calls, callText, mixed, rng');           // any page that uses it has them
+const { numbers, number, letters, phrase, word, wordList, tree, pointerTree, cells, matrix, pairs, lists, calls, callText, mixed, rng } = visualizer('remove-element', 'numbers, number, letters, phrase, word, wordList, tree, pointerTree, cells, matrix, pairs, lists, calls, callText, mixed, rng');           // any page that uses it has them
 const list = numbers({ least: 1, most: 4, low: -5, high: 20 }), one = number({ low: 1, high: 9 });
 
 test('a list can be written in many ways', () => {
@@ -200,4 +200,23 @@ test('mixing a list keeps everything in it', () => {
   const random = rng(4), pick = (a, b) => a + Math.floor(random() * (b - a + 1)), all = [1, 2, 3, 4, 5], firsts = new Set;
   for (let i = 0; i < 60; i++) { const list = mixed(pick, all); assert.deepEqual(list.toSorted(), all); firsts.add(list[0]); }
   assert.deepEqual([firsts.size, all], [5, [1, 2, 3, 4, 5]]);
+});
+
+test('a tree can need another number for every node', () => {
+  const box = tree({ most: 4, deep: 3, low: 0, high: 9, once: true });
+  assert.deepEqual(box.read('[1,2,null,3]'), { value: [1, 2, null, 3] });
+  for (const [text, twice] of [['1 2 1', 1], ['0 null 0', 0]]) assert.deepEqual(box.read(text), { why: `Every node needs a number of its own, but ${twice} comes twice.` }, text);
+  assert.deepEqual([box.good([1, 2, null, 3]), box.good([1, 2, null, 2])], [true, false]);
+});
+
+test('a tree with random pointers has the place of a node with every number', () => {
+  const box = pointerTree({ most: 4, deep: 3, low: 0, high: 9 }), value = [[1, null], null, [4, 3], [7, 0]];
+  for (const text of ['[[1,null],null,[4,3],[7,0]]', '[1,null] null [4,3] [7,0]', ' [ [1, NULL], null, [ 4 , 3 ], [7,0], null ] ']) assert.deepEqual(box.read(text), { value }, text);
+  assert.deepEqual([box.show(value), box.read('[[1,0]]')], ['[[1,null],null,[4,3],[7,0]]', { value: [[1, 0]] }]);
+  for (const [text, why] of [
+    ['1 2 3', `"1" won't work. Every node is a pair like [4,3] or [1,null], and a missing child is null.`], ['[[1,2,3]]', `"[1,2,3]" won't work. Every node is a pair like [4,3] or [1,null], and a missing child is null.`],
+    ['', 'Type 1 to 4 numbers. This tree has 0.'], ['[[12,null]]', `"12" won't work. Use whole numbers from 0 to 9, and null for a missing child.`],
+    ['[[1,1]]', 'The random pointer of 1 leads to place 1, but there is no node.'], ['[[1,1],null,[2,0]]', 'The random pointer of 1 leads to place 1, but there is no node.'], ['[[1,null],null,null,[2,0]]', 'There is no number above 2. Only the children of numbers are in the list.']
+  ]) assert.deepEqual(box.read(text), { why }, text);
+  assert.deepEqual([box.good(value), box.good([[1, 5]]), box.good([[1]]), box.good([1]), box.good('x')], [true, false, false, false, false]);
 });
