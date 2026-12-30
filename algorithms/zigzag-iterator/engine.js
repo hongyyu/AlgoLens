@@ -49,6 +49,18 @@ ${short ? `        // Mistake: this stops as soon as one list is used up
 }`;
 const listing = kind => javaLines(kind === 'queue' ? queueJava : turnsJava(kind === 'short'));
 
+/* ---- what each version costs ---- */
+const TWO_COUNTERS = { worst: '1', why: 'Two counters, however long the lists are. The lists are not copied.' };
+const COSTS = {
+  queue: {
+    time: { calls: { 'next, hasNext': { worst: '1' } }, why: 'next takes the list in front, reads one number and puts the list back in line. hasNext only looks whether any list is waiting.' },
+    space: { worst: '1', why: 'The queue holds two iterators, however long the lists are.' }
+  },
+  turns: { time: { calls: { 'next, hasNext': { worst: '1' } }, why: 'next compares the two counters and reads one number. hasNext compares them with the lengths of the lists.' }, space: TWO_COUNTERS },
+  short: { time: { calls: { 'next, hasNext': { worst: '1' } }, why: 'The same as Two counters. Only one sign in hasNext is different.' }, space: TWO_COUNTERS },
+  note: 'Both solutions need the same few steps for every number. With k lists, the queue would still take O(1) time for each and O(k) space.'
+};
+
 // one from each list in turn, and then what the longer one has left
 const zigzag = (a, b) => Array.from({ length: Math.max(a.length, b.length) }, (_, i) => [a[i], b[i]]).flat().filter(v => v !== undefined);
 

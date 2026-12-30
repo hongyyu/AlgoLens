@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { visualizer } from '../load.js';
 import { fitsTheBoard, standing } from './board.js';
+import { costTests } from './costs.js';
 import { runJava, skip } from './java.js';
 
-const site = visualizer('zigzag-iterator', 'trace, listing, KINDS, layout, rng, LANE'), { trace, listing, KINDS, rng } = site;
+const site = visualizer('zigzag-iterator', 'trace, listing, KINDS, COSTS, layout, rng, LANE'), { trace, listing, KINDS, rng } = site;
 const kinds = Object.keys(KINDS), random = rng(281), some = n => Array.from({ length: n }, () => Math.floor(random() * 120) - 20);
 const inputs = [{ list: [1, 2], other: [3, 4, 5, 6] }, { list: [1], other: [] }, { list: [], other: [1] }, { list: [], other: [1, 2] }, { list: [7, 7], other: [7, 7] }];
 for (let a = 0; a <= 8; a++) for (let b = 0; b <= 8; b++) if (a + b) inputs.push({ list: some(a), other: some(b) });
@@ -59,4 +60,13 @@ test('the Java on the page gives the answers the scene shows, mistake included',
         }
     }`, cases.map(([kind, { list, other }]) => [kind, `${list};${other}`]));
   cases.forEach(([kind, input], i) => assert.deepEqual(got[i], trace(kind, input).answer, `${kind} on ${JSON.stringify(input)}`));
+});
+
+const both = share => ({ n }, pick) => { const [a, b] = [n, n * share].map(length => Array.from({ length }, () => pick(-9, 99))); return `${a};${b};${[...a, ...b].flatMap(() => ['hasNext', 'next'])}`; };
+costTests(site, {
+  inputs: { uneven: both(.5), even: both(1), single: both(0) },
+  java: {
+    answer: `static List<Integer> list(String text) { return text.isEmpty() ? List.of() : java.util.Arrays.stream(text.split(",")).map(Integer::valueOf).toList(); }
+      static void answer(String line) throws Exception { String[] part = line.split(";"); Series.run(new ZigzagIterator(list(part[0]), list(part[1])), part[2]); }`
+  }
 });

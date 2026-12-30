@@ -34,11 +34,13 @@ function drawCode() {
 }
 
 /* On pages whose engine.js has COSTS, a card under the code says how much time and space this version takes, and why. worst is what an input can cost at
-   most, and there is an average if most of them cost less. Once the card is folded, it is folded on every page. */
+   most, and there is an average if most of them cost less. A class has these for each of its methods instead, in calls: { push: { worst: 'n' }, 'pop, top':
+   { worst: '1' } }. Once the card is folded, it is folded on every page. */
 function drawCosts() {
   if (typeof COSTS === 'undefined') return;
   const FOLDED = 'kiwiledge-costs-folded', { [state.kind]: { time, space }, note } = COSTS;
-  const big = ({ average, worst }) => average ? `<b>O(${average})</b> average<br><b>O(${worst})</b> worst` : `<b>O(${worst})</b>`;
+  const lines = ({ average, worst }, of = []) => average ? [[average, ...of, 'average'], [worst, ...of, 'worst']] : [[worst, ...of]];
+  const big = ({ calls, ...cost }) => (calls ? Object.entries(calls).flatMap(([names, each]) => lines(each, [names])) : lines(cost)).map(([cost, ...of]) => `<b>O(${cost})</b> ${of.join(', ')}`).join('<br>');
   const unbroken = text => text.replace(/O\((?:[^()]|\([^()]*\))+\)|\b\w \+ \w\b/g, cost => cost.replaceAll(' ', '&nbsp;'));      // O(n log n) stays on one line, and so does m + n
   if (!$('costs')) {
     $('code').insertAdjacentHTML('afterend', '<section id="costs" aria-label="Time and space complexity"><details open></details></section>');
@@ -48,7 +50,7 @@ function drawCosts() {
       if (e.target.closest('summary')) try { card.open ? localStorage.setItem(FOLDED, 'yes') : localStorage.removeItem(FOLDED); } catch { /* it still folds */ }
     });
   }
-  $('costs').firstElementChild.innerHTML = `<summary><span>Time complexity<br>${big(time)}</span><span>Space complexity<br>${big(space)}</span></summary>
+  $('costs').firstElementChild.innerHTML = `<summary${time.calls ? ' class="calls"' : ''}><span>Time complexity<br>${big(time)}</span><span>Space complexity<br>${big(space)}</span></summary>
     <p><b>Time.</b> ${unbroken(time.why)}</p><p><b>Space.</b> ${unbroken(space.why)}</p><p>${unbroken(note)}</p>`;
 }
 

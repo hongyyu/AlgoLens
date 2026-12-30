@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { visualizer } from '../load.js';
 import { fitsTheBoard, standing } from './board.js';
+import { costTests } from './costs.js';
 import { runJava, skip } from './java.js';
 
-const site = visualizer('spiral-matrix', 'trace, listing, KINDS, layout, rng, LANE'), { trace, listing, KINDS, layout, rng } = site;
+const site = visualizer('spiral-matrix', 'trace, listing, KINDS, COSTS, layout, rng, LANE'), { trace, listing, KINDS, layout, rng } = site;
 const kinds = Object.keys(KINDS), random = rng(54), inputs = [];
 // every size that can be typed, with numbers that count up and with any numbers
 for (let rows = 1; rows <= 6; rows++) for (let cols = 1; cols <= 6; cols++) for (const value of [(r, c) => r * cols + c + 1, () => Math.floor(random() * 200) - 99])
@@ -68,4 +69,9 @@ test('the Java on the page gives the answers the scene shows, mistake included',
         }
     }`, cases.map(([kind, { list }]) => [kind, list.join(';')]));
   cases.forEach(([kind, input], i) => assert.deepEqual(got[i], trace(kind, input).answer, `${kind} on ${size(input)}`));
+});
+
+costTests(site, {
+  inputs: { usual: ({ m, n }) => `${m} ${n}`, turned: ({ m, n }) => `${n} ${m}` }, sizes: [[8, 8], [16, 64], [64, 16], [64, 64]].map(([m, n]) => ({ m, n })), times: 1,
+  java: { answer: 'static void answer(String line) { String[] part = line.split(" "); new Solution().spiralOrder(new int[Integer.parseInt(part[0])][Integer.parseInt(part[1])]); }' }
 });

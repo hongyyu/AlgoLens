@@ -63,6 +63,23 @@ class MyStack {
 }`;
 const listing = kind => javaLines(kind === 'move' ? moveJava : turnJava(kind === 'over'));
 
+/* ---- what each version costs ---- */
+const COSTS = {
+  turn: {
+    time: { calls: { push: { worst: 'n' }, 'pop, top, empty': { worst: '1' } }, why: 'push brings the new number to the front by turning all others round behind it, and that can be n of them. After that, the newest number is always there to take.' },
+    space: { worst: 'n', why: 'The queue holds all n numbers of the stack.' }
+  },
+  move: {
+    time: { calls: { 'pop, top': { worst: 'n' }, 'push, empty': { worst: '1' } }, why: 'push just puts the number at the back. To get it out again, pop has to move all others to the helper, and top calls pop.' },
+    space: { worst: 'n', why: 'The two queues together hold the n numbers of the stack.' }
+  },
+  over: {
+    time: { calls: { push: { worst: 'n' }, 'pop, top, empty': { worst: '1' } }, why: 'The same as One queue, with one turn more in every push.' },
+    space: { worst: 'n', why: 'The queue holds all n numbers.' }
+  },
+  note: 'LeetCode also asks for a stack with only one queue. That one is better if you often look at the top, and Two queues if you push more than you take out.'
+};
+
 // what a stack returns
 function answersOf(list) {
   const stack = [];

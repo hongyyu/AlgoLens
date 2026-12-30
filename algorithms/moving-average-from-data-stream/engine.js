@@ -44,6 +44,22 @@ const ringJava = `class MovingAverage {
 }`;
 const listing = kind => javaLines(kind === 'ring' ? ringJava : queueJava(kind));
 
+/* ---- what each version costs ---- */
+const LIKE_QUEUE = { time: { calls: { next: { worst: '1' } }, why: 'The same as Queue. Only the division at the end is different.' }, space: { worst: 'k', why: 'The queue holds the last k numbers, if the window has room for k.' } };
+const COSTS = {
+  queue: {
+    time: { calls: { next: { worst: '1' } }, why: 'One number comes in and at most one leaves. The sum is only corrected by these two, so the window never has to be added up again.' },
+    space: { worst: 'k', why: 'The queue holds the last k numbers, if the window has room for k, and one more for a moment.' }
+  },
+  ring: {
+    time: { calls: { next: { worst: '1' } }, why: 'The new number takes the place of the oldest one, and the sum is only corrected by these two.' },
+    space: { worst: 'k', why: 'An array with a place for each of the k numbers in the window. It has all of them from the start.' }
+  },
+  size: LIKE_QUEUE,
+  whole: LIKE_QUEUE,
+  note: 'Adding up the window again for every new number would take O(k) each time.'
+};
+
 function trace(kind, { list, span: size }, record = true) {
   const tape = makeTape(record), { at, vars, snap } = tape, n = list.length, NEW = GREATER, KEPT = LESS, BAD = EQUAL, ring = kind === 'ring';
   const wants = list.map((_, i) => { const part = list.slice(Math.max(0, i + 1 - size), i + 1); return part.reduce((a, b) => a + b, 0) / part.length; });

@@ -17,7 +17,8 @@ for (const [number, page3D] of Object.entries(PAGES).filter(([, page]) => says(p
     for (const version of await versions(page).all()) {
       await version.click();
       const at = `${await version.locator('b').innerText()} at ${width} × ${height}`, text = await page.evaluate(() => {
-        const { [state.kind]: { time, space }, note } = COSTS, big = ({ average, worst }) => average ? `O(${average}) average O(${worst}) worst` : `O(${worst})`;
+        const { [state.kind]: { time, space }, note } = COSTS, one = ({ average, worst }, name = '') => average ? `O(${average}) ${name && `${name}, `}average O(${worst}) ${name && `${name}, `}worst` : `O(${worst}) ${name}`.trim();
+        const big = ({ calls, ...cost }) => calls ? Object.entries(calls).map(([name, cost]) => one(cost, name)).join(' ') : one(cost);
         return `Time complexity ${big(time)} Space complexity ${big(space)} Time. ${time.why} Space. ${space.why} ${note}`;
       });
       await expect(card(page), at).toHaveText(text, { useInnerText: true });
