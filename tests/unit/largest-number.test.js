@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { visualizer } from '../load.js';
 import { fitsTheBoard } from './board.js';
+import { costTests, LISTS, READ_LIST } from './costs.js';
 import { runJava, skip } from './java.js';
 
-const site = visualizer('largest-number', 'trace, listing, KINDS, layout, rng, LANE'), { trace, listing, KINDS, rng } = site;
+const site = visualizer('largest-number', 'trace, listing, KINDS, COSTS, layout, rng, LANE'), { trace, listing, KINDS, rng } = site;
 const kinds = Object.keys(KINDS), random = rng(179), whole = (a, b) => a + Math.floor(random() * (b - a + 1));
 const inputs = [[0], [0, 0], [10, 2], [3, 30, 34, 5, 9], [12, 121], [9999, 9, 99, 999], [0, 1, 0],
   ...Array.from({ length: 200 }, (_, i) => Array.from({ length: 1 + i % 10 }, () => whole(0, [9, 40, 400, 9999][i % 4])))].map(list => ({ list }));
@@ -41,4 +42,9 @@ test('the Java on the page gives the answers the scene shows, mistakes included'
         }
     }`, cases.map(([kind, { list }]) => [kind, `${list}`]));
   cases.forEach(([kind, input], i) => assert.equal(got[i], trace(kind, input).answer, `${kind} on ${JSON.stringify(input)}`));
+});
+
+costTests(site, {
+  inputs: { ...LISTS, growing: ({ n }) => Array.from({ length: n }, (_, i) => 1000 + i).join() },       // every number belongs in front of all before it
+  java: { answer: `${READ_LIST} static void answer(String line) { new Solution().largestNumber(list(line)); }` }
 });

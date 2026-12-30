@@ -35,6 +35,22 @@ ${touch ? '' : `            // Mistake: >= splits intervals that only touch
 }`;
 const listing = kind => mergeJava(KINDS[kind]).split('\n').map(l => { const [text, key] = l.split('§'); return { text, key }; });
 
+/* ---- what each version costs ---- */
+const SAME_ROOM = { worst: 'n', why: 'The same as the solution: the intervals in merged, and room for the sort.' };
+const COSTS = {
+  sweep: {
+    time: { worst: 'n log n', why: 'Sorting the n intervals takes O(n log n). The loop after it looks at each one once, which is only O(n), so the sort decides.' },
+    space: { worst: 'n', why: 'merged can hold all n intervals in the end. And while Java sorts objects, it needs room for up to half of them.' }
+  },
+  nosort: {
+    time: { worst: 'n', why: 'Without the sort only the loop is left, and it looks at each of the n intervals once. That is faster, but one look is only enough if they are in order.' },
+    space: { worst: 'n', why: 'merged can hold all n intervals in the end.' }
+  },
+  nomax: { time: { worst: 'n log n', why: 'The same as the solution. Math.max is one small step for each interval, so leaving it out makes no difference.' }, space: SAME_ROOM },
+  atleast: { time: { worst: 'n log n', why: 'The same as the solution. Only one sign in the loop is different.' }, space: SAME_ROOM },
+  note: 'If the intervals came sorted by start, the loop would be enough, and that is O(n) time.'
+};
+
 function trace(kind, list, record = true) {
   const { sort = true, max = true, touch = true } = KINDS[kind], n = list.length;
   const rows = list.map(([s, e], id) => ({ id, s, e })), order = [...rows], merged = [];       // each row is one int[2]: merged holds the same ones

@@ -50,6 +50,18 @@ const countJava = `class Solution {
 }`;
 const listing = kind => javaLines(kind === 'count' ? countJava : flagJava(kind === 'skip'));
 
+/* ---- what each version costs ---- */
+const IN_ARRAY = { worst: '1', why: 'The numbers are swapped inside the array. Only low, i and high are extra.' };
+const COSTS = {
+  flag: { time: { worst: 'n', why: 'Every round moves i up or high down, so after n rounds nothing is left between them. That is one look at each number.' }, space: IN_ARRAY },
+  count: {
+    time: { worst: 'n', why: 'It goes through the array twice: once to count the n numbers, and once to write them again. That is 2n steps, and 2n grows like n.' },
+    space: { worst: '1', why: 'Three counters, one for each color. There are never more, however long the array is.' }
+  },
+  skip: { time: { worst: 'n', why: 'i moves up in every round, so there are n rounds at most. It can be done sooner than the solution, but only because it leaves numbers unchecked.' }, space: IN_ARRAY },
+  note: 'Both solutions take O(n) time and O(1) space. LeetCode also asks for a single pass, which only the first one does.'
+};
+
 function trace(kind, { list }, record = true) {
   const tape = makeTape(record), { at, vars, snap } = tape, n = list.length, nums = [...list];
   const cell = nums.map((v, col) => tape.add(v, { col, lane: COLOR[v] })), board = { sheets: [{ name: 'nums', cols: n, index: true }] };

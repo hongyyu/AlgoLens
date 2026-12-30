@@ -37,6 +37,18 @@ ${mistake ? `        // Mistake: ${mistake}
     }
 }`); };
 
+/* ---- what each version costs ---- */
+const SAME_ROOM = { worst: 'n · d', why: 'The same as the solution: the numbers as text, and the answer.' };
+const COSTS = {
+  join: {
+    time: { worst: 'n² · d', why: 'Insertion sort compares each of the n numbers with those before it until it finds its place, up to n²/2 comparisons in all. Each of them joins two numbers of up to d digits both ways.' },
+    space: { worst: 'n · d', why: 'All n numbers are kept as text with up to d digits each, and the answer is as long as all of them together.' }
+  },
+  number: { time: { worst: 'n² · d', why: 'Up to n²/2 comparisons, like the solution. Each one turns two texts of up to d digits into numbers.' }, space: SAME_ROOM },
+  text: { time: { worst: 'n² · d', why: 'Up to n²/2 comparisons, like the solution. Each one reads two texts of up to d digits until they differ.' }, space: SAME_ROOM },
+  note: 'Insertion sort is easy to watch, but Arrays.sort with the same rule needs only O(n log n) comparisons: for 100 numbers about 540 instead of 2,600.'
+};
+
 const digits = v => `<code>${v}</code>`;
 const short = v => digits(v.length > 14 ? `${v.slice(0, 6)}…${v.slice(-4)}` : v);        // a long answer has to fit in a sentence, and the code shows all of it
 function differ(a, b) {                               // how two long answers differ: both up to the first digit that is not the same

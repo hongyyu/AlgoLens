@@ -52,6 +52,23 @@ ${top ? `        // Mistake: the largest number is on top, so it is the one that
     }
 }`;
 const listing = kind => javaLines(kind === 'select' ? selectJava : heapJava(kind === 'top'));
+
+/* ---- what each version costs ---- */
+const COSTS = {
+  select: {
+    time: { average: 'n', worst: 'n²', why: 'Only the part with the answer is split again, so with random pivots all splits together look at fewer than 4n numbers on average. The worst case picks the smallest or largest number nearly every time.' },
+    space: { worst: '1', why: 'The numbers are swapped inside the array, and a loop goes on with the next part, so no calls are waiting.' }
+  },
+  heap: {
+    time: { worst: 'n log k', why: 'Each of the n numbers joins the heap, and once there are more than k, one leaves again. Both move a number along one path of the tree, which has about log k levels.' },
+    space: { worst: 'k', why: 'The heap never holds more than k + 1 numbers.' }
+  },
+  top: {
+    time: { worst: 'n log k', why: 'The same calls as in the solution. Only the order inside the heap is turned round.' },
+    space: { worst: 'k', why: 'The heap never holds more than k + 1 numbers. They are just the wrong ones.' }
+  },
+  note: 'Sorting them all would take O(n log n). Quickselect is faster on average, and the heap has to keep only k numbers, even if more keep coming.'
+};
 const nth = (k, word) => k === 1 ? word : `${k}${['th', 'st', 'nd', 'rd'][k % 10 < 4 && (k < 10 || k > 20) ? k % 10 : 0]} ${word}`;
 
 function trace(kind, { list, k }, record = true) {

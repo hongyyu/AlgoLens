@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { visualizer } from '../load.js';
 import { fitsTheBoard } from './board.js';
+import { costTests, READ_LIST } from './costs.js';
 import { runJava, skip } from './java.js';
 
-const site = visualizer('remove-element', 'trace, listing, KINDS, layout, rng, LANE'), { trace, listing, KINDS, rng } = site;
+const site = visualizer('remove-element', 'trace, listing, KINDS, COSTS, layout, rng, LANE'), { trace, listing, KINDS, rng } = site;
 const kinds = Object.keys(KINDS), random = rng(27), whole = (a, b) => a + Math.floor(random() * (b - a + 1));
 const inputs = [{ list: [3], val: 3 }, { list: [3], val: 1 }, { list: [2, 2], val: 2 }, { list: [3, 2, 2, 3], val: 3 }, { list: [0, 1, 2, 2, 3, 0, 4, 2], val: 2 },
   ...Array.from({ length: 200 }, (_, i) => ({ list: Array.from({ length: 1 + i % 16 }, () => whole(0, 1 + i % 5)), val: whole(0, 4) }))];
@@ -56,4 +57,9 @@ test('the Java on the page gives the answers the scene shows, mistake included',
         }
     }`, cases.map(([kind, { list, val }]) => [kind, `${list};${val}`]));
   cases.forEach(([kind, input], i) => assert.deepEqual(got[i], trace(kind, input).answer, `${kind} on ${JSON.stringify(input)}`));
+});
+
+costTests(site, {
+  inputs: Object.fromEntries(Object.entries({ some: 5, none: 0, all: 1 }).map(([name, high]) => [name, ({ n }, pick) => Array.from({ length: n }, () => name === 'all' ? 1 : name === 'none' ? 0 : pick(1, high)).join()])),
+  java: { answer: `${READ_LIST} static void answer(String line) { new Solution().removeElement(list(line), 1); }` }
 });

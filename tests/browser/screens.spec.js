@@ -4,7 +4,7 @@ import { button, expect, PAGES, test } from './site.js';
 const open = async (page, url) => { await page.goto(url); await page.evaluate(() => document.fonts.ready); };
 
 // what sticks out at the side, and how far the page can be moved sideways
-const outside = page => page.evaluate(() => [...[...document.querySelectorAll('a, button, input, select, h1, h2, #say, #lines')]
+const outside = page => page.evaluate(() => [...[...document.querySelectorAll('a, button, input, select, h1, h2, #say, #lines, #costs, #costs b')]
   .filter(part => part.checkVisibility() && !part.closest('.sr, #tabs, .fills'))      // on a phone the last two scroll sideways by themselves
   .filter(part => { const { left, right } = part.getBoundingClientRect(); return left < -.5 || right > innerWidth + .5; })
   .map(part => part.outerHTML.slice(0, 90)), ...document.documentElement.scrollWidth > innerWidth ? ['the page scrolls sideways'] : []]);

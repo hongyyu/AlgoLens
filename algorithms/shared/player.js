@@ -33,6 +33,25 @@ function drawCode() {
   $('lines').scrollTop = 0;
 }
 
+/* On pages whose engine.js has COSTS, a card under the code says how much time and space this version takes, and why. worst is what an input can cost at
+   most, and there is an average if most of them cost less. Once the card is folded, it is folded on every page. */
+function drawCosts() {
+  if (typeof COSTS === 'undefined') return;
+  const FOLDED = 'kiwiledge-costs-folded', { [state.kind]: { time, space }, note } = COSTS;
+  const big = ({ average, worst }) => average ? `<b>O(${average})</b> average<br><b>O(${worst})</b> worst` : `<b>O(${worst})</b>`;
+  const unbroken = text => text.replace(/O\((?:[^()]|\([^()]*\))+\)/g, cost => cost.replaceAll(' ', '&nbsp;'));      // O(n log n) stays on one line
+  if (!$('costs')) {
+    $('code').insertAdjacentHTML('afterend', '<section id="costs" aria-label="Time and space complexity"><details open></details></section>');
+    const card = $('costs').firstElementChild;
+    try { card.open = !localStorage.getItem(FOLDED); } catch { /* storage can be off */ }
+    card.addEventListener('click', e => {               // before it folds or opens, because the browser tells of that too late for people who go on at once
+      if (e.target.closest('summary')) try { card.open ? localStorage.setItem(FOLDED, 'yes') : localStorage.removeItem(FOLDED); } catch { /* it still folds */ }
+    });
+  }
+  $('costs').firstElementChild.innerHTML = `<summary><span>Time complexity<br>${big(time)}</span><span>Space complexity<br>${big(space)}</span></summary>
+    <p><b>Time.</b> ${unbroken(time.why)}</p><p><b>Space.</b> ${unbroken(space.why)}</p><p>${unbroken(note)}</p>`;
+}
+
 function drawFlame() {
   const N = run.steps.length, rows = Math.max(...run.calls.map(c => c.depth)) + 1, pct = x => (x / N * 100).toFixed(3) + '%', tall = 100 / Math.max(rows, 4);
   $('bars').innerHTML = run.calls.map(c => `<i class="${LANE[c.lane]}" style="left:${pct(c.start)};width:${pct(c.end - c.start)};top:${c.depth * tall}%;height:${tall}%"></i>`).join('');
@@ -41,12 +60,18 @@ function drawFlame() {
 
 function build({ code = false, quick = false } = {}) {
   run = makeRun();
-  if (code) drawCode();
+  if (code) { drawCode(); drawCosts(); }
   drawFlame();
   fillIn();
   scene?.setTrace(run, quick);
   go(0, quick ? 0 : .45);
   save();
+}
+
+// scrolls the code to the line that runs, unless that is well in view
+function showLine() {
+  const box = $('lines'), y = lines.get(run.steps[step].lines[0]).offsetTop, tall = box.clientHeight;
+  if (y < box.scrollTop + tall * .15 || y > box.scrollTop + tall * .75) box.scrollTo({ top: y - tall * .4, behavior: calm.matches || playing && state.speed > 2 ? 'auto' : 'smooth' });
 }
 
 function go(i, dur = .45 / Math.max(1, state.speed * .8)) {
@@ -61,8 +86,7 @@ function go(i, dur = .45 / Math.max(1, state.speed * .8)) {
     if (!u) { u = document.createElement('u'); lines.get(k).firstElementChild.append(u); notes.set(k, u); }
     u.textContent = text;
   }
-  const li = lines.get(s.lines[0]), box = $('lines'), y = li.offsetTop, tall = box.clientHeight;
-  if (y < box.scrollTop + tall * .15 || y > box.scrollTop + tall * .75) box.scrollTo({ top: y - tall * .4, behavior: calm.matches || playing && state.speed > 2 ? 'auto' : 'smooth' });
+  showLine();
   $('lineNow').innerHTML = lineHtml.get(s.lines[0]);
   readout(s);
   $('needle').style.left = (step + .5) / N * 100 + '%';
@@ -121,11 +145,11 @@ flame.addEventListener('pointermove', e => { if (flame.hasPointerCapture(e.point
 document.addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest('input,select')) return;
   const k = { ArrowLeft: () => nudge(step - 1), ArrowRight: () => nudge(step + 1), ArrowDown: over, Home: () => nudge(0), End: () => nudge(run.steps.length - 1), ' ': () => setPlaying(!playing) }[e.key];
-  if (!k || e.key === ' ' && e.target.closest('button')) return;
+  if (!k || e.key === ' ' && e.target.closest('button,summary')) return;
   e.preventDefault();
   k();
 });
-document.addEventListener('click', e => { if (e.detail) e.target.closest('button')?.blur(); });
+document.addEventListener('click', e => { if (e.detail) e.target.closest('button,summary')?.blur(); });
 $('copy').addEventListener('click', async () => {
   const text = listing(state.kind).map(l => l.text).join('\n');
   let ok = true;
@@ -197,6 +221,13 @@ function start() {
   boot();
   setTimeout(() => { if (!scene && $('no3d').hidden) flat('Loading the 3D view…'); }, 1000);
   new ResizeObserver(() => shelve()).observe($('dock'));
+  // the line that runs stays in view when the code gets less room, because the card below it opens or its font arrives
+  let room = $('lines').clientHeight;
+  new ResizeObserver(() => {
+    const box = $('lines'), seen = lines.get(run.steps[step].lines[0]).offsetTop < box.scrollTop + room;      // if not, someone has scrolled away from it
+    room = box.clientHeight;
+    if (seen) showLine();
+  }).observe($('lines'));
   three.addEventListener('error', missing);
   if (window.THREE) mount(); else three.addEventListener('load', mount);
   addEventListener('load', () => { if (!window.THREE) missing(); });

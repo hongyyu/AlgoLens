@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { visualizer } from '../load.js';
 import { fitsTheBoard } from './board.js';
+import { costTests, LISTS, READ_LIST } from './costs.js';
 import { runJava, skip } from './java.js';
 
-const site = visualizer('kth-largest-element-in-an-array', 'trace, listing, KINDS, layout, rng, LANE'), { trace, listing, KINDS, rng } = site;
+const site = visualizer('kth-largest-element-in-an-array', 'trace, listing, KINDS, COSTS, layout, rng, LANE'), { trace, listing, KINDS, rng } = site;
 const kinds = Object.keys(KINDS), random = rng(215), whole = (a, b) => a + Math.floor(random() * (b - a + 1));
 const inputs = [{ list: [1], k: 1 }, { list: [2, 1], k: 2 }, { list: [4, 4, 4], k: 2 }, { list: [3, 2, 1, 5, 6, 4], k: 2 }, { list: [-10000, 10000], k: 1 },
   ...Array.from({ length: 200 }, (_, i) => { const n = 1 + i % 15, top = [3, 30, 10000][i % 3]; return { list: Array.from({ length: n }, () => whole(-top, top)), k: whole(1, n) }; })];
@@ -58,4 +59,13 @@ test('the Java on the page gives the answers the scene shows, mistake included',
         }
     }`, cases.map(([kind, { list, k }]) => [kind, `${list};${k}`]));
   cases.forEach(([kind, input], i) => assert.equal(got[i], trace(kind, input).answer, `${kind} on ${JSON.stringify(input)}`));
+});
+
+test('the heap holds one number more than k at most', () => {
+  for (const input of inputs) for (const kind of ['heap', 'top']) assert.equal(Math.max(...trace(kind, input).steps.slice(1).map(step => step.left)), Math.min(input.k + 1, input.list.length), `${kind} on ${JSON.stringify(input)}`);
+});
+
+costTests(site, {
+  inputs: Object.fromEntries(Object.entries(LISTS).map(([name, make]) => [name, (size, pick) => `${size.k};${make(size, pick)}`])), slow: { select: 'sorted' }, sizes: [[64, 4], [256, 16], [1024, 64]].map(([n, k]) => ({ n, k })), times: 40,
+  java: { answer: `${READ_LIST} static void answer(String line) { String[] part = line.split(";"); new Solution().findKthLargest(list(part[1]), Integer.parseInt(part[0])); }` }
 });

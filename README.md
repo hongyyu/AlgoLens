@@ -6,7 +6,7 @@ Step through algorithms in 3D while the code runs beside them.
 
 **[Open the live site](https://hongyyu.github.io/AlgoLens/)**
 
-![A visualizer: a linked list of frosted acrylic blocks being partitioned on a floating sheet, with the Java line that is running highlighted on the right](docs/sort-list.webp)
+![A visualizer: a linked list of frosted acrylic blocks being partitioned on a floating sheet, with the Java line that is running highlighted on the right, and the time and space complexity of the code below it](docs/sort-list.webp)
 
 **Use the site:** [What is here](#what-is-here) · [Controls](#controls)
 
@@ -15,6 +15,7 @@ Step through algorithms in 3D while the code runs beside them.
 ## What is here
 
 - **3D visualizers.** Play an algorithm step by step on your own input, forwards or backwards, with the matching line of Java highlighted.
+- **Time and space complexity.** Under the code stands what each version costs, and why. The Sorting questions have it so far.
 - **[A list of questions](https://hongyyu.github.io/AlgoLens/types.html).** 248 LeetCode questions in 14 algorithm types, with the most common in interviews first. Each question is a card with a link to LeetCode, and a card with a picture opens the visualizer.
 - **A cube that solves itself.** It is on the main page. Drag to turn it, or pause it with the button in the corner.
 
@@ -61,7 +62,7 @@ npm test
 
 | Command | What it tests |
 | --- | --- |
-| `npm run test:unit` | The algorithms, the Java shown beside them, where things stand in 3D, the list of questions, and the way the cube is solved. No browser, a few minutes. |
+| `npm run test:unit` | The algorithms, the Java shown beside them and how much time it takes, where things stand in 3D, the list of questions, and the way the cube is solved. No browser, a few minutes. |
 | `npm run test:browser` | The pages in a real browser: the cube, the algorithm types, themes, playback, typed lists, the 3D view and screen sizes. |
 | `npx playwright test --ui` | The same, in a window where you can watch every step. |
 
@@ -108,9 +109,12 @@ Put the question's number in a type and its name in `QUESTIONS`.
    | A class that gets a series of calls | `algorithms/implement-stack-using-queues` |
    | Another kind of picture, such as a number line | `algorithms/merge-intervals`, which has a `layout.js` of its own |
 
-2. Add it to `PAGES` in `types/catalog.js`. It then opens from every type that has its question.
-3. Run `npm run covers -- <name>`. It takes two pictures of the page at the step that `midway` in its `app.js` picks, `cover.webp` for the light theme and `cover-dark.webp` for the dark one.
-4. Give it tests of its own, `tests/unit/<name>.test.js` and `tests/browser/<name>.spec.js`, like those of `find-peak-element`. They only say what is true on that page, because `tests/unit/page.js` and `tests/browser/visualizer.js` have what every page of this kind has to do. Playback, the 3D view and the way there from the algorithm types are already tested on every page in `PAGES`.
+2. Say in `COSTS`, in its `engine.js`, how much time and space each version takes, and why. The page shows that under the code. `worst` is what an input can cost at most, and `average` is only there if most inputs cost less. See `algorithms/sort-list`.
+3. Add it to `PAGES` in `types/catalog.js`. It then opens from every type that has its question.
+4. Run `npm run covers -- <name>`. It takes two pictures of the page at the step that `midway` in its `app.js` picks, `cover.webp` for the light theme and `cover-dark.webp` for the dark one.
+5. Give it tests of its own, `tests/unit/<name>.test.js` and `tests/browser/<name>.spec.js`, like those of `find-peak-element`. They only say what is true on that page, because `tests/unit/page.js` and `tests/browser/visualizer.js` have what every page of this kind has to do. Playback, the 3D view and the way there from the algorithm types are already tested on every page in `PAGES`. The unit test also calls `costTests` of `tests/unit/costs.js`, which runs the Java on larger and larger inputs and counts its steps, to see if they grow the way `COSTS` says.
+
+Most types do not have `COSTS` yet. Once all pages of a type do, add its name to `COSTED` in `tests/unit/catalog.test.js`.
 
 ## How it is built
 
@@ -134,7 +138,7 @@ Put the question's number in a type and its name in `QUESTIONS`.
 | --- | --- |
 | Main page, `index.html` | `home/solver.js` solves the cube, with no drawing. `home/home.js` draws and moves it, and `home/home.css` is how the page looks. |
 | Algorithm types, `types.html` | `types/catalog.js` is the list and `types/types.js` draws it. All types share one template: the same card for every question, with a picture if it has a visualizer. Every type has its own link, such as `types.html#linked-list`. |
-| Visualizers, `algorithms/<name>/` | `engine.js` runs the algorithm and records a snapshot after every step, with no drawing. `app.js` has the input, the tabs and the numbers beside the playback keys. `layout.js` says where the blocks and sheets of a snapshot stand in 3D, on pages that do not use the shared `board.js`. |
+| Visualizers, `algorithms/<name>/` | `engine.js` runs the algorithm and records a snapshot after every step, with no drawing. It also has the Java, and what that costs. `app.js` has the input, the tabs and the numbers beside the playback keys. `layout.js` says where the blocks and sheets of a snapshot stand in 3D, on pages that do not use the shared `board.js`. |
 
 ### Shared files
 
@@ -144,7 +148,7 @@ A change here shows on every page that uses the file:
 | --- | --- |
 | `algorithms/shared/scene.js` | Draws a snapshot with three.js and animates between them. |
 | `algorithms/shared/look.js` | Colours, light and materials of the scene, for both themes. The cube uses its light and colours too. |
-| `algorithms/shared/player.js` | Code panel, timeline, playback and remembering the last input. |
+| `algorithms/shared/player.js` | Code panel, the card with time and space complexity, timeline, playback and remembering the last input. |
 | `algorithms/shared/board.js` | For blocks in rows of cells, in piles, in a queue, or as the keys and values of a hash map: records the steps, and says where everything stands in 3D. |
 | `algorithms/shared/heap.js` | For heaps on that board: a binary heap that keeps its items in the order of Java's `PriorityQueue`, drawn as a tree. |
 | `algorithms/shared/pointers.js` | For two pointers on that board: they come from both ends, move apart, or are the two ends of a window. |

@@ -1,7 +1,8 @@
 /* The parts of algorithms/shared that are plain functions and tables. The rest needs a page: see tests/browser. */
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
-import { visualizer } from '../load.js';
+import { file, scriptsOf, visualizer } from '../load.js';
 
 const { rng, esc, tint, clamp, ease, LANE, DAY, NIGHT } = visualizer('sort-list', 'rng, esc, tint, clamp, ease, LANE, DAY, NIGHT');      // any visualizer has them
 
@@ -11,6 +12,13 @@ test('the same seed gives the same numbers, spread evenly from 0 to 1', () => {
   assert.notDeepEqual(draw(28), some);
   assert.ok(some.every(x => x >= 0 && x < 1));
   for (let i = 0; i < 10; i++) assert.ok(Math.abs(some.filter(x => Math.floor(x * 10) === i).length - 200) < 60, `too many or too few from ${i / 10}`);
+});
+
+test('no two scripts of a page have a function of the same name, because the second one would take the place of the first and nobody would be told', () => {
+  for (const folder of readdirSync(file('algorithms')).filter(name => name !== 'shared' && !name.startsWith('.'))) {
+    const names = scriptsOf(folder).flatMap(path => [...readFileSync(file(path), 'utf8').matchAll(/^(?:async )?function (\w+)/gm)].map(([, name]) => name));
+    assert.deepEqual(names.filter((name, i) => names.indexOf(name) !== i), [], folder);
+  }
 });
 
 test('code is escaped before it goes into the page', () => {
