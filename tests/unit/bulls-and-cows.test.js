@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { visualizer } from '../load.js';
 import { barByBar, fitsTheBoard } from './board.js';
+import { costTests } from './costs.js';
 import { runJava, skip } from './java.js';
 
-const site = visualizer('bulls-and-cows', 'trace, listing, KINDS, layout, rng, LANE'), { trace, listing, KINDS, rng, LANE } = site;
+const site = visualizer('bulls-and-cows', 'trace, listing, KINDS, COSTS, layout, rng, LANE'), { trace, listing, KINDS, rng, LANE } = site;
 const kinds = Object.keys(KINDS), random = rng(299), some = (n, most) => Array.from({ length: n }, () => Math.floor(random() * most)).join('');
 const inputs = [['1807', '7810'], ['1123', '0111'], ['1', '0'], ['1', '1'], ['11', '10'], ['1122', '2211'], ['1807321', '7810112'], ['1111111111', '1111111111'], ['1111122222', '2222211111'], ['01', '11'],
   ...Array.from({ length: 200 }, (_, i) => [some(1 + i % 10, 2 + i % 9), some(1 + i % 10, 2 + i % 9)])].map(([secret, guess]) => ({ secret, guess }));
@@ -70,4 +71,10 @@ test('the Java on the page gives the answers the scene shows, mistakes included'
   const programs = Object.fromEntries(kinds.map(kind => [kind, listing(kind).map(line => line.text).join('\n')])), cases = kinds.flatMap(kind => inputs.map(input => [kind, input]));
   const got = runJava(programs, 'public class Case { public static String run(String input) { String[] part = input.split(" "); return "\\"" + new Solution().getHint(part[0], part[1]) + "\\""; } }', cases.map(([kind, { secret, guess }]) => [kind, `${secret} ${guess}`]));
   cases.forEach(([kind, input], i) => assert.equal(got[i], trace(kind, input).answer, `${kind} on ${input.secret} and ${input.guess}`));
+});
+
+const digits = (n, value) => Array.from({ length: n }, value).join('');
+costTests(site, {
+  inputs: { mixed: ({ n }, pick) => `${digits(n, () => pick(0, 9))} ${digits(n, () => pick(0, 9))}`, bulls: ({ n }) => `${'1'.repeat(n)} ${'1'.repeat(n)}`, nothing: ({ n }) => `${'1'.repeat(n)} ${'2'.repeat(n)}` }, slow: { there: 'nothing' },
+  java: { answer: 'static void answer(String line) { String[] part = line.split(" "); new Solution().getHint(part[0], part[1]); }' }
 });

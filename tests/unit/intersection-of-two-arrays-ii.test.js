@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { visualizer } from '../load.js';
 import { barByBar, fitsTheBoard, standing } from './board.js';
+import { costTests, READ_LIST } from './costs.js';
 import { runJava, skip } from './java.js';
 
-const site = visualizer('intersection-of-two-arrays-ii', 'trace, listing, KINDS, layout, rng, LANE'), { trace, listing, KINDS, rng } = site;
+const site = visualizer('intersection-of-two-arrays-ii', 'trace, listing, KINDS, COSTS, layout, rng, LANE'), { trace, listing, KINDS, rng } = site;
 const kinds = Object.keys(KINDS), random = rng(350), some = (n, most) => Array.from({ length: n }, () => Math.floor(random() * most) - 2);
 const inputs = [[[1, 2, 2, 1], [2, 2]], [[4, 9, 5], [9, 4, 9, 8, 4]], [[4, 9, 5, 4, 2], [9, 4, 9, 8, 4, 2]], [[1], [1]], [[1], [2]], [[3, 3, 3], [3]], [[3], [3, 3, 3]], [[-2, 0], [0, -2]], [Array(10).fill(7), Array(10).fill(7)],
   ...Array.from({ length: 160 }, (_, i) => [some(1 + i % 10, 3 + i % 14), some(1 + i * 7 % 10, 3 + i % 14)])].map(([list, other]) => ({ list, other }));
@@ -64,4 +65,10 @@ test('the Java on the page gives the answers the scene shows, mistakes included'
     public static String run(String input) { String[] part = input.split(" "); return java.util.Arrays.toString(new Solution().intersect(list(part[0]), list(part[1]))); }
   }`, cases.map(([kind, { list, other }]) => [kind, `${list} ${other}`]));
   cases.forEach(([kind, input], i) => assert.deepEqual(got[i], trace(kind, input).answer, `${kind} on ${input.list} and ${input.other}`));
+});
+
+const two = value => ({ m, n }, pick) => [m, n].map((length, i) => Array.from({ length }, () => value(pick, m + n, i)).join()).join(';');
+costTests(site, {
+  inputs: { mixed: two((pick, all) => pick(1, all)), same: two(() => 7), 'nothing shared': two((pick, all, i) => 2 * pick(1, 9999) + i) }, sizes: [[64, 48], [100, 256], [1024, 900], [1024, 400]].map(([m, n]) => ({ m, n })),
+  java: { answer: `${READ_LIST} static void answer(String line) { String[] part = line.split(";"); new Solution().intersect(list(part[0]), list(part[1])); }` }
 });

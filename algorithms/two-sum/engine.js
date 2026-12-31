@@ -59,6 +59,27 @@ class Solution {
 }`;
 const listing = kind => javaLines(kind === 'sorted' ? sortedJava : kind === 'lost' ? lostJava : mapJava(kind === 'self'));
 
+/* ---- what each version costs ---- */
+const COSTS = {
+  map: {
+    time: { worst: 'n', why: 'There is one round for each of the n numbers, and the map usually finds a partner in one step.' },
+    space: { worst: 'n', why: 'If the two numbers stand far apart, the map gets almost all n numbers before the partner comes.' }
+  },
+  sorted: {
+    time: { worst: 'n log n', why: 'Sorting the places takes O(n log n). After that, left and right meet after n steps at most.' },
+    space: { worst: 'n', why: 'order has all n places. To sort objects, Java needs room for up to half of them again.' }
+  },
+  self: {
+    time: { worst: 'n', why: 'The same as Hash map. It can stop sooner, but only because it takes a number for its own partner.' },
+    space: { worst: 'n', why: 'The map can get all n numbers.' }
+  },
+  lost: {
+    time: { worst: 'n log n', why: 'Sorting the numbers takes O(n log n). After that, left and right meet after n steps at most.' },
+    space: { worst: 'log n', why: 'The numbers are sorted inside the array. Java uses a quick sort for that, with about log n open calls.' }
+  },
+  note: 'Trying every pair would take O(n²) time and no space. The map is much faster, but it needs O(n) space for that.'
+};
+
 // whether these are the places of two numbers that make the target. An empty answer is right if there are no such places
 const isAnswer = (list, target, places) => places.length ? places[0] !== places[1] && list[places[0]] + list[places[1]] === target : !list.some((a, i) => list.some((b, j) => i !== j && a + b === target));
 

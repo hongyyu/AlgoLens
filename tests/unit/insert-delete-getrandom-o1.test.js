@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { visualizer } from '../load.js';
 import { answersStand, fitsTheBoard, standing } from './board.js';
+import { costTests } from './costs.js';
 import { CALLS, callList, randomJava, runJava, skip } from './java.js';
 
-const site = visualizer('insert-delete-getrandom-o1', 'trace, listing, KINDS, SEED, layout, rng, LANE'), { trace, listing, KINDS, SEED, rng, LANE } = site;
+const site = visualizer('insert-delete-getrandom-o1', 'trace, listing, KINDS, COSTS, SEED, layout, rng, LANE'), { trace, listing, KINDS, SEED, rng, LANE } = site;
 const kinds = Object.keys(KINDS), random = rng(380), whole = (a, b) => a + Math.floor(random() * (b - a + 1));
 // some calls about a few numbers, with getRandom only when there is one
 function some(n, most) {
@@ -95,4 +96,13 @@ test('the Java on the page gives the answers the scene shows, mistakes included'
         public static String run(String input) throws Exception { return Calls.run(new RandomizedSet(), input); }
     }`, cases.map(([kind, { list }]) => [kind, callList(list)]));
   cases.forEach(([kind, input], i) => { const { answer, broken } = trace(kind, input); assert.deepEqual(got[i], broken ? answer.slice(0, answer.indexOf('error') + 1) : answer, `${kind} on ${callList(input.list)}`); });
+});
+
+const inserts = n => Array.from({ length: n }, (_, i) => `insert ${i}`);
+costTests(site, {
+  inputs: {
+    full: ({ n }) => [...inserts(n), 'getRandom', 'remove 0', 'getRandom', `insert ${n - 1}`, `remove ${n >> 1}`].join(),
+    emptied: ({ n }) => [...inserts(n), 'getRandom', ...Array.from({ length: n - 1 }, (_, i) => `remove ${i}`)].join()
+  },
+  java: { answer: 'static void answer(String line) throws Exception { Series.run(new RandomizedSet(), line); }' }
 });

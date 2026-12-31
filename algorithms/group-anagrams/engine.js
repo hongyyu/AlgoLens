@@ -34,6 +34,22 @@ ${KEY[kind]}
     }
 }`);
 
+/* ---- what each version costs ---- */
+const SHORT_KEYS = { worst: 'n + k', why: 'The map and its groups have an entry for each of the n words, with a short key. toCharArray copies one word of k letters at a time.' };
+const COSTS = {
+  sorted: {
+    time: { worst: 'n · k log k', why: 'Each of the n words can have k letters, and sorting them takes O(k log k).' },
+    space: { worst: 'n · k', why: 'The map can get a key for each of the n words, and a key has all k letters.' }
+  },
+  counts: {
+    time: { worst: 'n · k', why: 'Each of the n words can have k letters, and each letter is counted once. To write the key, there are always 26 steps more.' },
+    space: { worst: 'n + k', why: 'The map can get a key for each of the n words, but a key never has more than 26 letters with their counts. toCharArray copies one word of k letters at a time.' }
+  },
+  sum: { time: { worst: 'n · k', why: 'Each of the n words can have k letters, and each letter is added once.' }, space: SHORT_KEYS },
+  set: { time: { worst: 'n · k', why: 'Each of the n words can have k letters. To put one into a set of 26 letters at most, it takes a few steps.' }, space: SHORT_KEYS },
+  note: 'For long words, Counted letters is better in both time and space. For short ones, it hardly makes a difference.'
+};
+
 const inOrder = word => [...word].sort().join(''), anagrams = (a, b) => inOrder(a) === inOrder(b), valueOf = letter => letter.charCodeAt(0) - 96;
 // the key of a word, the way each version makes it
 const keyOf = {

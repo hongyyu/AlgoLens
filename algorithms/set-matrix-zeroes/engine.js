@@ -62,6 +62,27 @@ const spreadJava = `class Solution {
 }`;
 const listing = kind => javaLines(kind === 'sets' ? setsJava : kind === 'spread' ? spreadJava : marksJava(kind === 'down'));
 
+/* ---- what each version costs ---- */
+const COSTS = {
+  sets: {
+    time: { worst: 'm · n', why: 'With m rows and n columns, each of the m · n cells is visited twice: once to look for zeros, and once to write the new ones.' },
+    space: { worst: 'm + n', why: 'The two sets can get all m rows and all n columns.' }
+  },
+  marks: {
+    time: { worst: 'm · n', why: 'With m rows and n columns, each of the m · n cells is visited twice: once to look for zeros, and once to write the new ones.' },
+    space: { worst: '1', why: 'The marks stand in the matrix itself. Only firstCol is extra.' }
+  },
+  spread: {
+    time: { worst: 'm · n · (m + n)', why: 'Every zero writes its whole row and column, which are m + n cells. The new zeros do that again, so it can happen for all m · n cells.' },
+    space: { worst: '1', why: 'Only a few counters.' }
+  },
+  down: {
+    time: { worst: 'm · n', why: 'The same as Marks in the matrix. Only the order of the rows is different.' },
+    space: { worst: '1', why: 'The marks stand in the matrix itself. Only firstCol is extra.' }
+  },
+  note: 'With a copy of the matrix it would be easy, but that takes O(m · n) space. Two sets only need O(m + n), and Marks in the matrix O(1).'
+};
+
 // how it should be: a cell is 0 if there was a zero in its row or in its column
 const zeroed = list => list.map((row, r) => row.map((v, c) => row.includes(0) || list.some(other => other[c] === 0) ? 0 : v));
 

@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { visualizer } from '../load.js';
 import { barByBar, fitsTheBoard, standing } from './board.js';
+import { costTests, READ_LIST } from './costs.js';
 import { runJava, skip } from './java.js';
 
-const site = visualizer('two-sum', 'trace, listing, KINDS, layout, rng, LANE'), { trace, listing, KINDS, rng } = site;
+const site = visualizer('two-sum', 'trace, listing, KINDS, COSTS, layout, rng, LANE'), { trace, listing, KINDS, rng } = site;
 const kinds = Object.keys(KINDS), random = rng(1), whole = (a, b) => a + Math.floor(random() * (b - a + 1));
 const inputs = [[[2, 7, 11, 15], 9], [[3, 2, 4], 6], [[3, 3], 6], [[1, 5, 8, 4, 2, 11], 10], [[0, 4, 3, 0], 0], [[-3, 4, -3], -6], [[1, 2], 9], [[5, 1, 5], 10], [[0, 0, 0], 1], [[99, -99, 99], 198],
   ...Array.from({ length: 160 }, (_, i) => { const n = 2 + i % 11, list = Array.from({ length: n }, () => whole(-9, 9 + i % 12)); return [list, i % 5 ? list[whole(0, n - 1)] + list[whole(0, n - 1)] : whole(-20, 30)]; })].map(([list, target]) => ({ list, target }));
@@ -66,4 +67,11 @@ test('the Java on the page gives the answers the scene shows, mistakes included'
     return java.util.Arrays.toString(new Solution().twoSum(java.util.Arrays.stream(part[0].split(",")).mapToInt(Integer::parseInt).toArray(), Integer.parseInt(part[1])));
   } }`, cases.map(([kind, { list, target }]) => [kind, `${list} ${target}`]));
   cases.forEach(([kind, input], i) => assert.deepEqual(got[i], trace(kind, input).answer, `${kind} on ${input.list}, target ${input.target}`));
+});
+
+// 1 and 3 are the only two that make 4, and all others are even
+const evens = (n, pick) => Array.from({ length: n - 2 }, () => 2 * pick(3, 9999));
+costTests(site, {
+  inputs: { 'far apart': ({ n }, pick) => `1,${evens(n, pick)},3;4`, none: ({ n }, pick) => `6,${evens(n, pick)},8;5`, 'side by side': ({ n }, pick) => `1,3,${evens(n, pick)};4` },
+  java: { answer: `${READ_LIST} static void answer(String line) { String[] part = line.split(";"); new Solution().twoSum(list(part[0]), Integer.parseInt(part[1])); }` }
 });

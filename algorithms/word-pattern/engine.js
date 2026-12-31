@@ -35,6 +35,16 @@ ${LENGTH}        // Where each letter and each word came last
 }`;
 const listing = kind => javaLines(kind === 'last' ? lastJava : twoJava(kind));
 
+/* ---- what each version costs ---- */
+const COPY = { worst: 'n', why: 'words is a copy of the n characters of s, cut into pieces. The maps stay small, because there are only 26 letters.' };
+const COSTS = {
+  two: { time: { worst: 'n', why: 'Cutting s into words reads each of its n characters once. After that, every word and its letter are looked up in the maps.' }, space: COPY },
+  last: { time: { worst: 'n', why: 'Cutting s into words reads each of its n characters once. After that, every word and its letter only need to have come last at the same place.' }, space: COPY },
+  one: { time: { worst: 'n', why: 'The same as Two maps, but nobody looks up the words.' }, space: COPY },
+  length: { time: { worst: 'n', why: 'The same as Two maps. Only one check at the start is missing.' }, space: COPY },
+  note: 'Both solutions grow in the same way. They stop at the first word that does not fit, so a wrong pattern is often found early.'
+};
+
 // whether every letter stands for one word, and every word for one letter
 const fits = (pattern, list) => pattern.length === list.length && list.every((word, i) => list.every((other, k) => (word === other) === (pattern[i] === pattern[k])));
 

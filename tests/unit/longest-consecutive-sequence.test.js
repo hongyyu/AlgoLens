@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { visualizer } from '../load.js';
 import { barByBar, fitsTheBoard, standing } from './board.js';
+import { costTests, LISTS, READ_LIST } from './costs.js';
 import { runJava, skip } from './java.js';
 
-const site = visualizer('longest-consecutive-sequence', 'trace, listing, KINDS, layout, rng, LANE'), { trace, listing, KINDS, rng, LANE } = site;
+const site = visualizer('longest-consecutive-sequence', 'trace, listing, KINDS, COSTS, layout, rng, LANE'), { trace, listing, KINDS, rng, LANE } = site;
 const kinds = Object.keys(KINDS), random = rng(128), whole = (a, b) => a + Math.floor(random() * (b - a + 1));
 const inputs = [[100, 4, 200, 1, 3, 2], [0, 3, 7, 2, 5, 8, 4, 6, 0, 1], [5, 3, 20, 8, 4, 7, 4, 6], [7], [2, 2], [1, 2, 0, 1], [-1, 0, 1], [9, 1, 5], Array.from({ length: 12 }, (_, i) => 12 - i), Array(12).fill(3),
   ...Array.from({ length: 160 }, (_, i) => Array.from({ length: 1 + i % 12 }, () => whole(-3, 3 + i % 17)))].map(list => ({ list }));
@@ -73,4 +74,9 @@ test('the Java on the page gives the answers the scene shows, mistakes included'
   const programs = Object.fromEntries(kinds.map(kind => [kind, listing(kind).map(line => line.text).join('\n')])), cases = kinds.flatMap(kind => inputs.map(input => [kind, input]));
   const got = runJava(programs, 'public class Case { public static String run(String input) { return String.valueOf(new Solution().longestConsecutive(java.util.Arrays.stream(input.split(",")).mapToInt(Integer::parseInt).toArray())); } }', cases.map(([kind, { list }]) => [kind, `${list}`]));
   cases.forEach(([kind, input], i) => assert.equal(got[i], trace(kind, input).answer, `${kind} on ${input.list}`));
+});
+
+costTests(site, {
+  inputs: { scattered: ({ n }, pick) => Array.from({ length: n }, () => pick(1, 50 * n)).join(), ...LISTS }, slow: { every: 'sorted' },
+  java: { answer: `${READ_LIST} static void answer(String line) { new Solution().longestConsecutive(list(line)); }` }
 });

@@ -61,6 +61,27 @@ const thereJava = `class Solution {
 }`;
 const listing = kind => javaLines(kind === 'once' ? onceJava : kind === 'there' ? thereJava : countsJava(kind === 'both'));
 
+/* ---- what each version costs ---- */
+const COSTS = {
+  counts: {
+    time: { worst: 'n', why: 'Each of the n digits is looked at once. After that, there are always ten more steps for the cows.' },
+    space: { worst: '1', why: 'Two arrays with ten places, however long the numbers are.' }
+  },
+  once: {
+    time: { worst: 'n', why: 'Each of the n digits is looked at once, and the cows are counted on the way.' },
+    space: { worst: '1', why: 'One array with ten places, however long the numbers are.' }
+  },
+  there: {
+    time: { average: 'n', worst: 'n²', why: 'indexOf looks through the secret for every digit. Usually it finds one soon. But a digit that is not there takes all n steps, and that can happen n times.' },
+    space: { worst: '1', why: 'Only the two results.' }
+  },
+  both: {
+    time: { worst: 'n', why: 'The same as Two counts. Only an else is missing.' },
+    space: { worst: '1', why: 'Two arrays with ten places, however long the numbers are.' }
+  },
+  note: 'There are only ten digits, so the counts never need more room. That is why both solutions take O(1) space.'
+};
+
 // what the hint should be
 function hint(secret, guess) {
   const bulls = [...secret].filter((s, i) => s === guess[i]).length, often = (text, d) => text.split(d).length - 1;

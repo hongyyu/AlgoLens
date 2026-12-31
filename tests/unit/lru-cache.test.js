@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { visualizer } from '../load.js';
 import { answersStand, fitsTheBoard } from './board.js';
+import { costTests } from './costs.js';
 import { CALLS, callList, runJava, skip } from './java.js';
 
-const site = visualizer('lru-cache', 'trace, listing, KINDS, layout, rng, LANE'), { trace, listing, KINDS, rng } = site;
+const site = visualizer('lru-cache', 'trace, listing, KINDS, COSTS, layout, rng, LANE'), { trace, listing, KINDS, rng } = site;
 const kinds = Object.keys(KINDS), random = rng(146), whole = (a, b) => a + Math.floor(random() * (b - a + 1));
 const some = (n, keys) => Array.from({ length: n }, () => { const key = whole(1, keys); return random() < .5 ? ['put', key, whole(0, 99)] : ['get', key]; });
 const inputs = [[2, [['put', 1, 1], ['put', 2, 2], ['get', 1], ['put', 3, 3], ['get', 2], ['put', 4, 4], ['get', 1], ['get', 3], ['get', 4]]], [3, [['put', 1, 10], ['put', 2, 20], ['put', 3, 30], ['get', 1], ['put', 4, 40], ['get', 2], ['put', 3, 33], ['put', 5, 50], ['get', 1], ['get', 4]]],
@@ -78,4 +79,12 @@ test('the Java on the page gives the answers the scene shows, mistakes included'
         public static String run(String input) throws Exception { String[] part = input.split(" ", 2); return Calls.run(new LRUCache(Integer.parseInt(part[0])), part[1]); }
     }`, cases.map(([kind, { cap, list }]) => [kind, `${cap} ${callList(list)}`]));
   cases.forEach(([kind, input], i) => assert.deepEqual(got[i], trace(kind, input).answer.map(value => value ?? null), `${kind} on ${input.cap}: ${callList(input.list)}`));
+});
+
+costTests(site, {
+  inputs: {
+    'new keys': ({ n, k }) => `${k};${Array.from({ length: n }, (_, i) => `put ${i} ${i},get ${i}`)}`, 'the same keys': ({ n, k }, pick) => `${k};${Array.from({ length: n }, () => `put ${pick(1, k)} 7,get ${pick(1, k)}`)}`
+  },
+  sizes: [[256, 16], [1024, 256], [4096, 64]].map(([n, k]) => ({ n, k })), times: 2,
+  java: { answer: `static void answer(String line) throws Exception { String[] part = line.split(";"); Series.run(new LRUCache(Integer.parseInt(part[0])), part[1]); }` }
 });
