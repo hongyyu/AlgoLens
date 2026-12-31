@@ -39,6 +39,23 @@ ${{ stack: `            if (c == '+') sign = 1;§plus
 }`;
 const listing = kind => javaLines(java(kind));
 
+/* ---- what each version costs ---- */
+const COSTS = {
+  stack: {
+    time: { worst: 'n', why: 'Each of the n characters is read once.' },
+    space: { worst: 'n', why: 'Every open bracket puts two numbers on the stack. With brackets inside of brackets, that grows with the length of the text.' }
+  },
+  signs: {
+    time: { worst: 'n', why: 'Each of the n characters is read once.' },
+    space: { worst: 'n', why: 'Every open bracket puts one sign on the stack. With brackets inside of brackets, that grows with the length of the text.' }
+  },
+  flat: {
+    time: { worst: 'n', why: 'Each of the n characters is read once.' },
+    space: { worst: '1', why: 'Only result and sign. Nothing is kept for the brackets, and that is the mistake.' }
+  },
+  note: 'It is only the brackets that need the stack. Stack of signs keeps one number for each open one, and Stack of results two.'
+};
+
 function trace(kind, { list }, record = true) {
   const tape = makeTape(record), { at, vars, snap } = tape, n = list.length, NOW = GREATER, KEPT = LESS, BAD = EQUAL, signs = kind === 'signs', flat = kind === 'flat', want = valueOf(list);
   const board = { sheets: [{ cols: 5, print: [...flat ? [] : [[0, signs ? 'signs' : 'stack']], [2, 'result'], [4, 'sign']] }, { name: 's', cols: Math.max(n, 4) }] }, all = tape.open(IN, 0);

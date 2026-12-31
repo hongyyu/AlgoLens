@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { visualizer } from '../load.js';
 import { barByBar, fitsTheBoard, standing } from './board.js';
+import { costTests } from './costs.js';
 import { runJava, skip } from './java.js';
 
-const site = visualizer('valid-parentheses', 'trace, listing, KINDS, layout, rng, LANE'), { trace, listing, KINDS, rng } = site;
+const site = visualizer('valid-parentheses', 'trace, listing, KINDS, COSTS, layout, rng, LANE'), { trace, listing, KINDS, rng } = site;
 const kinds = Object.keys(KINDS), random = rng(20), TYPES = '()[]{}', some = n => Array.from({ length: n }, () => TYPES[Math.floor(random() * 6)]).join('');
 // a text with n pairs that fit
 const nest = n => { if (!n) return ''; const k = Math.floor(random() * n), t = Math.floor(random() * 3) * 2; return TYPES[t] + nest(k) + TYPES[t + 1] + nest(n - 1 - k); };
@@ -60,4 +61,9 @@ test('the Java on the page gives the answers the scene shows, mistakes included'
   const programs = Object.fromEntries(kinds.map(kind => [kind, listing(kind).map(line => line.text).join('\n')])), cases = kinds.flatMap(kind => inputs.map(input => [kind, input]));
   const got = runJava(programs, 'public class Case { public static String run(String input) { return String.valueOf(new Solution().isValid(input)); } }', cases.map(([kind, { list }]) => [kind, list]));
   cases.forEach(([kind, input], i) => assert.equal(got[i], trace(kind, input).answer, `${kind} on ${input.list}`));
+});
+
+costTests(site, {
+  inputs: { nested: ({ n }) => '('.repeat(n / 2) + ')'.repeat(n / 2), open: ({ n }) => '['.repeat(n), 'side by side': ({ n }) => '{}'.repeat(n / 2) },
+  java: { answer: 'static void answer(String line) { new Solution().isValid(line); }' }
 });

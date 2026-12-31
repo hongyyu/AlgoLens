@@ -92,6 +92,27 @@ class Solution {
     }
 }`;
 const listing = kind => javaLines({ stack: stackJava, last: lastJava, left: leftJava, end: endJava }[kind]);
+
+/* ---- what each version costs ---- */
+const COSTS = {
+  stack: {
+    time: { worst: 'n', why: 'Each of the n characters is read once, and in the end the numbers on the stack are added up.' },
+    space: { worst: 'n', why: 'Every number behind a + or a - waits on the stack until the end, and that can be about half of the n characters.' }
+  },
+  last: {
+    time: { worst: 'n', why: 'Each of the n characters is read once.' },
+    space: { worst: '1', why: 'Only sum, last and the operator, however long the text is.' }
+  },
+  left: {
+    time: { worst: 'n', why: 'Each of the n characters is read once.' },
+    space: { worst: '1', why: 'Only sum and the operator. That is too little to let * and / go first.' }
+  },
+  end: {
+    time: { worst: 'n', why: 'The same as Stack. Only the last number is left out.' },
+    space: { worst: 'n', why: 'The numbers wait on the stack, and toCharArray makes a copy of the n characters.' }
+  },
+  note: 'Without brackets, only the last number can still change. So Last number needs no stack, and that saves all of the space.'
+};
 const LINE = { '+': 'plus', '-': 'minus', '*': 'times', '/': 'over' };
 
 function trace(kind, { list }, record = true) {

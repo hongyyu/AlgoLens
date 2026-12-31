@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { visualizer } from '../load.js';
 import { barByBar, fitsTheBoard, standing } from './board.js';
+import { costTests } from './costs.js';
 import { runJava, skip } from './java.js';
 
-const site = visualizer('minimum-remove-to-make-valid-parentheses', 'trace, listing, KINDS, layout, rng, LANE'), { trace, listing, KINDS, rng } = site;
+const site = visualizer('minimum-remove-to-make-valid-parentheses', 'trace, listing, KINDS, COSTS, layout, rng, LANE'), { trace, listing, KINDS, rng } = site;
 const kinds = Object.keys(KINDS), random = rng(1249), short = [''];
 for (const s of short) if (s.length < 5) short.push(...[...'()a'].map(c => s + c));                                       // every text of up to five characters
 const inputs = [...short.slice(1), 'a)b(c(d)e', 'lee(t(c)o)de)', '('.repeat(16), ')'.repeat(16), 'abcdefghijklmnop', ...Array.from({ length: 80 }, (_, i) => Array.from({ length: 6 + i % 11 }, () => '(()))ab'[Math.floor(random() * 7)]).join(''))].map(list => ({ list }));
@@ -54,4 +55,9 @@ test('the Java on the page gives the answers the scene shows, mistake included',
   const programs = Object.fromEntries(kinds.map(kind => [kind, listing(kind).map(line => line.text).join('\n')])), cases = kinds.flatMap(kind => inputs.map(input => [kind, input]));
   const got = runJava(programs, 'public class Case { public static String run(String input) { return "\\"" + new Solution().minRemoveToMakeValid(input) + "\\""; } }', cases.map(([kind, { list }]) => [kind, list]));
   cases.forEach(([kind, input], i) => assert.equal(got[i], trace(kind, input).answer, `${kind} on ${input.list}`));
+});
+
+costTests(site, {
+  inputs: { mixed: ({ n }, pick) => Array.from({ length: n }, () => '()ab'[pick(0, 3)]).join(''), open: ({ n }) => '('.repeat(n), closed: ({ n }) => ')'.repeat(n), letters: ({ n }) => 'a'.repeat(n) },
+  java: { answer: 'static void answer(String line) { new Solution().minRemoveToMakeValid(line); }' }
 });

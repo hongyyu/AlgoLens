@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { visualizer } from '../load.js';
 import { answerStands, barByBar, fitsTheBoard, standing } from './board.js';
+import { costTests } from './costs.js';
 import { tokensOf, valueOf } from './expression.js';
 import { runJava, skip } from './java.js';
 
-const site = visualizer('basic-calculator-iii', 'trace, listing, KINDS, layout, rng, LANE, expression, someExpression'), { trace, listing, KINDS, rng } = site;
+const site = visualizer('basic-calculator-iii', 'trace, listing, KINDS, COSTS, layout, rng, LANE, expression, someExpression'), { trace, listing, KINDS, rng } = site;
 const kinds = Object.keys(KINDS), random = rng(772), pick = (a, b) => a + Math.floor(random() * (b - a + 1)), box = site.expression({ operators: '+-*/', most: 8, brackets: true });
 const inputs = ['1+1', '6-4/2', '2*(5+5*2)/3+(6/2+8)', '2*(8-3-1)+9/3', '8-3-1', '9/(4-3-1+1)', '((((5))))', '0', '(1+2)*(3+4)', '7-(2-(3-(4-5)))', '100', '20/3/2', '20/3*2', ...Array.from({ length: 300 }, (_, i) => site.someExpression(pick, 1 + i % 8, i % 4 ? '+-*/' : '-/', true).join(''))].map(text => ({ list: tokensOf(text) })).filter(({ list }) => box.good(list));
 const every = check => { for (const kind of kinds) for (const input of inputs) check(kind, input, trace(kind, input), `${kind} on ${input.list.join('')}`); };
@@ -79,4 +80,10 @@ test('the Java on the page gives the answers the scene shows, mistake included',
         }
     }`, cases.map(([kind, { list }]) => [kind, list.join('')]));
   cases.forEach(([kind, input], i) => assert.equal(got[i], trace(kind, input).answer, `${kind} on ${input.list.join('')}`));
+});
+
+const deep = ({ n }) => `${'('.repeat(n / 4)}1${'+1)'.repeat(n / 4)}`, without = ({ n }, pick) => Array.from({ length: n / 2 }, () => pick(1, 9)).join('*');
+costTests(site, {
+  inputs: { deep, without, 'side by side': ({ n }) => Array(Math.ceil(n / 6)).fill('(1-2)').join('+'), 'one number': ({ n }) => '1'.repeat(n) },
+  java: { answer: 'static void answer(String line) { new Solution().calculate(line); }' }
 });

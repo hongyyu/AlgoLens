@@ -75,6 +75,23 @@ class MaxStack {
 }`;
 const listing = kind => javaLines(kind === 'sorted' ? sortedJava : twoJava(kind === 'stale'));
 
+/* ---- what each version costs ---- */
+const COSTS = {
+  two: {
+    time: { calls: { 'push, pop, top, peekMax': { worst: '1' }, popMax: { worst: 'n' } }, why: 'popMax has to take out everything above the largest number and put it back again, and that can be almost all n numbers.' },
+    space: { worst: 'n', why: 'Both stacks hold n numbers, and above can hold almost as many for a moment.' }
+  },
+  sorted: {
+    time: { calls: { 'push, pop, top, peekMax, popMax': { worst: 'log n' } }, why: 'Both trees stay in order and have about log n levels. Every method goes down one of them or both.' },
+    space: { worst: 'n', why: 'Each of the n numbers is in both trees.' }
+  },
+  stale: {
+    time: { calls: { 'push, pop, top, peekMax': { worst: '1' }, popMax: { worst: 'n' } }, why: 'removeFirstOccurrence looks through the stack from the top, and that can be all n numbers.' },
+    space: { worst: 'n', why: 'Both stacks hold up to n numbers.' }
+  },
+  note: 'Two stacks is better if popMax is rare. Stack and sorted set is better if it comes often, because none of its methods is ever slow.'
+};
+
 // what the calls should return
 function answersOf(list) {
   const stack = [];

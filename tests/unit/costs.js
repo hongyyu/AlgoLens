@@ -13,11 +13,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { runJava, skip } from './java.js';
 
-/* What stands between O( and ), for a size such as { n: 64 }. d is how long the numbers are, which stays the same here. */
+/* What stands between O( and ), for a size such as { n: 64 }. What is not counted is how long a number is, which stays the same here, or a term of n letters. */
 const log = Math.log2, GROWTH = {
   '1': () => 1, 'log n': ({ n }) => log(n), 'n': ({ n }) => n, 'n log n': ({ n }) => n * log(n), 'n²': ({ n }) => n * n,
   'k': ({ k }) => k, 'n log k': ({ n, k }) => n * log(k), 'n · d': ({ n }) => n, 'n² · d': ({ n }) => n * n,
-  'm + n': ({ m, n }) => m + n, 'm · n': ({ m, n }) => m * n, 'log min(m, n)': ({ m, n }) => log(Math.min(m, n) + 1)
+  'm + n': ({ m, n }) => m + n, 'm · n': ({ m, n }) => m * n, '2ⁿ · n': ({ n }) => 2 ** n, '2ⁿ · n²': ({ n }) => 2 ** n * n, 'log min(m, n)': ({ m, n }) => log(Math.min(m, n) + 1)
 };
 const SIZES = [64, 256, 1024].map(n => ({ n })), CLOSE = 1.35, FEW = 8;        // from the first size to the last, n log n grows 1.7 times more than n does
 
@@ -34,6 +34,8 @@ function growsLike(cost, measure, sizes, about, atMost = false) {
 const LIBRARY = `
   class Arrays {
     static <T> void sort(T[] all, java.util.Comparator<? super T> order) { java.util.Arrays.sort(all, (a, b) -> { Case.turn(); return order.compare(a, b); }); }
+    static void sort(Object[] all) { sort(all, (a, b) -> ((Comparable<Object>) a).compareTo(b)); }
+    static int[] copyOf(int[] all, int length) { return java.util.Arrays.copyOf(all, Case.array(length, 1)); }
   }
   class PriorityQueue<T> extends java.util.PriorityQueue<T> {
     private int most;
@@ -43,6 +45,9 @@ const LIBRARY = `
   }
   class ArrayList<T> extends java.util.ArrayList<T> {
     private int most;
+    ArrayList() {}
+    ArrayList(java.util.Collection<? extends T> all) { super(all); most = Case.array(size(), 1); }
+    public void sort(java.util.Comparator<? super T> order) { super.sort((a, b) -> { Case.turn(); return order.compare(a, b); }); }
     public boolean add(T one) { boolean is = super.add(one); most = Case.holds(size(), most); return is; }
   }
   class LinkedList<T> extends java.util.LinkedList<T> {
@@ -62,6 +67,39 @@ const LIBRARY = `
     public V put(K key, V value) { V old = super.put(key, value); most = Case.holds(size(), most); return old; }
     public V merge(K key, V value, java.util.function.BiFunction<? super V, ? super V, ? extends V> join) { V now = super.merge(key, value, join); most = Case.holds(size(), most); return now; }
   }
+  class ArrayDeque<T> extends java.util.ArrayDeque<T> {
+    private int most;
+    public void addFirst(T one) { super.addFirst(one); most = Case.holds(size(), most); }
+    public void addLast(T one) { super.addLast(one); most = Case.holds(size(), most); }
+    public void clear() { Case.turns += size(); super.clear(); }
+    public boolean removeFirstOccurrence(Object one) { for (T each : this) { Case.turn(); if (each.equals(one)) break; } return super.removeFirstOccurrence(one); }
+  }
+  // going down a tree to its last entry makes no comparisons, so there the levels count
+  class TreeMap<K, V> extends java.util.TreeMap<K, V> {
+    private int most;
+    TreeMap() { super((a, b) -> { Case.turn(); return ((Comparable<K>) a).compareTo(b); }); }
+    public V put(K key, V value) { V old = super.put(key, value); most = Case.holds(size(), most); return old; }
+    public Map.Entry<K, V> lastEntry() { Case.turns += Case.levels(size()); return super.lastEntry(); }
+    public Map.Entry<K, V> pollLastEntry() { Case.turns += Case.levels(size()); return super.pollLastEntry(); }
+  }
+  class TreeSet<T> extends java.util.TreeSet<T> {
+    private int most;
+    TreeSet(java.util.Comparator<? super T> order) { super((a, b) -> { Case.turn(); return order.compare(a, b); }); }
+    public boolean add(T one) { boolean is = super.add(one); most = Case.holds(size(), most); return is; }
+    public T last() { Case.turns += Case.levels(size()); return super.last(); }
+    public T pollLast() { Case.turns += Case.levels(size()); return super.pollLast(); }
+  }
+  class StringBuilder {
+    private final java.lang.StringBuilder text = new java.lang.StringBuilder();
+    private int most;
+    private StringBuilder grown() { if (text.length() > most) { Case.held += text.length() - most; most = text.length(); } return this; }
+    StringBuilder append(Object more) { text.append(more); return grown(); }
+    StringBuilder append(CharSequence more, int from, int to) { text.append(more, from, to); return grown(); }
+    StringBuilder reverse() { text.reverse(); return this; }
+    char charAt(int i) { return text.charAt(i); }
+    int length() { return text.length(); }
+    public String toString() { return text.toString(); }
+  }
   class Random {
     private final java.util.Random random = new java.util.Random(7);
     int nextInt(int n) { return Case.unlucky ? n - 1 : random.nextInt(n); }
@@ -72,9 +110,10 @@ const LIBRARY = `
         String[] part = call.split(" ");
         Class<?>[] types = new Class<?>[part.length - 1];
         Object[] args = new Object[types.length];
-        for (int i = 0; i < args.length; i++) { types[i] = int.class; args[i] = Integer.parseInt(part[i + 1]); }
+        for (int i = 0; i < args.length; i++) { boolean text = !part[i + 1].matches("-?\\\\d+"); types[i] = text ? String.class : int.class; args[i] = text ? part[i + 1] : (Object) Integer.valueOf(part[i + 1]); }
         long before = Case.turns;
-        it.getClass().getMethod(part[0], types).invoke(it, args);
+        try { it.getClass().getMethod(part[0], types).invoke(it, args); }
+        catch (java.lang.reflect.InvocationTargetException error) { return; }       // some mistakes end like this
         Case.most.merge(part[0], Case.turns - before, Math::max);
         Case.made++;
       }
@@ -85,14 +124,16 @@ const LIBRARY = `
 function rounds(text) {
   const [head] = text.match(/^\s*(?:while|for) \(|^\s*do(?= \{$)/) || [];
   if (!head) return text;
+  const bare = text.replace(/'.'|"[^"]*"/g, quote => '_'.repeat(quote.length));                  // a bracket in quotes is none
   let end = head.length, open = head.endsWith('(') ? 1 : 0;
-  while (open) open += { '(': 1, ')': -1 }[text[end++]] ?? 0;
+  while (open && end < text.length) open += { '(': 1, ')': -1 }[bare[end++]] ?? 0;
   const body = text.slice(end).trim();
   assert.ok(body, `there is no place for a counter in "${text}"`);
   return body === '{' ? `${text} Case.turn();` : `${text.slice(0, end)} { Case.turn(); ${rounds(body)} }`;      // a loop with a single statement gets braces for it
 }
 const counted = lines => lines.map(({ text }) => rounds(text.replace(/^import java\.util\.\w+;$/, 'import java.util.*;'))
-  .replace(/^ {4}(?:public|private) .*\) \{$/, '$& Case.call(); try {').replace(/^ {4}\}$/, '    } finally { Case.over(); } }').replace(/new (\w+)\[([^\]]+)\]\[([^\]]+)\]/g, 'new $1[Case.array($2, $3)][$3]').replace(/new (\w+)\[((?!Case)[^\]]+)\]/g, 'new $1[Case.array($2, 1)]')).join('\n');
+  .replace(/^ {4}(?:public|private) .*\) \{$/, '$& Case.call(); try {').replace(/^ {4}\}$/, '    } finally { Case.over(); } }').replace(/new (\w+)\[([^\]]+)\]\[([^\]]+)\]/g, 'new $1[Case.array($2, $3)][$3]').replace(/new (\w+)\[((?!Case)[^\]]+)\]/g, 'new $1[Case.array($2, 1)]')
+  .replace(/\w+\.toCharArray\(\)/g, 'Case.copy($&)')).join('\n');
 
 export function costTests({ COSTS, KINDS, listing, rng }, { inputs, slow = {}, sizes = SIZES, java, times = 20 }) {
   const kinds = Object.keys(KINDS), names = Object.keys(inputs), namesOf = (calls = {}) => Object.keys(calls).flatMap(names => names.split(', '));
@@ -130,6 +171,8 @@ export function costTests({ COSTS, KINDS, listing, rng }, { inputs, slow = {}, s
         static void call() { turns++; deepest = Math.max(deepest, ++open); }
         static void over() { open--; }
         static int array(int length, int each) { held += (long) length * each; return length; }
+        static char[] copy(char[] text) { held += text.length; return text; }
+        static int levels(int size) { return 32 - Integer.numberOfLeadingZeros(size); }
         static int holds(int size, int most) { if (size > most) held++; return Math.max(size, most); }
         ${java.answer}
         public static String run(String line) throws Exception {
@@ -137,7 +180,7 @@ export function costTests({ COSTS, KINDS, listing, rng }, { inputs, slow = {}, s
           most = new TreeMap<>();
           unlucky = line.startsWith("bad ");
           answer(line.substring(4));
-          StringBuilder each = new StringBuilder();
+          java.lang.StringBuilder each = new java.lang.StringBuilder();
           most.forEach((name, number) -> each.append(",\\"" + name + "\\":" + number));
           return "{\\"time\\":" + turns + ",\\"space\\":" + (deepest - 1 + held) + ",\\"made\\":" + made + each + "}";       // every version has the first call
         }

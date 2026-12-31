@@ -56,6 +56,27 @@ const countJava = `class Solution {
 }`;
 const listing = kind => javaLines({ open: openJava, count: countJava }[kind] || closeJava(kind === 'rest'));
 
+/* ---- what each version costs ---- */
+const COSTS = {
+  open: {
+    time: { worst: 'n', why: 'Each of the n characters is read once.' },
+    space: { worst: 'n', why: 'If all n characters are open brackets, all of them wait on the stack.' }
+  },
+  close: {
+    time: { worst: 'n', why: 'Each of the n characters is read once.' },
+    space: { worst: 'n', why: 'The stack has a closing bracket for every open one, and that can be n of them.' }
+  },
+  count: {
+    time: { worst: 'n', why: 'Each of the n characters is read once.' },
+    space: { worst: 'n', why: 'It only keeps three numbers, but toCharArray makes a copy of the n characters. With s.charAt(i) it would be O(1).' }
+  },
+  rest: {
+    time: { worst: 'n', why: 'The same as Stack of closing ones. Only the last look is missing.' },
+    space: { worst: 'n', why: 'The stack has a closing bracket for every open one, and that can be n of them.' }
+  },
+  note: 'With only one kind of bracket, counting would be enough. With three kinds, their order matters, and the stack is what remembers it.'
+};
+
 const PAIR = { '(': ')', '[': ']', '{': '}' }, NAME = { '(': 'round', ')': 'round', '[': 'square', ']': 'square', '{': 'curly', '}': 'curly' };
 
 function trace(kind, { list }, record = true) {

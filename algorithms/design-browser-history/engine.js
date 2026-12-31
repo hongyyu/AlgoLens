@@ -65,6 +65,23 @@ class BrowserHistory {
 }`;
 const listing = kind => javaLines(kind === 'list' ? listJava : twoJava(kind === 'keep'));
 
+/* ---- what each version costs ---- */
+const COSTS = {
+  two: {
+    time: { calls: { visit: { average: '1', worst: 'n' }, 'back, forward': { worst: 'k' } }, why: 'back and forward move one page for each of the k steps. visit throws out all pages in forward, which can be n of them, but each is only thrown out once.' },
+    space: { worst: 'n', why: 'Each of the n pages is in one of the two stacks.' }
+  },
+  list: {
+    time: { calls: { 'visit, back, forward': { worst: '1' } }, why: 'back and forward only change the place in the list, however many steps they go. visit just writes over old pages, so nothing has to be thrown out.' },
+    space: { worst: 'n', why: 'The list holds all n pages, and old ones stay in it until something is written over them.' }
+  },
+  keep: {
+    time: { calls: { visit: { worst: '1' }, 'back, forward': { worst: 'k' } }, why: 'The same as Two stacks, but visit does not throw out anything. That saves time, and it is the mistake.' },
+    space: { worst: 'n', why: 'Each of the n pages is in one of the two stacks.' }
+  },
+  note: 'List of pages is quick in every method. That is because it only moves a number, and never a page.'
+};
+
 // what the calls should return
 function answersOf(home, list) {
   let pages = [home], now = 0;

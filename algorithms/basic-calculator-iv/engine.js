@@ -110,6 +110,15 @@ const callsJava = `${HEAD}    private final Map<String, Integer> known = new Has
 ${tail(false)}`;
 const listing = kind => javaLines(kind === 'calls' ? callsJava : twoJava(kind === 'mixed'));
 
+/* ---- what each version costs ---- */
+const LONG_ANSWER = { worst: '2ⁿ · n', why: 'The answer alone has 2ⁿ terms, each with n letters.' };
+const COSTS = {
+  two: { time: { worst: '2ⁿ · n²', why: 'If n brackets such as (a + b) are multiplied, the answer has 2ⁿ terms with n letters each. To sort them, each is compared about n times, and a comparison can read all n letters.' }, space: LONG_ANSWER },
+  calls: { time: { worst: '2ⁿ · n²', why: 'The same terms as in Two stacks. If n brackets such as (a + b) are multiplied, there are 2ⁿ of them, and they have to be made and sorted.' }, space: LONG_ANSWER },
+  mixed: { time: { worst: '2ⁿ · n²', why: 'The same as Two stacks. But if letters come more than once, there can be many more terms, because ab and ba are not added up.' }, space: LONG_ANSWER },
+  note: 'No solution can be faster than writing down the answer, and that can have 2ⁿ terms. If the same letters come again and again, there are far fewer.'
+};
+
 const degree = term => term ? term.split('*').length : 0, byRank = (a, b) => degree(b) - degree(a) || (a < b ? -1 : 1);
 // the terms of a part in the order they are written, without those that have cancelled out
 const termsOf = part => Object.keys(part).filter(term => part[term]).sort(byRank);

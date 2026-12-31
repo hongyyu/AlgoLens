@@ -77,6 +77,23 @@ const callsJava = `class Solution {
     }
 }`;
 const listing = kind => javaLines(kind === 'calls' ? callsJava : twoJava(kind === 'tie'));
+
+/* ---- what each version costs ---- */
+const COSTS = {
+  two: {
+    time: { worst: 'n', why: 'Each of the n characters is read once. Every number and operator goes onto its stack once and comes off once.' },
+    space: { worst: 'n', why: 'With brackets inside of brackets, almost everything can have to wait on the two stacks.' }
+  },
+  calls: {
+    time: { worst: 'n', why: 'Each of the n characters is read once, in one call or another.' },
+    space: { worst: 'n', why: 'There is an open call for every open bracket. With brackets inside of brackets, that grows with the length of the text.' }
+  },
+  tie: {
+    time: { worst: 'n', why: 'The same as Two stacks. Only one sign is different.' },
+    space: { worst: 'n', why: 'The same as Two stacks, and numbers wait longer, because equally strong operators do not go first.' }
+  },
+  note: 'Both solutions grow in the same way. A bracket that waits on the stack in one of them is an open call in the other.'
+};
 const LINE = { '+': 'plus', '-': 'minus', '*': 'times', '/': 'over' };
 
 function trace(kind, { list }, record = true) {

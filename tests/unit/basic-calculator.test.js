@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { visualizer } from '../load.js';
 import { answerStands, barByBar, fitsTheBoard, standing } from './board.js';
+import { costTests } from './costs.js';
 import { tokensOf, valueOf } from './expression.js';
 import { runJava, skip } from './java.js';
 
-const site = visualizer('basic-calculator', 'trace, listing, KINDS, layout, rng, LANE, expression, someExpression, isNumber'), { trace, listing, KINDS, rng } = site;
+const site = visualizer('basic-calculator', 'trace, listing, KINDS, COSTS, layout, rng, LANE, expression, someExpression, isNumber'), { trace, listing, KINDS, rng } = site;
 const kinds = Object.keys(KINDS), random = rng(224), pick = (a, b) => a + Math.floor(random() * (b - a + 1)), box = site.expression({ operators: '+-', most: 8, brackets: true, minus: true });
 const inputs = ['1+1', '2-1+2', '(1+(4+5+2)-3)+(6+8)', '8-(5-(1+2))', '-(3-4)', '-5', '(((7)))', '0', '1-(-2)', '-(-(-1))', '10-(2-(3-(4-(5-6))))', '(1-2)-(3-4)', ...Array.from({ length: 200 }, (_, i) => `${i % 3 ? '' : '-'}${i % 3 ? site.someExpression(pick, 1 + i % 8, '+-', true).join('') : `(${site.someExpression(pick, 1 + i % 8, '+-', true).join('')})`}`)]
   .map(text => ({ list: tokensOf(text) })).filter(({ list }) => box.good(list));
@@ -57,4 +58,10 @@ test('the Java on the page gives the answers the scene shows, mistake included',
   const programs = Object.fromEntries(kinds.map(kind => [kind, listing(kind).map(line => line.text).join('\n')])), cases = kinds.flatMap(kind => inputs.flatMap(input => ['', ' '].map(space => [kind, input, space])));           // LeetCode has spaces in some of them
   const got = runJava(programs, 'public class Case { public static String run(String input) { return String.valueOf(new Solution().calculate(input)); } }', cases.map(([kind, { list }, space]) => [kind, space + list.join(space) + space]));
   cases.forEach(([kind, input, space], i) => assert.equal(got[i], trace(kind, input).answer, `${kind} on ${input.list.join('')}, spaces: ${!!space}`));
+});
+
+const deep = ({ n }) => `${'('.repeat(n / 4)}1${'+1)'.repeat(n / 4)}`, without = ({ n }, pick) => Array.from({ length: n / 2 }, () => pick(1, 9)).join('-');
+costTests(site, {
+  inputs: { deep, without, 'side by side': ({ n }) => Array(Math.ceil(n / 6)).fill('(1-2)').join('+'), 'one number': ({ n }) => '1'.repeat(n) },
+  java: { answer: 'static void answer(String line) { new Solution().calculate(line); }' }
 });

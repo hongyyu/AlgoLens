@@ -15,7 +15,7 @@ Step through algorithms in 3D while the code runs beside them.
 ## What is here
 
 - **3D visualizers.** Play an algorithm step by step on your own input, forwards or backwards, with the matching line of Java highlighted.
-- **Time and space complexity.** Under the code stands what each version costs, and why. The Sorting, Linked list and Queue questions have it so far.
+- **Time and space complexity.** Under the code stands what each version costs, and why. The Sorting, Linked list, Queue and Stack questions have it so far.
 - **[A list of questions](https://hongyyu.github.io/Kiwiledge/types.html).** 248 LeetCode questions in 14 algorithm types, with the most common in interviews first. Each question is a card with a link to LeetCode, and a card with a picture opens the visualizer.
 - **A cube that solves itself.** It is on the main page. Drag to turn it, or pause it with the button in the corner.
 
