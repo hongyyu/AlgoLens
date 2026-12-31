@@ -60,6 +60,23 @@ class MyQueue {
 }`;
 const listing = kind => javaLines(kind === 'eager' ? eagerJava : lazyJava(kind === 'always'));
 
+/* ---- what each version costs ---- */
+const COSTS = {
+  lazy: {
+    time: { calls: { 'push, empty': { worst: '1' }, 'pop, peek': { average: '1', worst: 'n' } }, why: 'If out is empty, pop and peek first move everything over from in, which can be all n numbers. But each is only moved once, so on average a call takes a few steps.' },
+    space: { worst: 'n', why: 'Each of the n numbers is in one of the two stacks.' }
+  },
+  eager: {
+    time: { calls: { push: { worst: 'n' }, 'pop, peek, empty': { worst: '1' } }, why: 'push moves all others to the helper and back again, so that the new one gets to the bottom. After that, the oldest number is always on top.' },
+    space: { worst: 'n', why: 'The stack holds all n numbers. During a push, they are in the helper.' }
+  },
+  always: {
+    time: { calls: { 'push, empty': { worst: '1' }, 'pop, peek': { average: '1', worst: 'n' } }, why: 'The same as Move when needed. Every number is still moved only once, but some of them too early.' },
+    space: { worst: 'n', why: 'Each of the n numbers is in one of the two stacks.' }
+  },
+  note: 'For n numbers in and out again, Move when needed takes O(n) steps in all, and Move at every push O(n²).'
+};
+
 // what a queue returns
 function answersOf(list) {
   const queue = [];

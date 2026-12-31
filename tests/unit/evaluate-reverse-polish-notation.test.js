@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { visualizer } from '../load.js';
 import { answerStands, barByBar, fitsTheBoard, standing } from './board.js';
+import { costTests } from './costs.js';
 import { runJava, skip } from './java.js';
 
-const site = visualizer('evaluate-reverse-polish-notation', 'trace, listing, KINDS, layout, rng, LANE, postfix'), { trace, listing, KINDS, rng } = site;
+const site = visualizer('evaluate-reverse-polish-notation', 'trace, listing, KINDS, COSTS, layout, rng, LANE, postfix'), { trace, listing, KINDS, rng } = site;
 const kinds = Object.keys(KINDS), random = rng(150), whole = (a, b) => a + Math.floor(random() * (b - a + 1)), box = site.postfix({ most: 8 });
 const grow = n => { if (n === 1) return [String(whole(-9, 12))]; const left = whole(1, n - 1); return [...grow(left), ...grow(n - left), '+-*/'[whole(0, 3)]]; };
 const inputs = ['2 1 + 3 *', '4 13 5 / +', '10 6 9 3 + -11 * / * 17 + 5 +', '9 4 1 - / 2 *', '0 3 / 1 +', '5', '-5', '1 2 3 4 5 6 7 8 + + + + + + +', '2 3 + 5 *', '4 4 -', '0 1 2 / /'].map(text => ({ list: text.split(' ') })).filter(({ list }) => box.good(list));
@@ -74,4 +75,10 @@ test('the Java on the page gives the answers the scene shows, mistake included',
         }
     }`, cases.map(([kind, { list }]) => [kind, list.join(' ')]));
   cases.forEach(([kind, input], i) => assert.equal(got[i], trace(kind, input).answer, `${kind} on ${input.list.join(' ')}`));
+});
+
+const terms = (n, pick) => Array.from({ length: n / 2 }, () => pick(-9, 9));
+costTests(site, {
+  inputs: { 'numbers first': ({ n }, pick) => [...terms(n, pick), ...Array(n / 2 - 1).fill('+')].join(' '), 'one by one': ({ n }, pick) => terms(n, pick).flatMap((v, i) => i ? [v, '*'] : [v]).join(' ') },
+  java: { answer: 'static void answer(String line) { new Solution().evalRPN(line.split(" ")); }' }
 });

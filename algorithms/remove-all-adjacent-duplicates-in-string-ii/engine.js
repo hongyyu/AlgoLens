@@ -56,6 +56,23 @@ const onceJava = `class Solution {
 }`;
 const listing = kind => javaLines({ stack: stackJava, place: placeJava, once: onceJava }[kind]);
 
+/* ---- what each version costs ---- */
+const COSTS = {
+  stack: {
+    time: { worst: 'n', why: 'There is one round for each of the n letters, and every group goes onto the stack and off it once.' },
+    space: { worst: 'n', why: 'If no two equal letters stand together, the stack has a group for each of the n letters.' }
+  },
+  place: {
+    time: { worst: 'n', why: 'There is one round for each of the n letters. To take k of them away, it only goes back k places.' },
+    space: { worst: 'n', why: 'Two arrays with a place for each of the n letters.' }
+  },
+  once: {
+    time: { worst: 'n', why: 'Each of the n letters is looked at once. That is why it misses what only comes together later.' },
+    space: { worst: 'n', why: 'result can get all n letters.' }
+  },
+  note: 'Going through the text again and again until nothing changes could take n/k passes, because each of them may only find one group.'
+};
+
 // the letters that stand together, [[letter, how many]]
 const runsOf = s => [...s].reduce((runs, c) => { if (runs.at(-1)?.[0] === c) runs.at(-1)[1]++; else runs.push([c, 1]); return runs; }, []);
 

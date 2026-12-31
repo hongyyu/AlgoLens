@@ -50,6 +50,27 @@ class Solution {
 }`;
 const listing = kind => javaLines(kind === 'place' ? placeJava : stackJava(kind));
 
+/* ---- what each version costs ---- */
+const COSTS = {
+  stack: {
+    time: { worst: 'n', why: 'Each of the n asteroids goes onto the stack once at most, and comes off once at most. So all rounds of the inner loop together are no more than n.' },
+    space: { worst: 'n', why: 'If none of them meet, the stack and the answer both hold all n asteroids.' }
+  },
+  place: {
+    time: { worst: 'n', why: 'The same rounds as in Stack. Each asteroid is written once at most, and taken away once at most.' },
+    space: { worst: 'n', why: 'The stack is in the array itself. Only the answer is a copy, which can have all n asteroids.' }
+  },
+  equal: {
+    time: { worst: 'n', why: 'The same as Stack. Only one sign is different.' },
+    space: { worst: 'n', why: 'If none of them meet, the stack and the answer both hold all n asteroids.' }
+  },
+  apart: {
+    time: { worst: 'n', why: 'The same as Stack, but it lets asteroids meet that fly away from each other.' },
+    space: { worst: 'n', why: 'If all of them fly the same way, the stack and the answer both hold all n asteroids.' }
+  },
+  note: 'Without the answer, In place needs only O(1) space. But it writes over the array it was given.'
+};
+
 // what is left in the end: the first two next to each other that fly at each other meet, until there are none
 function survivors(list) {
   const left = [...list];

@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { visualizer } from '../load.js';
 import { barByBar, fitsTheBoard, standing } from './board.js';
+import { costTests } from './costs.js';
 import { tokensOf, valueOf } from './expression.js';
 import { runJava, skip } from './java.js';
 
-const site = visualizer('basic-calculator-iv', 'trace, listing, KINDS, layout, rng, LANE, expression, someExpression, isNumber'), { trace, listing, KINDS, rng } = site;
+const site = visualizer('basic-calculator-iv', 'trace, listing, KINDS, COSTS, layout, rng, LANE, expression, someExpression, isNumber'), { trace, listing, KINDS, rng } = site;
 const kinds = Object.keys(KINDS), random = rng(770), pick = (a, b) => a + Math.floor(random() * (b - a + 1)), box = site.expression({ operators: '+-*', most: 8, brackets: true, names: true });
 const named = tokens => tokens.map(token => site.isNumber(token) ? pick(0, 9) < 7 ? 'abcde'[pick(0, 4)] : token : token).join('');
 const inputs = [['(a+b)*(a-b)+e', [['e', 4]]], ['e+8-a+5', [['e', 1]]], ['e-8+t-p', [['e', 1], ['t', 12]]], ['(e+8)*(e-8)', []], ['a*b*c+b*a*c*4', []], ['((a-b)*(b-c)+(c-a))*((a-b)+(b-c)*(c-a))', []], ['0', []], ['a-a', []], ['a*0', []], ['3*4-5', []], ['a', [['a', -7]]], ['b*a', []], ['a*b-b*a', []], ['(a+b+c)*(a+b+c)', []]].map(([text, given]) => ({ list: tokensOf(text), given }));
@@ -76,4 +77,12 @@ test('the Java on the page gives the answers the scene shows, mistake included',
         }
     }`, cases.map(([kind, { list, given }]) => [kind, `${list.join(' ').replace(/\( /g, '(').replace(/ \)/g, ')')};${given.map(([name]) => name)};${given.map(([, v]) => v)}`]));
   cases.forEach(([kind, input], i) => assert.deepEqual(got[i], trace(kind, input).answer, `${kind} on ${input.list.join('')}`));
+});
+
+// brackets like (a + b) that are multiplied, each with two letters of its own, or all with the same two
+const product = letters => ({ n }) => Array.from({ length: n }, (_, i) => `(${letters(i)[0]} + ${letters(i)[1]})`).join(' * ');
+costTests(site, {
+  inputs: { 'different letters': product(i => String.fromCharCode(97 + 2 * i, 98 + 2 * i)), 'the same letters': product(() => 'ab'), sum: ({ n }) => Array.from({ length: n }, (_, i) => String.fromCharCode(97 + i)).join(' + ') },
+  sizes: [8, 10, 12].map(n => ({ n })), times: 1,
+  java: { answer: 'static void answer(String line) { new Solution().basicCalculatorIV(line, new String[0], new int[0]); }' }
 });

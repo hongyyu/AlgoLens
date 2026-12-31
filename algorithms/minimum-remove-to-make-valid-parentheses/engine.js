@@ -51,6 +51,23 @@ ${half ? `        // Mistake: a ( that was never closed is still in there
 }`;
 const listing = kind => javaLines(kind === 'stack' ? stackJava : passesJava(kind === 'half'));
 
+/* ---- what each version costs ---- */
+const COSTS = {
+  stack: {
+    time: { worst: 'n', why: 'It goes through the n characters twice: once to find what has to go, and once to write down the rest.' },
+    space: { worst: 'n', why: 'A mark for each of the n characters, the places of the open brackets, and the answer.' }
+  },
+  passes: {
+    time: { worst: 'n', why: 'It goes through the n characters from the left, and through what is kept from the right.' },
+    space: { worst: 'n', why: 'kept and result can both get all n characters. For the brackets, one number is enough.' }
+  },
+  half: {
+    time: { worst: 'n', why: 'It goes through the n characters only once, and that is the mistake.' },
+    space: { worst: 'n', why: 'kept can get all n characters.' }
+  },
+  note: 'Two passes needs no stack, because with one kind of bracket it is enough to count. But the text it writes takes O(n) space in any case.'
+};
+
 function trace(kind, { list }, record = true) {
   const tape = makeTape(record), { at, vars, snap } = tape, s = [...list], n = s.length, NOW = GREATER, OPEN = LESS, BAD = EQUAL, places = kind === 'stack', cols = Math.max(n, 4);
   const board = { sheets: [{ cols: 3, print: [[1, places ? 'stack' : 'open']] }, { name: 's', cols, index: true }] }, all = tape.open(IN, 0);

@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { visualizer } from '../load.js';
 import { barByBar, fitsTheBoard, standing } from './board.js';
+import { costTests } from './costs.js';
 import { runJava, skip } from './java.js';
 
-const site = visualizer('asteroid-collision', 'trace, listing, KINDS, layout, rng, LANE'), { trace, listing, KINDS, rng } = site;
+const site = visualizer('asteroid-collision', 'trace, listing, KINDS, COSTS, layout, rng, LANE'), { trace, listing, KINDS, rng } = site;
 const kinds = Object.keys(KINDS), random = rng(735), whole = (a, b) => a + Math.floor(random() * (b - a + 1));
 const inputs = [[5, 10, -5], [8, -8], [10, 2, -5], [-2, -1, 1, 2], [-2, 4, 7, -7, -3, 6, 1, -5], [5, 3, -3], [1], [-1], [9, 8, 7, 6, 5, 4, 3, 2, 1, -10], ...Array.from({ length: 240 }, (_, i) => Array.from({ length: 1 + i % 14 }, () => whole(1, 3 + i % 6) * (random() < .5 ? -1 : 1)))].map(list => ({ list }));
 const every = check => { for (const kind of kinds) for (const input of inputs) check(kind, input, trace(kind, input), `${kind} on [${input.list}]`); };
@@ -66,4 +67,10 @@ test('the Java on the page gives the answers the scene shows, mistakes included'
         public static String run(String input) { return Arrays.toString(new Solution().asteroidCollision(Arrays.stream(input.split(",")).mapToInt(Integer::parseInt).toArray())); }
     }`, cases.map(([kind, { list }]) => [kind, `${list}`]));
   cases.forEach(([kind, input], i) => assert.deepEqual(got[i], trace(kind, input).answer, `${kind} on [${input.list}]`));
+});
+
+const row = way => ({ n }, pick) => Array.from({ length: n }, (_, i) => pick(1, 999) * way(i / n, pick)).join();
+costTests(site, {
+  inputs: { apart: row(at => at < .5 ? -1 : 1), mixed: row((_, pick) => pick(0, 1) ? 1 : -1), 'towards each other': row(at => at < .5 ? 1 : -1), 'one way': row(() => 1), 'one large one': ({ n }) => [...Array(n - 1).fill(1), -1000].join() },
+  java: { answer: 'static void answer(String line) { new Solution().asteroidCollision(java.util.Arrays.stream(line.split(",")).mapToInt(Integer::parseInt).toArray()); }' }
 });

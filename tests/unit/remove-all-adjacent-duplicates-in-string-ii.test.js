@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { visualizer } from '../load.js';
 import { barByBar, fitsTheBoard, standing } from './board.js';
+import { costTests } from './costs.js';
 import { runJava, skip } from './java.js';
 
-const site = visualizer('remove-all-adjacent-duplicates-in-string-ii', 'trace, listing, KINDS, layout, rng, LANE'), { trace, listing, KINDS, rng } = site;
+const site = visualizer('remove-all-adjacent-duplicates-in-string-ii', 'trace, listing, KINDS, COSTS, layout, rng, LANE'), { trace, listing, KINDS, rng } = site;
 const kinds = Object.keys(KINDS), random = rng(1209), inputs = [{ list: 'deeedbbcccbdaa', k: 3 }, { list: 'abcd', k: 2 }, { list: 'pbbcggttciiippooaais', k: 2 }, { list: 'a'.repeat(16), k: 2 }, { list: 'a'.repeat(16), k: 9 }, { list: 'a', k: 2 }];
 for (let i = 0; i < 240; i++) { let list = ''; while (list.length < 1 + i % 16) list += 'abc'[Math.floor(random() * (2 + i % 2))].repeat(1 + Math.floor(random() * 4)); inputs.push({ list: list.slice(0, 1 + i % 16), k: 2 + i % 4 }); }
 const every = check => { for (const kind of kinds) for (const input of inputs) check(kind, input, trace(kind, input), `${kind} on ${input.list}, k = ${input.k}`); };
@@ -54,4 +55,10 @@ test('the Java on the page gives the answers the scene shows, mistake included',
   const got = runJava(programs, `public class Case { public static String run(String input) { String[] part = input.split(";"); return "\\"" + new Solution().removeDuplicates(part[0], Integer.parseInt(part[1])) + "\\""; } }`,
     cases.map(([kind, { list, k }]) => [kind, `${list};${k}`]));
   cases.forEach(([kind, input], i) => assert.equal(got[i], trace(kind, input).answer, `${kind} on ${JSON.stringify(input)}`));
+});
+
+const text = letter => ({ n }, pick) => `3;${Array.from({ length: n }, (_, i) => letter(i, pick)).join('')}`;
+costTests(site, {
+  inputs: { mixed: text((_, pick) => 'abcdefgh'[pick(0, 7)]), same: text(() => 'a'), pairs: text(i => 'ab'[(i >> 1) % 2]), triples: text(i => 'ab'[Math.floor(i / 3) % 2]) },
+  java: { answer: 'static void answer(String line) { String[] part = line.split(";"); new Solution().removeDuplicates(part[1], Integer.parseInt(part[0])); }' }
 });

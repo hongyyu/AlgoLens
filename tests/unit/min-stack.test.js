@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { visualizer } from '../load.js';
 import { answersStand, fitsTheBoard, standing } from './board.js';
+import { costTests } from './costs.js';
 import { CALLS, callList, runJava, skip } from './java.js';
 
-const site = visualizer('min-stack', 'trace, listing, KINDS, layout, rng, LANE'), { trace, listing, KINDS, rng } = site;
+const site = visualizer('min-stack', 'trace, listing, KINDS, COSTS, layout, rng, LANE'), { trace, listing, KINDS, rng } = site;
 const kinds = Object.keys(KINDS), random = rng(155), whole = (a, b) => a + Math.floor(random() * (b - a + 1));
 // some calls that never ask an empty stack for a number, with few numbers so that they come again
 function some(n, most) {
@@ -76,4 +77,13 @@ test('the Java on the page gives the answers the scene shows, mistakes included'
     const { answer, broken } = trace(kind, input), made = broken ? answer.slice(0, answer.indexOf('error') + 1) : answer;
     assert.deepEqual(got[i], made.map(value => value ?? null), `${kind} on ${callList(input.list)}`);
   });
+});
+
+const pushes = (n, value) => Array.from({ length: n }, (_, i) => `push ${value(i)}`), look = ['top', 'getMin', 'pop'];
+costTests(site, {
+  inputs: {
+    mixed: ({ n }, pick) => [...pushes(n, () => pick(-999, 999)), ...look, ...look].join(), growing: ({ n }) => [...pushes(n, i => i), ...look, ...look].join(), falling: ({ n }) => [...pushes(n, i => -i), ...look, ...look].join(),
+    same: ({ n }) => [...pushes(n, () => 7), ...look, ...look].join()
+  },
+  java: { answer: 'static void answer(String line) throws Exception { Series.run(new MinStack(), line); }' }
 });

@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { visualizer } from '../load.js';
 import { answersStand, fitsTheBoard, standing } from './board.js';
+import { costTests } from './costs.js';
 import { CALLS, callList, runJava, skip } from './java.js';
 
-const site = visualizer('max-stack', 'trace, listing, KINDS, layout, rng, LANE'), { trace, listing, KINDS, rng } = site;
+const site = visualizer('max-stack', 'trace, listing, KINDS, COSTS, layout, rng, LANE'), { trace, listing, KINDS, rng } = site;
 const kinds = Object.keys(KINDS), random = rng(716), whole = (a, b) => a + Math.floor(random() * (b - a + 1));
 // some calls that never ask an empty stack for a number, with few numbers so that they come again
 function some(n, most) {
@@ -74,4 +75,11 @@ test('the Java on the page gives the answers the scene shows, mistake included',
         public static String run(String input) throws Exception { return Calls.run(new MaxStack(), input); }
     }`, cases.map(([kind, { list }]) => [kind, callList(list)]));
   cases.forEach(([kind, input], i) => assert.deepEqual(got[i], trace(kind, input).answer.map(value => value ?? null), `${kind} on ${callList(input.list)}`));
+});
+
+// the largest number is at the bottom, so popMax has the longest way
+const pushes = (n, value) => Array.from({ length: n }, (_, i) => `push ${value(i)}`), look = ['top', 'peekMax', 'popMax', 'pop'];
+costTests(site, {
+  inputs: Object.fromEntries(Object.entries({ falling: i => -i, growing: i => i, same: () => 7 }).map(([name, value]) => [name, ({ n }) => [...pushes(n, value), ...look, ...look].join()])),
+  java: { answer: 'static void answer(String line) throws Exception { Series.run(new MaxStack(), line); }' }
 });

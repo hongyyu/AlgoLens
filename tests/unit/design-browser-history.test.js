@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { visualizer } from '../load.js';
 import { answersStand, fitsTheBoard, standing } from './board.js';
+import { costTests } from './costs.js';
 import { CALLS, callList, runJava, skip } from './java.js';
 
-const site = visualizer('design-browser-history', 'trace, listing, KINDS, layout, rng, LANE'), { trace, listing, KINDS, rng } = site;
+const site = visualizer('design-browser-history', 'trace, listing, KINDS, COSTS, layout, rng, LANE'), { trace, listing, KINDS, rng } = site;
 const kinds = Object.keys(KINDS), random = rng(1472), whole = (a, b) => a + Math.floor(random() * (b - a + 1)), NAMES = ['news', 'mail', 'maps', 'shop', 'chat', 'wiki'];
 const some = n => Array.from({ length: n }, () => random() < .45 ? ['visit', NAMES[whole(0, 5)]] : [random() < .6 ? 'back' : 'forward', whole(1, 4)]);
 const inputs = [[['visit', 'google'], ['visit', 'facebook'], ['visit', 'youtube'], ['back', 1], ['back', 1], ['forward', 1], ['visit', 'linkedin'], ['forward', 2], ['back', 2], ['back', 7]], [['back', 1]], [['forward', 3]], [['visit', 'news'], ['back', 1], ['visit', 'news'], ['forward', 1]],
@@ -68,4 +69,11 @@ test('the Java on the page gives the answers the scene shows, mistake included',
         public static String run(String input) throws Exception { return Calls.run(new BrowserHistory("home"), input); }
     }`, cases.map(([kind, { list }]) => [kind, callList(list)]));
   cases.forEach(([kind, input], i) => assert.deepEqual(got[i], trace(kind, input).answer.map(value => value ?? null), `${kind} on ${callList(input.list)}`));
+});
+
+const visits = n => Array.from({ length: n }, (_, i) => `visit page${i}`), far = ({ n }) => [...visits(n), `back ${n}`, 'visit new', 'back 1', 'forward 1'].join();         // every page has to be thrown out at once
+costTests(site, {
+  inputs: { usual: ({ n, k }) => [...visits(n), `back ${k}`, `forward ${k}`, 'visit new'].join(), short: ({ n }) => visits(n).flatMap(visit => [visit, 'back 1', 'forward 1']).join() }, slow: { two: far },
+  sizes: [[64, 16], [256, 8], [1024, 64]].map(([n, k]) => ({ n, k })),
+  java: { answer: 'static void answer(String line) throws Exception { Series.run(new BrowserHistory("home"), line); }' }
 });

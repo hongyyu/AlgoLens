@@ -44,6 +44,23 @@ const backJava = `class Solution {
     }
 }`;
 const listing = kind => javaLines(kind === 'back' ? backJava : stackJava(kind === 'order'));
+
+/* ---- what each version costs ---- */
+const COSTS = {
+  stack: {
+    time: { worst: 'n', why: 'There is one round for each of the n tokens, and it takes a few steps.' },
+    space: { worst: 'n', why: 'Numbers wait on the stack for their operator. If all of them come first, that is about half of the n tokens.' }
+  },
+  back: {
+    time: { worst: 'n', why: 'There is one call for each of the n tokens, and it takes a few steps.' },
+    space: { worst: 'n', why: 'The call of an operator stays open until both of its numbers are known. That can be about half of the n tokens.' }
+  },
+  order: {
+    time: { worst: 'n', why: 'The same as Stack. Only a and b are taken the other way round.' },
+    space: { worst: 'n', why: 'Numbers wait on the stack for their operator, like in the solution.' }
+  },
+  note: 'Both solutions do the same work. What waits on the stack in one of them is an open call in the other.'
+};
 const LINE = { '+': 'plus', '-': 'minus', '*': 'times', '/': 'over' };
 
 function trace(kind, { list }, record = true) {

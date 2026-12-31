@@ -77,6 +77,28 @@ class MinStack {
 }`;
 const listing = kind => javaLines({ pair: pairJava, one: oneJava }[kind] || twoJava(kind === 'less'));
 
+/* ---- what each version costs ---- */
+const ALL_QUICK = { 'push, pop, top, getMin': { worst: '1' } };
+const COSTS = {
+  two: {
+    time: { calls: ALL_QUICK, why: 'Every method only looks at the top of the two stacks, puts one number there or takes one away.' },
+    space: { worst: 'n', why: 'stack holds all n numbers. mins can hold as many again, if each one that comes is the smallest so far.' }
+  },
+  pair: {
+    time: { calls: ALL_QUICK, why: 'Every method only looks at the top of the stack, puts one pair there or takes one away.' },
+    space: { worst: 'n', why: 'The stack holds a pair for each of the n numbers.' }
+  },
+  less: {
+    time: { calls: ALL_QUICK, why: 'The same as Two stacks. Only one sign in push is different.' },
+    space: { worst: 'n', why: 'stack holds all n numbers, and mins some of them again.' }
+  },
+  one: {
+    time: { calls: ALL_QUICK, why: 'Every method takes a step or two. To be right, pop would have to look for the next smallest number, and that would take O(n).' },
+    space: { worst: 'n', why: 'stack holds all n numbers, and min is just one more.' }
+  },
+  note: 'Both solutions take O(1) time for every method. Two stacks often needs less room, because mins only gets a number that is the smallest so far.'
+};
+
 // what the calls should return
 function answersOf(list) {
   const stack = [];
