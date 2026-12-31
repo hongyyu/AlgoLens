@@ -54,6 +54,28 @@ class RandomizedSet {
 }`;
 const listing = kind => javaLines(kind === 'shift' ? shiftJava : swapJava(kind));
 
+/* ---- what each version costs ---- */
+const ALL_QUICK = { 'insert, remove, getRandom': { worst: '1' } };
+const COSTS = {
+  swap: {
+    time: { calls: ALL_QUICK, why: 'The map knows where every number stands, so nobody has to search. The last number fills the hole, so nothing has to move up.' },
+    space: { worst: 'n', why: 'The list and the map both hold all n numbers.' }
+  },
+  shift: {
+    time: { calls: { 'insert, remove': { worst: 'n' }, getRandom: { worst: '1' } }, why: 'insert has to look through the list to see if the number is there. remove looks for it too, and then all numbers behind it move up.' },
+    space: { worst: 'n', why: 'The list holds all n numbers.' }
+  },
+  stale: {
+    time: { calls: ALL_QUICK, why: 'The same as List and map. Only one step in remove is missing.' },
+    space: { worst: 'n', why: 'The list and the map both hold all n numbers.' }
+  },
+  back: {
+    time: { calls: ALL_QUICK, why: 'The same as List and map. Only the order of the steps in remove is different.' },
+    space: { worst: 'n', why: 'The list and the map both hold all n numbers.' }
+  },
+  note: 'It takes both to be quick everywhere. A list alone has to search, and a map alone cannot pick a number at random.'
+};
+
 const SEED = 2;                                       // so the same calls always get the same random numbers
 
 // what the calls should return. null: any number that is there would do

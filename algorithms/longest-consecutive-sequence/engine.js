@@ -35,6 +35,27 @@ ${equal ? '            // Mistake: the same number once more is not the next one
 }`;
 const listing = kind => javaLines(kind === 'set' || kind === 'every' ? setJava(kind === 'every') : sortJava(kind === 'equal'));
 
+/* ---- what each version costs ---- */
+const COSTS = {
+  set: {
+    time: { worst: 'n', why: 'Each of the n numbers goes into the set once, is asked once whether a run begins with it, and is counted in one run at most.' },
+    space: { worst: 'n', why: 'The set can get all n numbers.' }
+  },
+  sort: {
+    time: { worst: 'n log n', why: 'Sorting takes O(n log n). The loop after it looks at each of the n numbers once.' },
+    space: { worst: 'log n', why: 'The numbers are sorted inside the array. Java uses a quick sort for that, with about log n open calls.' }
+  },
+  equal: {
+    time: { worst: 'n log n', why: 'The same as Sort first. Only one line is missing.' },
+    space: { worst: 'log n', why: 'The numbers are sorted inside the array, with about log n open calls.' }
+  },
+  every: {
+    time: { average: 'n', worst: 'n²', why: 'Every number starts to count. If all n of them follow each other, the same run is counted again and again: n + (n - 1) + ... + 1 steps.' },
+    space: { worst: 'n', why: 'The set can get all n numbers.' }
+  },
+  note: 'Hash set is faster for many numbers. Sort first needs almost no space, but it changes the array it was given.'
+};
+
 // how long the longest run is
 const longest = list => { const has = new Set(list); let best = 0; for (const x of has) if (!has.has(x - 1)) { let end = x; while (has.has(end + 1)) end++; best = Math.max(best, end - x + 1); } return best; };
 

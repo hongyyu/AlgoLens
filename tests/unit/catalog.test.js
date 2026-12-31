@@ -49,7 +49,7 @@ test('every 3D page has tests of its own', () => {
 });
 
 // The types whose 3D pages all say how much time and space their code takes, or the groups of a type that do. Add the next one here once it is done.
-const COSTED = { 'Sorting': ['Basics', 'Advanced'], 'Linked list': ['Basics', 'Advanced'], 'Heap, stack, queue, hash map': ['Queue', 'Stack'] };
+const COSTED = { 'Sorting': ['Basics', 'Advanced'], 'Linked list': ['Basics', 'Advanced'], 'Heap, stack, queue, hash map': ['Queue', 'Stack', 'Hash map and hash set'] };
 test('every 3D page of these types says what its code costs, and has a test that counts it', () => {
   for (const n of Object.entries(COSTED).flatMap(([name, groups]) => groups.flatMap(group => types.find(type => type.name === name).questions[group]))) if (PAGES[n]) {
     const { folder } = PAGES[n], text = path => readFileSync(file(path), 'utf8');

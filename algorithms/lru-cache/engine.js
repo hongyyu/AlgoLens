@@ -84,6 +84,27 @@ class LRUCache extends LinkedHashMap<Integer, Integer> {§map
 }`;
 const listing = kind => javaLines(kind === 'linked' ? linkedJava : listJava(kind));
 
+/* ---- what each version costs ---- */
+const COSTS = {
+  list: {
+    time: { calls: { 'get, put': { worst: '1' } }, why: 'The map finds a node in about one step. A few links are enough to move it to the front, or to take out the oldest one.' },
+    space: { worst: 'k', why: 'There is an entry in the map and a node in the list for each of the k keys that the cache has room for.' }
+  },
+  linked: {
+    time: { calls: { 'get, put': { worst: '1' } }, why: 'A LinkedHashMap does the same inside. It is a map whose entries are linked as well.' },
+    space: { worst: 'k', why: 'There is an entry for each of the k keys that the cache has room for, and one more for a moment.' }
+  },
+  read: {
+    time: { calls: { 'get, put': { worst: '1' } }, why: 'The same as Map and linked list. get saves the few steps that would move the node.' },
+    space: { worst: 'k', why: 'There is an entry in the map and a node in the list for each of the k keys that the cache has room for.' }
+  },
+  stay: {
+    time: { calls: { 'get, put': { worst: '1' } }, why: 'The same as Map and linked list. Only one step in put is missing.' },
+    space: { worst: 'n', why: 'The list keeps to its k nodes, but the map never forgets a key. So it grows with all n keys that ever came.' }
+  },
+  note: 'Without the list, it would take O(k) to find the key that was not used for the longest time. Without the map, it would take that long to find any key.'
+};
+
 // a cache that does it right. In a Map of JavaScript the key that was put in last is the last one
 function makeTruth(cap) {
   const all = new Map, use = (key, value) => { all.delete(key); all.set(key, value); };

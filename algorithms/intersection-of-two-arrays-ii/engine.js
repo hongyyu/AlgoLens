@@ -55,6 +55,27 @@ class Solution {
 }`;
 const listing = kind => javaLines(kind === 'sorted' ? sortedJava : kind === 'set' ? setJava : mapJava(kind === 'keep'));
 
+/* ---- what each version costs ---- */
+const COSTS = {
+  map: {
+    time: { worst: 'm + n', why: 'nums1 has m numbers and nums2 has n. One loop goes through the first array, and one through the second.' },
+    space: { worst: 'm + n', why: 'The map can get all m numbers of nums1, and result has a place for all n of nums2.' }
+  },
+  sorted: {
+    time: { worst: 'm log m + n log n', why: 'nums1 has m numbers and nums2 has n, and both are sorted first. After that, i and j go through them only once.' },
+    space: { worst: 'min(m, n)', why: 'result has a place for each number of the shorter array. Sorting inside the arrays needs very little beside that.' }
+  },
+  set: {
+    time: { worst: 'm + n', why: 'nums1 has m numbers and nums2 has n. One loop goes through the first array, and one through the second.' },
+    space: { worst: 'm', why: 'The first set can get all m numbers of nums1, and the second one only gets some of these.' }
+  },
+  keep: {
+    time: { worst: 'm + n', why: 'The same as Counts in a map. Only one step is missing.' },
+    space: { worst: 'm + n', why: 'The map can get all m numbers of nums1, and result has a place for all n of nums2.' }
+  },
+  note: 'If both arrays are sorted already, two pointers need only O(m + n) time and no map.'
+};
+
 // what is in both, in the order of the second one
 const shared = (list, other) => { const left = [...list]; return other.filter(x => left.includes(x) && left.splice(left.indexOf(x), 1)); };
 

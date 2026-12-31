@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { visualizer } from '../load.js';
 import { answersStand, fitsTheBoard } from './board.js';
+import { costTests } from './costs.js';
 import { CALLS, callList, runJava, skip } from './java.js';
 
-const site = visualizer('design-tic-tac-toe', 'trace, listing, KINDS, layout, rng, LANE'), { trace, listing, KINDS, rng, LANE } = site;
+const site = visualizer('design-tic-tac-toe', 'trace, listing, KINDS, COSTS, layout, rng, LANE'), { trace, listing, KINDS, rng, LANE } = site;
 const kinds = Object.keys(KINDS), random = rng(348), pick = all => all.splice(Math.floor(random() * all.length), 1)[0];
 // who has a full line, looked for in the whole board after every move
 function winner(side, moves) {
@@ -81,4 +82,9 @@ test('the Java on the page gives the answers the scene shows, mistakes included'
         public static String run(String input) throws Exception { String[] part = input.split(" ", 2); return Calls.run(new TicTacToe(Integer.parseInt(part[0])), part[1]); }
     }`, cases.map(([kind, { side, list }]) => [kind, `${side} ${callList(list)}`]));
   cases.forEach(([kind, input], i) => assert.deepEqual(got[i], trace(kind, input).answer, `${kind} on ${input.side}: ${callList(input.list)}`));
+});
+
+costTests(site, {
+  inputs: { 'a full row': ({ n }) => `${n};${Array.from({ length: n }, (_, i) => `move 0 ${i} 1`)}`, 'a full diagonal': ({ n }) => `${n};${Array.from({ length: n }, (_, i) => `move ${i} ${i} ${1 + i % 2}`)}` }, sizes: [16, 64, 256].map(n => ({ n })), times: 2,
+  java: { answer: 'static void answer(String line) throws Exception { String[] part = line.split(";"); Series.run(new TicTacToe(Integer.parseInt(part[0])), part[1]); }' }
 });

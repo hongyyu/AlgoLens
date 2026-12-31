@@ -47,6 +47,27 @@ const lookJava = `class TicTacToe {
 }`;
 const listing = kind => javaLines(kind === 'look' ? lookJava : countsJava(kind));
 
+/* ---- what each version costs ---- */
+const COSTS = {
+  counts: {
+    time: { calls: { move: { worst: '1' } }, why: 'A move changes four counters at most, and only one of these lines can have become full.' },
+    space: { worst: 'n', why: 'There is a counter for each of the n rows and n columns, and two for the diagonals.' }
+  },
+  look: {
+    time: { calls: { move: { worst: 'n' } }, why: 'After every move, it looks along the row, the column and both diagonals. Each of them has n cells.' },
+    space: { worst: 'n²', why: 'The board has n rows with n cells each.' }
+  },
+  both: {
+    time: { calls: { move: { worst: '1' } }, why: 'The same as Counters. Only what is added is different.' },
+    space: { worst: 'n', why: 'There is a counter for each of the n rows and n columns, and two for the diagonals.' }
+  },
+  anti: {
+    time: { calls: { move: { worst: '1' } }, why: 'The same as Counters, but without one of the diagonals.' },
+    space: { worst: 'n', why: 'There is a counter for each of the n rows and n columns, and one for a diagonal.' }
+  },
+  note: 'Looking at the whole board after every move would take O(n²). Counters does not even need to know the board.'
+};
+
 // the lines through a cell: what each is called, and its cells
 function linesOf(side, r, c) {
   const all = Array.from({ length: side }, (_, i) => i), [main, other] = diagonals(side);

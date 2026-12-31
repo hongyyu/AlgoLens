@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { visualizer } from '../load.js';
 import { barByBar, fitsTheBoard, standing } from './board.js';
+import { costTests } from './costs.js';
 import { runJava, skip } from './java.js';
 
-const site = visualizer('word-pattern', 'trace, listing, KINDS, layout, rng, LANE'), { trace, listing, KINDS, rng } = site;
+const site = visualizer('word-pattern', 'trace, listing, KINDS, COSTS, layout, rng, LANE'), { trace, listing, KINDS, rng } = site;
 const kinds = Object.keys(KINDS), random = rng(290), one = all => all[Math.floor(random() * all.length)], short = [''];
 for (const s of short) if (s.length < 4) short.push(...[...'ab'].map(c => s + c));                                        // every pattern of up to four letters, and every text of up to four words
 const texts = short.slice(1).map(s => [...s].map(c => ({ a: 'dog', b: 'cat' })[c])), WORDS = ['dog', 'cat', 'fish', 'cow'];
@@ -70,4 +71,11 @@ test('the Java on the page gives the answers the scene shows, mistakes included'
   const programs = Object.fromEntries(kinds.map(kind => [kind, listing(kind).map(line => line.text).join('\n')])), cases = kinds.flatMap(kind => inputs.map(input => [kind, input]));
   const got = runJava(programs, 'public class Case { public static String run(String input) { String[] part = input.split(" ", 2); return String.valueOf(new Solution().wordPattern(part[0], part[1])); } }', cases.map(([kind, { pattern, list }]) => [kind, `${pattern} ${list.join(' ')}`]));
   cases.forEach(([kind, input], i) => assert.equal(got[i], trace(kind, input).answer, `${kind} on ${input.pattern} and ${input.list}`));
+});
+
+const ANIMALS = ['dog', 'fish', 'cat', 'bird', 'mouse'];
+const pattern = letters => `${letters.map(i => 'abcde'[i]).join('')};${letters.map(i => ANIMALS[i]).join(' ')}`;
+costTests(site, {
+  inputs: { fits: ({ n }, pick) => pattern(Array.from({ length: n / 4 }, () => pick(0, 4))), 'one word': ({ n }) => pattern(Array(n / 4).fill(0)), 'does not fit': ({ n }, pick) => `ab${pattern(Array.from({ length: n / 4 }, () => pick(0, 4)))}` },
+  java: { answer: 'static void answer(String line) { String[] part = line.split(";"); new Solution().wordPattern(part[0], part[1]); }' }
 });

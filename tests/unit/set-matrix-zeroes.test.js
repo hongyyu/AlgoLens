@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { visualizer } from '../load.js';
 import { barByBar, fitsTheBoard } from './board.js';
+import { costTests } from './costs.js';
 import { runJava, skip } from './java.js';
 
-const site = visualizer('set-matrix-zeroes', 'trace, listing, KINDS, layout, rng, LANE'), { trace, listing, KINDS, rng, LANE } = site;
+const site = visualizer('set-matrix-zeroes', 'trace, listing, KINDS, COSTS, layout, rng, LANE'), { trace, listing, KINDS, rng, LANE } = site;
 const kinds = Object.keys(KINDS), random = rng(73), whole = (a, b) => a + Math.floor(random() * (b - a + 1));
 const some = (rows, cols, zeros) => Array.from({ length: rows }, () => Array.from({ length: cols }, () => random() < zeros ? 0 : whole(-9, 9) || 1));
 const inputs = [[[1, 1, 1], [1, 0, 1], [1, 1, 1]], [[0, 1, 2, 0], [3, 4, 5, 2], [1, 3, 1, 5]], [[3, 1, 5, 0, 2], [4, 6, 8, 1, 7], [9, 2, 5, 3, 6], [0, 7, 4, 8, 1]], [[0]], [[5]], [[1, 0]], [[1], [0]], [[1, 2], [0, 3]], [[1, 2], [3, 4]], Array.from({ length: 6 }, () => Array(6).fill(0)),
@@ -69,4 +70,18 @@ test('the Java on the page gives the answers the scene shows, mistakes included'
     return java.util.Arrays.deepToString(matrix);
   } }`, cases.map(([kind, { list }]) => [kind, list.map(row => row.join()).join(';')]));
   cases.forEach(([kind, input], i) => assert.deepEqual(got[i], trace(kind, input).answer, `${kind} on ${JSON.stringify(input.list)}`));
+});
+
+const matrix = zero => ({ m, n }) => Array.from({ length: m }, (_, r) => Array.from({ length: n }, (_, c) => zero(r, c) ? 0 : 1).join('')).join(' ');
+costTests(site, {
+  inputs: { 'in every row and column': matrix((r, c) => r % 16 === c % 16), none: matrix(() => false), all: matrix(() => true), corner: matrix((r, c) => !r && !c) },
+  sizes: [[16, 16], [16, 64], [64, 16], [64, 64]].map(([m, n]) => ({ m, n })), times: 1,
+  java: {
+    answer: `static void answer(String line) {
+        String[] rows = line.split(" ");
+        int[][] matrix = new int[rows.length][];
+        for (int r = 0; r < rows.length; r++) matrix[r] = rows[r].chars().map(c -> c - '0').toArray();
+        new Solution().setZeroes(matrix);
+      }`
+  }
 });

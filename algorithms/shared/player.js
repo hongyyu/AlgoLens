@@ -41,7 +41,7 @@ function drawCosts() {
   const FOLDED = 'kiwiledge-costs-folded', { [state.kind]: { time, space }, note } = COSTS;
   const lines = ({ average, worst }, of = []) => average ? [[average, ...of, 'average'], [worst, ...of, 'worst']] : [[worst, ...of]];
   const big = ({ calls, ...cost }) => (calls ? Object.entries(calls).flatMap(([names, each]) => lines(each, [names])) : lines(cost)).map(([cost, ...of]) => `<b>O(${cost})</b> ${of.join(', ')}`).join('<br>');
-  const unbroken = text => text.replace(/O\((?:[^()]|\([^()]*\))+\)|\b\w \+ \w\b/g, cost => cost.replaceAll(' ', '&nbsp;'));      // O(n log n) stays on one line, and so does m + n
+  const unbroken = text => text.replace(/O\((?:[^()]|\([^()]*\))+\)|\b\w [+·] \w\b/g, cost => cost.replaceAll(' ', '&nbsp;'));      // O(n log n) stays on one line, and so do m + n and m · n
   if (!$('costs')) {
     $('code').insertAdjacentHTML('afterend', '<section id="costs" aria-label="Time and space complexity"><details open></details></section>');
     const card = $('costs').firstElementChild;
@@ -50,7 +50,7 @@ function drawCosts() {
       if (e.target.closest('summary')) try { card.open ? localStorage.setItem(FOLDED, 'yes') : localStorage.removeItem(FOLDED); } catch { /* it still folds */ }
     });
   }
-  $('costs').firstElementChild.innerHTML = `<summary${time.calls ? ' class="calls"' : ''}><span>Time complexity<br>${big(time)}</span><span>Space complexity<br>${big(space)}</span></summary>
+  $('costs').firstElementChild.innerHTML = `<summary${time.calls || time.worst.length > 16 ? ' class="wide"' : ''}><span>Time complexity<br>${big(time)}</span><span>Space complexity<br>${big(space)}</span></summary>
     <p><b>Time.</b> ${unbroken(time.why)}</p><p><b>Space.</b> ${unbroken(space.why)}</p><p>${unbroken(note)}</p>`;
 }
 
